@@ -9,9 +9,12 @@ func (s Stopped) Error() string {return fmt.Sprintf("остановлено по
 // FrameOf: фрейм-интерпретатор по имени
 func (in *Interp) FrameOf(name string) *Frame {
 for _, f := range in.Frames {if f.Name == name {return f}}; return nil }
-// prepOf: интерпретатор символа препозиции и его фрейм
+// prepOf: интерпретатор символа препозиции и его фрейм — по указателю (строится заново, когда число фреймов меняется; первый фрейм важнее)
 func (in *Interp) prepOf(sym string) (Prep, *Frame) {
-for _, f := range in.Frames {if p, ok := f.Kernel[sym]; ok {return p, f}}; return nil, nil }
+if in.prepIdx == nil || in.prepN != len(in.Frames) {
+	in.prepIdx, in.prepN = map[string]kernRef{}, len(in.Frames)
+	for i := len(in.Frames) - 1; i >= 0; i-- {f := in.Frames[i]; for k, p := range f.Kernel {in.prepIdx[k] = kernRef{p, f}}}}
+r := in.prepIdx[sym]; return r.p, r.f }
 // use: фрейм в списке интерпретировавших
 func (in *Interp) use(f *Frame) {
 for _, n := range in.Used {if n == f.Name {return}}
@@ -38,9 +41,10 @@ in.steps, in.allowed = 0, in.Limit
 vs, err := format.Parse(text)
 if err != nil {return none, err}
 v, _, err := in.block(vs, env); return v, err }
-// block: предикация с препозицией из Forma фрейма — его правила (rescr.go: forma); предикации по порядку; модель с истинным левым слотом завершает блок интерпретацией правого, с ложным — дальше
+// block: одно значение (не препозиция) — сразу операнд; предикация с препозицией из Forma фрейма — его правила (rescr.go: forma); предикации по порядку; модель с истинным левым слотом завершает блок интерпретацией правого, с ложным — дальше
 // иначе результат — последняя
 func (in *Interp) block(vs []format.Value, env *Env) (format.Value, bool, error) {
+if len(vs) == 1 && vs[0].Kind != format.Op && !isPrepTok(vs[0]) {if err := in.step(); err != nil {return none, false, err}; v, err := in.evalOperand(vs, env, false); return v, false, err}
 res := none
 for _, sp := range in.segPreds(vs) {
 	seg, p := sp.seg, sp.p
@@ -93,9 +97,8 @@ for depth := 0; depth < 16; depth++ {
 // фрейм с ролями In (алиас препозиции на объект-фрейм) — и «A п B», «п A»: значения по порядку ролей; в Used — имя объект-фрейма
 func (in *Interp) evalSlot(s *slot, env *Env, right bool) (format.Value, error) {
 if s.def != nil {
-	d := *s
-	d.def = nil
-	toks := d.toks()
+	if s.val == nil {d := *s; d.def = nil; s.val = d.toks()}
+	toks := s.val
 	if format.IsPrepTerm(s.def.Text) && !s.alias && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, она определяется алиасом или фреймом; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return none, nil}
 	if s.def.Kind == format.Field {return in.defParam(s, toks, env)}
 	if !format.IsPrepTerm(s.def.Text) && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» с прописной буквы — фрейм; значение получает параметр фрейма: «%s.A : …»", s.def.Text, s.def.Text)); return none, nil}

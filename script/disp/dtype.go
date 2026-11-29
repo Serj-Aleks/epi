@@ -5,6 +5,8 @@ import ("time"; "epi/script/format")
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
 type Interp struct {
+	prepIdx map[string]kernRef // препозиция → интерпретатор и фрейм (prepOf)
+	prepN   int                // число фреймов при построении prepIdx
 	preds  map[blockKey][]segPred // прочитанные предикации блоков (segPreds)
 	Frames []*Frame // фреймы-интерпретаторы препозиций
 	Used   []string // фреймы, интерпретировавшие последнюю Run
@@ -58,6 +60,7 @@ type slot struct {
 	a      []format.Value // операнд: значение или «Терм { аргументы }»
 	op     *format.Value
 	b      []format.Value
+	val    []format.Value // значение определения — токены после «Ключ :», собираются один раз (evalSlot)
 	ok     bool}
 type pred struct {
 	left, right *slot
@@ -70,3 +73,5 @@ const aliasParam = "Alias"
 type blockKey struct{ first *format.Value; n int }
 // segPred: часть блока и её предикация
 type segPred struct{ seg []format.Value; p pred }
+// kernRef: интерпретатор препозиции и его фрейм (Interp.prepIdx)
+type kernRef struct{ p Prep; f *Frame }

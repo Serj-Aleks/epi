@@ -91,7 +91,8 @@ for more := true; more && again; {if cur, more, err = once(cur); err != nil {ret
 func (in *Interp) forma(seg []format.Value, env *Env) (format.Value, bool, error) {
 for _, t := range seg {
 	if t.Kind != format.Term || !format.IsPrepTerm(t.Text) || in.Raw[t.Text] != nil {continue}
-	if sym, fr := resolve(t, env); fr != nil || sym != t.Text {continue} else if f, _ := in.prepOf(sym); f != nil {continue}
+	if _, f := in.prepOf(t.Text); f != nil {continue}
+	if sym, fr := resolve(t, env); fr != nil || sym != t.Text {continue}
 	if b, _ := env.find(t.Text); b != nil {continue}
 	var name string
 	var fb *binding
