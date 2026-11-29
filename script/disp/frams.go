@@ -2,16 +2,6 @@
 // frams: фреймы — аппликация и вызов (роли In, результат Ex), параметры «Фрейм.Параметр», синонимы
 package disp
 import ("errors"; "fmt"; "slices"; "sort"; "strings"; "unicode"; "epi/script/format")
-// apply: аппликация объекта по имени, с аргументами или без; модель «имя -> предикация» интерпретируется при обращении; фрейм с телом отмечается в Used, как интерпретатор
-func (in *Interp) apply(a []format.Value, env *Env) (format.Value, error) {
-b, _ := env.findFrame(a[0].Text)
-if b == nil {in.unknown(a, "— имя не определено"); return none, nil}
-if len(b.pred) == 1 && b.pred[0].Kind == format.Array {
-	in.use(&Frame{Name: a[0].Text})
-	if len(a) == 2 {return in.call(a[0].Text, b, a[1], env)}; return in.call(a[0].Text, b, format.Value{Kind: format.Object}, env)}
-if len(b.pred) == 0 {return frameValue(b), nil}
-if len(a) == 2 {in.unknown(a, "— «"+a[0].Text+"» не фрейм"); return none, nil}
-r, _, err := in.block(b.pred, b.env); return r, err }
 // call: экземпляр фрейма — контекст, дочерний к описанию; аргументы «Ключ : предикация» интерпретируются в контексте вызова, ( ) — сейчас (9.3, рекурсия);
 // аргумент — и имя в теле, и параметр фрейма на время вызова; у фрейма с In или Ex все его параметры живут на время вызова и в файл не пишутся; In — роли входа:
 // позиционный вызов «Фрейм [ 2 10 ]» по их порядку, неподанная роль — параметр фрейма по умолчанию; ошибка с подсказкой:
@@ -108,32 +98,6 @@ for _, t := range toks {if t.Kind == format.Term && format.IsPrepTerm(t.Text) {i
 func splitField(t string) (frame, param string, ok bool) {
 f, p, ok := strings.Cut(t, ".")
 if !ok || strings.Contains(p, ".") || format.IsPrepTerm(f) || format.IsPrepTerm(p) {return "", "", false}; return f, p, true }
-// defParam: «Фрейм.Параметр : значение» — связывается без вычисления, ( ) — сейчас; фрейма нет — появляется; пишется в свой фрейм, не в синоним
-func (in *Interp) defParam(s *slot, toks []format.Value, env *Env) (format.Value, error) {
-frame, param, ok := splitField(s.def.Text)
-if !ok {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return none, nil}
-b := &binding{pred: toks, env: env}
-if len(toks) == 1 && toks[0].Kind == format.Expr {
-	v, err := in.evalOperand(toks, env, false)
-	if err != nil {return none, err}
-	b.one[0] = v
-	b.pred = b.one[:]}
-fb, _ := env.find(frame)
-if fb == nil {
-	fb = &binding{env: env}
-	env.set(frame, fb)}
-fb.ps().fill(format.Key(param), b)
-if in.OnParam != nil && fb.depth == 0 {if err := in.OnParam(frame, param, b.pred); err != nil {return none, err}}; return none, nil }
-// param: значение «Фрейм.Параметр» — модель параметра интерпретируется при обращении; готовое значение (строка, число, флаг, блок) — сразу, тем же шагом
-func (in *Interp) param(a []format.Value, env *Env) (format.Value, error) {
-frame, param, ok := splitField(a[0].Text)
-if !ok {in.unknown(a, "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return none, nil}
-fb, _ := env.findFrame(frame)
-if fb == nil {in.unknown(a, fmt.Sprintf("— фрейм «%s» не определён", frame)); return none, nil}
-pb := fb.params.held(format.Key(param))
-if pb == nil {in.unknown(a, fmt.Sprintf("— у фрейма «%s» нет параметра «%s»", frame, param)); return none, nil}
-if len(pb.pred) == 1 {switch v := pb.pred[0]; v.Kind {case format.String, format.Integer, format.Decimal, format.Literal, format.Array: return v, in.step()}}
-r, _, err := in.block(pb.pred, pb.env); return r, err }
 // frameValue: фрейм как значение — объектный блок его параметров
 func frameValue(b *binding) format.Value {
 var keys []string

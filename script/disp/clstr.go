@@ -84,13 +84,3 @@ if s.def != nil {t = append(t, *s.def, format.Value{Kind: format.Op, Text: ":"})
 if s.prefix != nil {t = append(t, *s.prefix)}
 t = append(t, s.a...)
 if s.op != nil {t = append(append(t, *s.op), s.b...)}; return t }
-// segPreds: блок на предикации, прочитанные один раз — повторное выполнение того же блока (тело фрейма, Corpus цикла) берёт готовое;
-// ключ — начало и длина блока; блок из одного значения читается сразу; больше 10000 блоков — память сбрасывается
-func (in *Interp) segPreds(vs []format.Value) []segPred {
-if len(vs) < 2 {var sp []segPred; for _, seg := range segments(vs) {sp = append(sp, segPred{seg, readPred(seg, in.Raw)})}; return sp}
-k := blockKey{&vs[0], len(vs)}
-if sp, ok := in.preds[k]; ok {return sp}
-var sp []segPred
-for _, seg := range segments(vs) {sp = append(sp, segPred{seg, readPred(seg, in.Raw)})}
-if in.preds == nil || len(in.preds) > 10000 {in.preds = map[blockKey][]segPred{}}
-in.preds[k] = sp; return sp }

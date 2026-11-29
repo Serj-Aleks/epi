@@ -7,12 +7,9 @@ type Prep func(a, b *format.Value) (format.Value, bool)
 type Interp struct {
 	prepIdx map[string]kernRef // препозиция → интерпретатор и фрейм (prepOf)
 	prepN   int                // число фреймов при построении prepIdx
-	preds  map[blockKey][]segPred // прочитанные предикации блоков (segPreds)
 	nodi   map[blockKey]*blockNode // блоки, разобранные в узлы (nodus.go)
 	stack  []*binding // ячейки фреймов, сохранённые на время вызова (call)
 	vals   []format.Value // операнды препозиции на время её интерпретатора (prepNode): указатели без выделения памяти
-	// Vetus: прежний путь выполнения, без узлов — для проверки нового ядра обоими путями (временно, до снятия старого пути)
-	Vetus bool
 	Frames []*Frame // фреймы-интерпретаторы препозиций
 	Used   []string // фреймы, интерпретировавшие последнюю Run
 	// OnParam: «Фрейм.Параметр : …» записано (фреймы автора сохраняются в теме); ошибка — ответ предикации
@@ -88,7 +85,7 @@ type slot struct {
 	a      []format.Value // операнд: значение или «Терм { аргументы }»
 	op     *format.Value
 	b      []format.Value
-	val    []format.Value // значение определения — токены после «Ключ :», собираются один раз (evalSlot)
+	val    []format.Value // значение определения — токены после «Ключ :», собираются один раз (defOf)
 	ok     bool}
 type pred struct {
 	left, right *slot
@@ -97,10 +94,8 @@ type pred struct {
 type reader struct{ vs []format.Value; raw map[string]func(format.Value) (format.Value, bool) } // raw — препозиции с невычисляемым операндом (Interp.Raw)
 // aliasParam: параметр-синоним — X.Alias : Y или X.Alias : [ Y Z ], тогда Y — тот же фрейм, что X
 const aliasParam = "Alias"
-// blockKey: блок по началу и длине — ключ прочитанных предикаций (Interp.preds)
+// blockKey: блок по началу и длине — ключ блоков, разобранных в узлы (Interp.nodi)
 type blockKey struct{ first *format.Value; n int }
-// segPred: часть блока и её предикация
-type segPred struct{ seg []format.Value; p pred }
 // kernRef: интерпретатор препозиции и его фрейм (Interp.prepIdx)
 type kernRef struct{ p Prep; f *Frame }
 // nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (nodus.go)
@@ -123,11 +118,12 @@ type litNode struct{ v format.Value }
 type exprNode struct {
 	b   *blockNode
 	arr bool}
-// oldNode: слот прежним путём (evalSlot); ops — операнд прежним путём (evalOperand)
-type oldNode struct {
-	s     *slot
-	ops   []format.Value
-	right bool}
+// failNode: запись, которую ядро не распознаёт, — вопрос «записать?» с причиной why
+type failNode struct {
+	a   []format.Value
+	why string}
+// getNode: :терм — значение имени без вычисления
+type getNode struct{ a []format.Value }
 // applyNode: аппликация объекта по имени — вызов фрейма с аргументами или без
 type applyNode struct {
 	a   []format.Value
@@ -136,6 +132,7 @@ type applyNode struct {
 // paramNode: «Фрейм.Параметр» — значение параметра; номер ячейки i запомнен для набора параметров ps; узлы живой формулы (lb) — по началу (lp) и длине (ln) её предикации
 type paramNode struct {
 	a      []format.Value
+	frame, param string
 	fk, pk string
 	l      look
 	ps     *pset
@@ -143,9 +140,10 @@ type paramNode struct {
 	lp     *format.Value
 	ln     int
 	lb     *blockNode}
-// defNode: «Фрейм.Параметр : значение» — now: ( … ) вычисляется сейчас, иначе связывается без вычисления; номер ячейки i запомнен для ps
+// defNode: определение; field — «Фрейм.Параметр : значение», now: ( … ) вычисляется сейчас, иначе связывается без вычисления; номер ячейки i запомнен для ps
 type defNode struct {
 	s            *slot
+	field        bool
 	frame, param string
 	fk, pk       string
 	now          *blockNode
@@ -153,12 +151,11 @@ type defNode struct {
 	ps           *pset
 	i            int}
 // prepNode: препозиция в начале или между операндами; запомнено: символ (sym; fixed — символ-оператор, искать не нужно), интерпретатор (kf) и его фрейм (kfr)
-// для символа ksym при числе фреймов kn; old — особая препозиция (recur, rescr …) или Raw: прежним путём; rec — узел recur
+// для символа ksym при числе фреймов kn; spec — препозиция, разбирающая слот сама (rescr, reduc …); raw — операнд без вычисления (Raw); rec — узел recur
 type prepNode struct {
 	s     *slot
-	right bool
 	a, b  nodus
-	rec   *recurNode
+	rec   nodus
 	l     look
 	key   string
 	sym   string
@@ -167,7 +164,8 @@ type prepNode struct {
 	ksym  string
 	kf    Prep
 	kfr   *Frame
-	old   bool}
+	spec  func(*Interp, *slot, *Env) (format.Value, error)
+	raw   bool}
 // recurNode: recur { In : … As : Фрейм.Параметр Corpus : [ … ] }; zf — фрейм zycle (для Used) при числе фреймов zn
 type recurNode struct {
 	s    *slot
