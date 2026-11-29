@@ -1,7 +1,7 @@
 // epi/script/proba/proba_test.go
 // proba: общие помощники тестов ядра и тест заскриптованных функций — файлы *.uic, строка «[ предикация ] -> ответ»
 package proba
-import ("encoding/json"; "io/fs"; "os"; "path/filepath"; "strings"; "testing"; "unicode/utf8"; "epi/script/disp")
+import ("encoding/json"; "fmt"; "io/fs"; "os"; "path/filepath"; "strings"; "testing"; "unicode/utf8"; "epi/script/disp")
 // runText: интерпретировать текст; ответы на вопросы системы — по очереди из answers
 func runText(t *testing.T, text string, limit int, answers ...bool) (string, *disp.Interp, []string, error) {
 t.Helper()
@@ -45,6 +45,31 @@ for _, f := range files {
 			w := strings.Trim(strings.TrimSpace(strings.TrimPrefix(want, "!")), `"`)
 			if err == nil || !strings.Contains(err.Error(), w) {t.Errorf("%s:%d: %s = %v %v, ждём ошибку «%s»", f, n+1, pred, v, err, w)}
 		case err != nil || v.String() != want: t.Errorf("%s:%d: %s = %v %v, ждём %s", f, n+1, pred, v, err, want)}}}}
+// TestVetus: новое ядро (узлы) и прежний путь (Vetus) — каждый файл *.uic обоими путями, на каждой строке те же ответ, ошибка, вопросы, Used (временно, до снятия старого пути)
+func TestVetus(t *testing.T) {
+files, _ := filepath.Glob("*.uic")
+for _, f := range files {
+	b, err := os.ReadFile(f)
+	if err != nil {t.Fatal(err)}
+	var ins [2]*disp.Interp
+	var envs [2]*disp.Env
+	var asked [2][]string
+	for i := range ins {
+		ins[i], envs[i] = disp.New(10000, nil), disp.NewEnv(nil)
+		ins[i].Vetus = i == 1
+		sdictLoad(t, ins[i], envs[i])
+		ins[i].Root = t.TempDir()
+		i := i
+		ins[i].Ask = func(q string) bool {asked[i] = append(asked[i], q); return false}}
+	for n, line := range strings.Split(string(b), "\n") {
+		pred, _, ok := casus(line)
+		if !ok {continue}
+		var got [2]string
+		for i := range ins {
+			asked[i] = nil
+			v, err := ins[i].Run(pred, envs[i])
+			got[i] = fmt.Sprintf("%v | %v | %q | %v", v, err, asked[i], ins[i].Used)}
+		if got[0] != got[1] {t.Errorf("%s:%d: %s\n узлы:  %s\n vetus: %s", f, n+1, pred, got[0], got[1])}}}}
 // casus: строка теста — предикация внутри внешних [ ] и ответ после « -> »; скобки внутри "…" и ''…'' не считаются
 func casus(line string) (string, string, bool) {
 line = strings.TrimSpace(line)

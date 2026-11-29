@@ -1,6 +1,6 @@
 // epi/script/disp/dtype.go
 package disp
-import ("time"; "epi/script/format")
+import ("sync/atomic"; "time"; "epi/script/format")
 // Prep: интерпретатор препозиции; ok=false — для таких аргументов интерпретации нет (в базу нераспознанных)
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
@@ -8,6 +8,11 @@ type Interp struct {
 	prepIdx map[string]kernRef // препозиция → интерпретатор и фрейм (prepOf)
 	prepN   int                // число фреймов при построении prepIdx
 	preds  map[blockKey][]segPred // прочитанные предикации блоков (segPreds)
+	nodi   map[blockKey]*blockNode // блоки, разобранные в узлы (nodus.go)
+	stack  []*binding // ячейки фреймов, сохранённые на время вызова (call)
+	vals   []format.Value // операнды препозиции на время её интерпретатора (prepNode): указатели без выделения памяти
+	// Vetus: прежний путь выполнения, без узлов — для проверки нового ядра обоими путями (временно, до снятия старого пути)
+	Vetus bool
 	Frames []*Frame // фреймы-интерпретаторы препозиций
 	Used   []string // фреймы, интерпретировавшие последнюю Run
 	// OnParam: «Фрейм.Параметр : …» записано (фреймы автора сохраняются в теме); ошибка — ответ предикации
@@ -26,8 +31,6 @@ type Interp struct {
 	Unknown []string // база нераспознанных предикаций (канонический текст)
 	steps   int
 	allowed int
-	// calls: фреймы в вызове — их параметры живут на время вызова и в файл не пишутся
-	calls map[*binding]int
 	// caveo: глубина fixer — нераспознанное внутри не вопрос, а ошибка (caught)
 	caveo int}
 // caught: нераспознанное внутри fixer — прерывает вычисление до fixer, текст — ошибка в паре
@@ -38,21 +41,46 @@ type Stopped struct{ Steps int }
 type Frame struct {
 	Name   string
 	Kernel map[string]Prep}
-// Env: контекст — модели «имя -> предикация», имена сравниваются по format.Key
+// Env: контекст — модели «имя -> предикация», имена сравниваются по format.Key; vars — nil, пока имён не больше четырёх
 type Env struct {
 	vars   map[string]*binding
-	parent *Env}
+	parent *Env
+	// первые имена — прямо в контексте, без таблицы (контекст вызова фрейма — роли In)
+	n      int
+	ks     [4]string
+	bs     [4]*binding}
+// binding: связь имени — модель «имя -> предикация»; у фрейма — параметры в ячейках; one — место для готового значения (pred — срез one, без отдельного выделения памяти);
+// depth — глубина вызова фрейма с In или Ex (его параметры живут на время вызова и в файл не пишутся); kept — связь сохранена (ячейки на время вызова, контекст вызова),
+// новое значение пишется в новую связь; solid — в one было значение, разбираемое в узлы, на месте не переписывается (store)
 type binding struct {
-	pred []format.Value // правая часть модели «имя -> …»
-	env  *Env           // контекст, в котором она записана
-	// параметры фрейма: «Фрейм.Параметр : …»; параметров вне фрейма нет
-	params map[string]*binding}
+	pred   []format.Value // правая часть модели «имя -> …»
+	env    *Env           // контекст, в котором она записана
+	params *pset          // параметры фрейма: «Фрейм.Параметр : …»; параметров вне фрейма нет
+	one    [1]format.Value
+	depth  int
+	kept   bool
+	solid  bool}
+// pset: параметры фрейма в нумерованных ячейках; номер имени (idx) даётся при первой записи и не меняется; роли In (roles, их ключи rkeys) прочитаны по связи In (inB); bad — в In не имя роли
+type pset struct {
+	idx   map[string]int
+	cells []*binding
+	inB   *binding
+	roles []string
+	rkeys []string
+	bad   bool}
+// look: запомненный поиск имени — найденная связь, пока версия определений та же и поиск начат с того же контекста
+type look struct {
+	ver  uint64
+	from *Env
+	b    *binding}
 var (
 	none  = format.Value{Kind: format.Literal, Text: "@none"}
 	vtrue = format.Value{Kind: format.Literal, Text: "@true"}
 	vfals = format.Value{Kind: format.Literal, Text: "@false"}
 	// Nun: часы интерпретатора (nun, chron.go); в тестах подменяются
-	Nun = time.Now)
+	Nun = time.Now
+	// defVer: версия определений — растёт при каждой записи имени в контекст (Env.set); запомненный узлом поиск с другой версией — заново
+	defVer atomic.Uint64)
 type slot struct {
 	def    *format.Value  // ключ определения «Ключ : …»
 	alias  bool           // «имя : препозиция» — алиас препозиции
@@ -75,3 +103,76 @@ type blockKey struct{ first *format.Value; n int }
 type segPred struct{ seg []format.Value; p pred }
 // kernRef: интерпретатор препозиции и его фрейм (Interp.prepIdx)
 type kernRef struct{ p Prep; f *Frame }
+// nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (nodus.go)
+type nodus interface{ run(in *Interp, env *Env) (format.Value, error) }
+// blockNode: блок — одно значение (one) или предикации по порядку
+type blockNode struct {
+	one   nodus
+	preds []predNode}
+// predNode: предикация — левый и правый слоты модели; cand — препозиции-термы, у которых может не быть интерпретатора (тогда — Forma);
+// kn — число фреймов, при котором у всех cand интерпретатор есть (formaNode)
+type predNode struct {
+	seg, toks   []format.Value
+	cand        []string
+	kn          int
+	ok          bool
+	left, right nodus}
+// litNode: готовое значение
+type litNode struct{ v format.Value }
+// exprNode: ( … ) — блок вычисляется сейчас; arr — [ … ] правым слотом модели, в своём контексте
+type exprNode struct {
+	b   *blockNode
+	arr bool}
+// oldNode: слот прежним путём (evalSlot); ops — операнд прежним путём (evalOperand)
+type oldNode struct {
+	s     *slot
+	ops   []format.Value
+	right bool}
+// applyNode: аппликация объекта по имени — вызов фрейма с аргументами или без
+type applyNode struct {
+	a   []format.Value
+	key string
+	l   look}
+// paramNode: «Фрейм.Параметр» — значение параметра; номер ячейки i запомнен для набора параметров ps; узлы живой формулы (lb) — по началу (lp) и длине (ln) её предикации
+type paramNode struct {
+	a      []format.Value
+	fk, pk string
+	l      look
+	ps     *pset
+	i      int
+	lp     *format.Value
+	ln     int
+	lb     *blockNode}
+// defNode: «Фрейм.Параметр : значение» — now: ( … ) вычисляется сейчас, иначе связывается без вычисления; номер ячейки i запомнен для ps
+type defNode struct {
+	s            *slot
+	frame, param string
+	fk, pk       string
+	now          *blockNode
+	l            look
+	ps           *pset
+	i            int}
+// prepNode: препозиция в начале или между операндами; запомнено: символ (sym; fixed — символ-оператор, искать не нужно), интерпретатор (kf) и его фрейм (kfr)
+// для символа ksym при числе фреймов kn; old — особая препозиция (recur, rescr …) или Raw: прежним путём; rec — узел recur
+type prepNode struct {
+	s     *slot
+	right bool
+	a, b  nodus
+	rec   *recurNode
+	l     look
+	key   string
+	sym   string
+	fixed bool
+	kn    int
+	ksym  string
+	kf    Prep
+	kfr   *Frame
+	old   bool}
+// recurNode: recur { In : … As : Фрейм.Параметр Corpus : [ … ] }; zf — фрейм zycle (для Used) при числе фреймов zn
+type recurNode struct {
+	s    *slot
+	src  nodus
+	as   defNode
+	body *blockNode
+	zn   int
+	zf   *Frame}

@@ -13,7 +13,7 @@ if s.prefix == nil || s.op != nil || len(s.a) != 2 || s.a[0].Kind != format.Term
 name := s.a[0].Text
 b, _ := env.findFrame(name)
 if b == nil || len(b.pred) != 1 || b.pred[0].Kind != format.Array {return fail("— у «" + name + "» нет тела с правилами")}
-flag := func(k string) bool {pb := b.params[format.Key(k)]; return pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Literal && pb.pred[0].Text == "@true"}
+flag := func(k string) bool {pb := b.params.held(format.Key(k)); return pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Literal && pb.pred[0].Text == "@true"}
 _, fr := in.prepOf("rescr")
 cur, done, err := in.rewrite(name, b, s.a[1].Items)
 if err != nil {return none, err}
@@ -81,13 +81,13 @@ once := func(vs []format.Value) ([]format.Value, bool, error) {
 		if i == len(seg) {continue}
 		bind := map[string][]format.Value{}
 		if match(unwrap(seg[:i]), unwrap(vs), bind, role) {return subst(unwrap(seg[i+1:]), bind, role), true, nil}}; return vs, false, nil}
-pb := b.params[format.Key("Iterum")]
+pb := b.params.held("Iterum")
 again := pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Literal && pb.pred[0].Text == "@true"
 cur, done, err := once(vs)
 if err != nil || !done {return cur, done, err}
 for more := true; more && again; {if cur, more, err = once(cur); err != nil {return nil, false, err}}; return cur, true, nil }
 // forma: предикация seg с препозицией, у которой нет интерпретатора, — правила фрейма, объявившего её в Forma : [ … ],
-// результат выполняется; ok — правило подошло; препозицию объявили два фрейма — ошибка
+// результат выполняется; ok — правило подошло; препозицию объявили два фрейма — ошибка (фреймы контекста смотрятся по алфавиту)
 func (in *Interp) forma(seg []format.Value, env *Env) (format.Value, bool, error) {
 for _, t := range seg {
 	if t.Kind != format.Term || !format.IsPrepTerm(t.Text) || in.Raw[t.Text] != nil {continue}
@@ -97,8 +97,9 @@ for _, t := range seg {
 	var name string
 	var fb *binding
 	for e := env; e != nil; e = e.parent {
-		for k, b := range e.vars {
-			pb := b.params[format.Key("Forma")]
+		for _, k := range e.sorted() {
+			b, _ := e.own(k)
+			pb := b.params.held("Forma")
 			if pb == nil || len(pb.pred) != 1 || pb.pred[0].Kind != format.Array || len(b.pred) != 1 || b.pred[0].Kind != format.Array {continue}
 			for _, p := range pb.pred[0].Items {
 				if p.Text != t.Text {continue}

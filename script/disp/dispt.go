@@ -3,7 +3,7 @@
 // препозиции — символы (+, >) и термы со строчной, объекты — с прописной, «Ключ : значение» — определение
 // нераспознанная предикация — не ошибка, она предлагается к записи в базу
 package disp
-import ("fmt"; "strings"; "epi/script/format")
+import ("fmt"; "sort"; "strings"; "epi/script/format")
 // Error: текст остановки по лимиту
 func (s Stopped) Error() string {return fmt.Sprintf("остановлено пользователем после %d шагов", s.Steps) }
 // FrameOf: фрейм-интерпретатор по имени
@@ -24,16 +24,32 @@ func New(limit int, ask func(string) bool) *Interp {
 in := &Interp{Frames: baseFrames(), Limit: limit, Ask: ask, allowed: limit}
 in.Frames = append(in.Frames, in.scrinFrame()); return in }
 // NewEnv: контекст, дочерний к parent
-func NewEnv(parent *Env) *Env { return &Env{vars: map[string]*binding{}, parent: parent} }
+func NewEnv(parent *Env) *Env { return &Env{parent: parent} }
 // find: связь имени в иерархии контекстов и её контекст
 func (e *Env) find(name string) (*binding, *Env) {
 k := format.Key(name)
-for c := e; c != nil; c = c.parent {if b, ok := c.vars[k]; ok {return b, c}}; return nil, nil }
-// set: имя, связанное в иерархии контекстов, перевязывается там, новое — в текущем контексте
+for c := e; c != nil; c = c.parent {if b, ok := c.own(k); ok {return b, c}}; return nil, nil }
+// set: имя, связанное в иерархии контекстов, перевязывается там, новое — в текущем контексте; версия определений растёт (узлы ищут заново)
 func (e *Env) set(name string, b *binding) {
 k := format.Key(name)
-if _, c := e.find(name); c != nil {c.vars[k] = b; return}
-e.vars[k] = b }
+defVer.Add(1)
+if _, c := e.find(name); c != nil {c.place(k, b); return}
+e.place(k, b) }
+// own: связь имени (ключ format.Key) в самом контексте
+func (e *Env) own(k string) (*binding, bool) {
+for i := 0; i < e.n; i++ {if e.ks[i] == k {return e.bs[i], true}}
+b, ok := e.vars[k]; return b, ok }
+// place: имя в самом контексте — без поиска по иерархии и без смены версии (set; контекст вызова, пока тело не выполняется)
+func (e *Env) place(k string, b *binding) {
+for i := 0; i < e.n; i++ {if e.ks[i] == k {e.bs[i] = b; return}}
+if _, ok := e.vars[k]; ok || e.n == len(e.ks) {if e.vars == nil {e.vars = map[string]*binding{}}; e.vars[k] = b; return}
+e.ks[e.n], e.bs[e.n] = k, b
+e.n++ }
+// sorted: имена контекста по алфавиту
+func (e *Env) sorted() []string {
+ns := append([]string(nil), e.ks[:e.n]...)
+for k := range e.vars {ns = append(ns, k)}
+sort.Strings(ns); return ns }
 // Run: прочитать текст и интерпретировать в контексте env (лимит шагов — на одну интерпретацию)
 func (in *Interp) Run(text string, env *Env) (format.Value, error) {
 in.Used = nil
@@ -41,9 +57,12 @@ in.steps, in.allowed = 0, in.Limit
 vs, err := format.Parse(text)
 if err != nil {return none, err}
 v, _, err := in.block(vs, env); return v, err }
-// block: одно значение (не препозиция) — сразу операнд; предикация с препозицией из Forma фрейма — его правила (rescr.go: forma); предикации по порядку; модель с истинным левым слотом завершает блок интерпретацией правого, с ложным — дальше
+// block: узлами (nodus.go), прежним путём — при Vetus: одно значение (не препозиция) — сразу операнд; предикация с препозицией из Forma фрейма — его правила (rescr.go: forma); предикации по порядку; модель с истинным левым слотом завершает блок интерпретацией правого, с ложным — дальше
 // иначе результат — последняя
 func (in *Interp) block(vs []format.Value, env *Env) (format.Value, bool, error) {
+if !in.Vetus {
+	if len(vs) == 1 && datum(vs[0]) {return vs[0], false, in.step()}
+	return in.runBlock(in.blockOf(vs), env)}
 if len(vs) == 1 && vs[0].Kind != format.Op && !isPrepTok(vs[0]) {if err := in.step(); err != nil {return none, false, err}; v, err := in.evalOperand(vs, env, false); return v, false, err}
 res := none
 for _, sp := range in.segPreds(vs) {

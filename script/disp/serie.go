@@ -41,6 +41,7 @@ k := map[string]Prep{
 		if n > len(items) {return none, true}; return items[n-1], true},
 	"cnctn": func(a, b *format.Value) (format.Value, bool) {
 		if a != nil && b != nil && (a.Kind == format.String || a.Kind == format.LongString) && (b.Kind == format.String || b.Kind == format.LongString) {return format.Value{Kind: format.String, Text: a.Text + b.Text}, true}
+		if a != nil && b != nil && a.Kind == format.Array {its := make([]format.Value, 0, len(a.Items)+max(len(b.Items), 1)); its = append(its, a.Items...); if b.Kind == format.Array {its = append(its, b.Items...)} else {its = append(its, *b)}; return format.Value{Kind: format.Array, Items: its}, true}
 		x, xs, ok1 := serieOf(a)
 		if !ok1 {return none, false}
 		if y, ys, ok2 := serieOf(b); ok2 && xs == ys {return serieVal(append(append([]format.Value{}, x...), y...), xs), true}
