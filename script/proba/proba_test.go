@@ -60,7 +60,7 @@ for i, c := range line {
 	case c == ']' || c == ')' || c == '}': depth--
 		if depth == 0 {rest := strings.TrimSpace(line[i+1:]); if !strings.HasPrefix(rest, "->") {return "", "", false}; return strings.TrimSpace(line[1:i]), strings.TrimSpace(rest[2:]), true}}}; return "", "", false }
 // sdictLoad: системные фреймы ../sdict в контекст — параметры из .uic, тело Corpus из .json (как загрузка тем в infra; копий фреймов в тестах нет)
-func sdictLoad(t *testing.T, in *disp.Interp, env *disp.Env) {
+func sdictLoad(t testing.TB, in *disp.Interp, env *disp.Env) {
 err := filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return err}
 	base := strings.TrimSuffix(filepath.Base(p), ".uic")
@@ -76,3 +76,9 @@ err := filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) err
 			for _, x := range c {if s, ok := x.(string); ok {ls = append(ls, s)}}
 			if _, err := in.Run(name+" : [ "+strings.Join(ls, " . ")+" ]", env); err != nil {return err}}}; return nil})
 if err != nil {t.Fatal(err)} }
+// BenchmarkConcord: скорость интерпретатора — Verb и Concord из sdict на одном сравнении имён (как темы на графе); go test ./proba -bench Concord
+func BenchmarkConcord(b *testing.B) {
+in, env := disp.New(100000, nil), disp.NewEnv(nil)
+sdictLoad(b, in, env)
+b.ResetTimer()
+for i := 0; i < b.N; i++ {if _, err := in.Run(`Concord [ [ ( Verb [ "Numerazia-js test" ] ) ] [ [ "glotta" ] [ "lexika" "dict" ] ] 3 ]`, env); err != nil {b.Fatal(err)}} }

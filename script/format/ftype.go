@@ -1,6 +1,6 @@
 // epi/script/format/ftype.go
 package format
-import ("regexp")
+import ("regexp"; "strings")
 // Kind: вид значения
 type Kind int
 const (
@@ -92,3 +92,5 @@ type parser struct {
 type Entry struct {
 	Key   Value
 	Value []Value}
+// strEsc: экранирование строки в канонической записи — \ " перевод строки, табуляция (строится один раз)
+var strEsc = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\t", `\t`)

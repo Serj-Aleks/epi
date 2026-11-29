@@ -1,0 +1,6 @@
+{
+  "Corpus": [
+    "Concord.Concord : @false",
+    "recur { In : Concord.A As : Concord.X Corpus : [ recur { In : Concord.B As : Concord.Y Corpus : [ recur { In : Concord.X As : Concord.S Corpus : [ recur { In : Concord.Y As : Concord.T Corpus : [ ( Analog [ Concord.S Concord.T Concord.D ] ) -\u003e [ Concord.Concord : @true ] ] } ] } ] } ] }"
+  ]
+}

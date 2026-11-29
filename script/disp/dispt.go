@@ -24,11 +24,13 @@ in.Frames = append(in.Frames, in.scrinFrame()); return in }
 func NewEnv(parent *Env) *Env { return &Env{vars: map[string]*binding{}, parent: parent} }
 // find: связь имени в иерархии контекстов и её контекст
 func (e *Env) find(name string) (*binding, *Env) {
-for c := e; c != nil; c = c.parent {if b, ok := c.vars[format.Key(name)]; ok {return b, c}}; return nil, nil }
+k := format.Key(name)
+for c := e; c != nil; c = c.parent {if b, ok := c.vars[k]; ok {return b, c}}; return nil, nil }
 // set: имя, связанное в иерархии контекстов, перевязывается там, новое — в текущем контексте
 func (e *Env) set(name string, b *binding) {
-if _, c := e.find(name); c != nil {c.vars[format.Key(name)] = b; return}
-e.vars[format.Key(name)] = b }
+k := format.Key(name)
+if _, c := e.find(name); c != nil {c.vars[k] = b; return}
+e.vars[k] = b }
 // Run: прочитать текст и интерпретировать в контексте env (лимит шагов — на одну интерпретацию)
 func (in *Interp) Run(text string, env *Env) (format.Value, error) {
 in.Used = nil

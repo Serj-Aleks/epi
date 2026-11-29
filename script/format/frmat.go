@@ -1,7 +1,7 @@
 // epi/script/format/frmat.go
 // Package format: текст ASON в дерево значений и дерево обратно в канонический текст
 package format
-import ("fmt"; "regexp"; "strings"; "unicode")
+import ("fmt"; "regexp"; "strings"; "unicode"; "unicode/utf8")
 // String: имя вида значения
 func (k Kind) String() string { return kindNames[k] }
 // Error: ошибка разбора с местом
@@ -149,15 +149,16 @@ case Array, Object, Expr:
 	open := map[Kind]string{Array: "[", Object: "{", Expr: "("}[v.Kind]
 	if len(v.Items) == 0 {return open + string(closing(v.Kind))}; return open + " " + Canon(v.Items) + " " + string(closing(v.Kind))
 case String:
-	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\t", `\t`); return `"` + r.Replace(v.Text) + `"`
+	return `"` + strEsc.Replace(v.Text) + `"`
 case LongString: return "''" + v.Text + "''"
 case Tag: return "<" + v.Text + ">"
 case Binary16: return `#"` + v.Text + `"`
 case Binary64: return `##"` + v.Text + `"`}; return v.Text }
 // Key: ключ терма — первая буква как написана (строчная — препозиция, прописная — объект), остальные без учёта регистра
 func Key(s string) string {
-r := []rune(s)
-if len(r) == 0 {return s}; return string(r[0]) + strings.ToLower(string(r[1:])) }
+_, n := utf8.DecodeRuneInString(s)
+rest := s[n:]
+if l := strings.ToLower(rest); l != rest {return s[:n] + l}; return s }
 // SameTerm: написания термов равны по Key
 func SameTerm(a, b string) bool { return Key(a) == Key(b) }
 // IsPrepTerm: терм — препозиция (со строчной буквы)
