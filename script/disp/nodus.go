@@ -135,7 +135,7 @@ if fb == nil {
 	fb = &binding{env: env}
 	env.set(n.frame, fb)}
 ps := fb.ps()
-if ps != n.ps {n.ps, n.i = ps, ps.at(n.pk)}
+if ps != n.ps {n.ps, n.i = ps, ps.cellNo(n.pk)}
 for len(ps.cells) <= n.i {ps.cells = append(ps.cells, nil)}
 c, file := ps.cells[n.i], in.OnParam != nil && fb.depth == 0
 if c == nil || c.kept || c.solid || file || (pred == nil && !datum(v)) {c = &binding{}; ps.cells[n.i] = c}

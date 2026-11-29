@@ -70,13 +70,13 @@ if b.params == nil {b.params = &pset{idx: map[string]int{}}}; return b.params }
 func (p *pset) held(k string) *binding {
 if p == nil {return nil}
 if i, ok := p.idx[k]; ok && i < len(p.cells) {return p.cells[i]}; return nil }
-// at: номер ячейки параметра; новое имя — новый номер
-func (p *pset) at(k string) int {
+// cellNo: номер ячейки параметра; новое имя — новый номер
+func (p *pset) cellNo(k string) int {
 i, ok := p.idx[k]
 if !ok {i = len(p.idx); p.idx[k] = i}; return i }
 // fill: записать параметр в его ячейку
 func (p *pset) fill(k string, b *binding) int {
-i := p.at(k)
+i := p.cellNo(k)
 for len(p.cells) <= i {p.cells = append(p.cells, nil)}
 p.cells[i] = b; return i }
 // rolesOf: роли In и их ключи — читаются заново, когда связь In другая; bad — в In не имя роли
