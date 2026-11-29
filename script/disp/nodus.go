@@ -75,7 +75,7 @@ case format.Field:
 	if !ok {return &failNode{a: a, why: "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"}}
 	return &paramNode{a: a, frame: f, param: p, fk: format.Key(f), pk: format.Key(p)}
 default: return litNode{v}} }
-// defOf: узел определения; «Фрейм.Параметр : …» — field, now: ( … ) вычисляется сейчас, иначе связывается без вычисления; другое определение — define
+// defOf: узел определения; «Фрейм.Параметр : …» — field, now: ( … ) вычисляется сейчас, иначе связывается без вычисления; другое определение — defName
 func (in *Interp) defOf(s *slot) *defNode {
 if s.val == nil {d := *s; d.def = nil; s.val = d.toks()}
 d := &defNode{s: s}
@@ -119,9 +119,9 @@ pb := ps.cells[n.i]
 if len(pb.pred) == 1 && datum(pb.pred[0]) {return pb.pred[0], in.step()}
 if &pb.pred[0] != n.lp || len(pb.pred) != n.ln {n.lp, n.ln, n.lb = &pb.pred[0], len(pb.pred), in.blockOf(pb.pred)}
 r, _, err := in.runBlock(n.lb, pb.env); return r, err }
-// run: определение — параметра (store) или другое (define)
+// run: определение — параметра (store) или другое (defName)
 func (n *defNode) run(in *Interp, env *Env) (format.Value, error) {
-if !n.field {return in.define(n.s, env)}
+if !n.field {return in.defName(n.s, env)}
 if n.now == nil {return none, in.store(n, none, n.s.val, env)}
 v, _, err := in.runBlock(n.now, env)
 if err != nil {return none, err}

@@ -87,9 +87,9 @@ for depth := 0; depth < 16; depth++ {
 	case w.Kind == format.Term:
 		if fb, _ := env.findFrame(w.Text); fb != nil && len(fb.pred) == 1 && fb.pred[0].Kind == format.Array {return "", fb}; return "", nil
 	default: return "", nil}}; return "", nil }
-// define: определение не параметра — алиас препозиции (plus : +), фрейм (Count : [ … ]), препозиция-фрейм (dupla : [ … ]); ( ) — вычислить сейчас; алиас, ведущий к самому себе (цикл), — ошибка;
+// defName: определение не параметра — алиас препозиции (plus : +), фрейм (Count : [ … ]), препозиция-фрейм (dupla : [ … ]); ( ) — вычислить сейчас; алиас, ведущий к самому себе (цикл), — ошибка;
 // параметры фрейма при новом теле сохраняются; ошибочная запись — вопрос «записать?»
-func (in *Interp) define(s *slot, env *Env) (format.Value, error) {
+func (in *Interp) defName(s *slot, env *Env) (format.Value, error) {
 toks := s.val
 if format.IsPrepTerm(s.def.Text) && !s.alias && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, она определяется алиасом или фреймом; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return none, nil}
 if s.def.Kind == format.Field {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return none, nil}
