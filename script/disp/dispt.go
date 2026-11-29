@@ -42,9 +42,9 @@ v, _, err := in.block(vs, env); return v, err }
 // иначе результат — последняя
 func (in *Interp) block(vs []format.Value, env *Env) (format.Value, bool, error) {
 res := none
-for _, seg := range segments(vs) {
+for _, sp := range in.segPreds(vs) {
+	seg, p := sp.seg, sp.p
 	if v, ok, err := in.forma(seg, env); err != nil {return none, false, err} else if ok {res = v; continue}
-	p := readPred(seg, in.rawNames())
 	if err := in.step(); err != nil {return none, false, err}
 	if !p.ok {
 		in.unknown(p.toks, "не распознана"+caseHint(p.toks, env))
@@ -174,7 +174,3 @@ case format.GetTerm:
 	if b == nil || len(b.pred) != 1 {in.unknown(a, "— имя не определено"); return none, nil}; return b.pred[0], nil
 case format.Term: return in.apply(a, env)
 case format.Field: return in.param(a, env)}; return v, nil }
-// rawNames: имена препозиций Raw для чтения предикации
-func (in *Interp) rawNames() map[string]bool {
-m := map[string]bool{}
-for k := range in.Raw {m[k] = true}; return m }

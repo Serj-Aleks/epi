@@ -15,10 +15,12 @@ func serieVal(items []format.Value, str bool) format.Value {
 if !str {return format.Value{Kind: format.Array, Items: append([]format.Value{}, items...)}}
 var b strings.Builder
 for _, it := range items {b.WriteString(it.Text)}; return format.Value{Kind: format.String, Text: b.String()} }
-// serieFrame: фрейм serie; N — целое не меньше 0 (у elmnt — номер с 1), N больше длины — front весь ряд, post пусто, elmnt @none
+// serieFrame: фрейм serie; N — целое не меньше 0 (у elmnt — номер с 1), N больше длины — front весь ряд, post пусто, elmnt @none;
+// у строки dstnz, front, post, elmnt, cnctn — без разбора на литеры-значения
 func serieFrame() *Frame {
 count := func(b *format.Value) (int, bool) {f, integer, ok := num(b); return int(f), ok && integer && f >= 0}
 cut := func(head bool) Prep {return func(a, b *format.Value) (format.Value, bool) {
+		if a != nil && (a.Kind == format.String || a.Kind == format.LongString) {n, ok := count(b); if !ok {return none, false}; i := len(a.Text); for k := range a.Text {if n == 0 {i = k; break}; n--}; if head {return format.Value{Kind: format.String, Text: a.Text[:i]}, true}; return format.Value{Kind: format.String, Text: a.Text[i:]}, true}
 		items, str, ok := serieOf(a)
 		n, ok2 := count(b)
 		if !ok || !ok2 {return none, false}
@@ -26,16 +28,19 @@ cut := func(head bool) Prep {return func(a, b *format.Value) (format.Value, bool
 		if head {return serieVal(items[:n], str), true}; return serieVal(items[n:], str), true}}
 k := map[string]Prep{
 	"dstnz": func(a, b *format.Value) (format.Value, bool) {
+		if a == nil && b != nil && (b.Kind == format.String || b.Kind == format.LongString) {return format.Value{Kind: format.Integer, Text: strconv.Itoa(utf8.RuneCountInString(b.Text))}, true}
 		items, _, ok := serieOf(b)
 		if a != nil || !ok {return none, false}; return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(items))}, true},
 	"front": cut(true),
 	"post":  cut(false),
 	"elmnt": func(a, b *format.Value) (format.Value, bool) {
+		if a != nil && (a.Kind == format.String || a.Kind == format.LongString) {n, ok := count(b); if !ok || n < 1 {return none, false}; for _, r := range a.Text {if n--; n == 0 {return format.Value{Kind: format.String, Text: string(r)}, true}}; return none, true}
 		items, _, ok := serieOf(a)
 		n, ok2 := count(b)
 		if !ok || !ok2 || n < 1 {return none, false}
 		if n > len(items) {return none, true}; return items[n-1], true},
 	"cnctn": func(a, b *format.Value) (format.Value, bool) {
+		if a != nil && b != nil && (a.Kind == format.String || a.Kind == format.LongString) && (b.Kind == format.String || b.Kind == format.LongString) {return format.Value{Kind: format.String, Text: a.Text + b.Text}, true}
 		x, xs, ok1 := serieOf(a)
 		if !ok1 {return none, false}
 		if y, ys, ok2 := serieOf(b); ok2 && xs == ys {return serieVal(append(append([]format.Value{}, x...), y...), xs), true}

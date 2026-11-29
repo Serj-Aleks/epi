@@ -5,6 +5,7 @@ import ("time"; "epi/script/format")
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
 type Interp struct {
+	preds  map[blockKey][]segPred // прочитанные предикации блоков (segPreds)
 	Frames []*Frame // фреймы-интерпретаторы препозиций
 	Used   []string // фреймы, интерпретировавшие последнюю Run
 	// OnParam: «Фрейм.Параметр : …» записано (фреймы автора сохраняются в теме); ошибка — ответ предикации
@@ -62,6 +63,10 @@ type pred struct {
 	left, right *slot
 	toks        []format.Value
 	ok          bool}
-type reader struct{ vs []format.Value; raw map[string]bool } // raw — препозиции с невычисляемым операндом (Interp.Raw)
+type reader struct{ vs []format.Value; raw map[string]func(format.Value) (format.Value, bool) } // raw — препозиции с невычисляемым операндом (Interp.Raw)
 // aliasParam: параметр-синоним — X.Alias : Y или X.Alias : [ Y Z ], тогда Y — тот же фрейм, что X
 const aliasParam = "Alias"
+// blockKey: блок по началу и длине — ключ прочитанных предикаций (Interp.preds)
+type blockKey struct{ first *format.Value; n int }
+// segPred: часть блока и её предикация
+type segPred struct{ seg []format.Value; p pred }

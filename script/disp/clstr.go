@@ -33,7 +33,7 @@ if r.isPrep(i) {
 	p := vs[i]
 	s.prefix = &p
 	i++
-	if p.Kind == format.Term && r.raw[p.Text] && i+1 == len(vs) && vs[i].Kind == format.Term {s.a, s.ok = vs[i:i+1], true; return s, i + 1}}
+	if p.Kind == format.Term && r.raw[p.Text] != nil && i+1 == len(vs) && vs[i].Kind == format.Term {s.a, s.ok = vs[i:i+1], true; return s, i + 1}}
 a, j, ok := r.readOperand(i)
 if !ok {return s, j}
 s.a, i = a, j
@@ -67,7 +67,7 @@ if err != nil {return nil, err}
 var out []string
 for _, seg := range segments(vs) {out = append(out, format.Canon(seg))}; return out, nil }
 // readPred: предикация из части seg — ровно одна, иначе не распознана
-func readPred(seg []format.Value, raw map[string]bool) pred {
+func readPred(seg []format.Value, raw map[string]func(format.Value) (format.Value, bool)) pred {
 r := reader{vs: seg, raw: raw}
 p := pred{toks: seg}
 var i int
@@ -84,3 +84,13 @@ if s.def != nil {t = append(t, *s.def, format.Value{Kind: format.Op, Text: ":"})
 if s.prefix != nil {t = append(t, *s.prefix)}
 t = append(t, s.a...)
 if s.op != nil {t = append(append(t, *s.op), s.b...)}; return t }
+// segPreds: блок на предикации, прочитанные один раз — повторное выполнение того же блока (тело фрейма, Corpus цикла) берёт готовое;
+// ключ — начало и длина блока; блок короче 3 значений (значение параметра) читается сразу; больше 10000 блоков — память сбрасывается
+func (in *Interp) segPreds(vs []format.Value) []segPred {
+if len(vs) < 3 {var sp []segPred; for _, seg := range segments(vs) {sp = append(sp, segPred{seg, readPred(seg, in.Raw)})}; return sp}
+k := blockKey{&vs[0], len(vs)}
+if sp, ok := in.preds[k]; ok {return sp}
+var sp []segPred
+for _, seg := range segments(vs) {sp = append(sp, segPred{seg, readPred(seg, in.Raw)})}
+if in.preds == nil || len(in.preds) > 10000 {in.preds = map[blockKey][]segPred{}}
+in.preds[k] = sp; return sp }

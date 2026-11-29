@@ -72,8 +72,8 @@ func caseHint(toks []format.Value, env *Env) string {
 for _, t := range toks {if t.Kind == format.Term && format.IsPrepTerm(t.Text) {if b, _ := env.find(t.Text); b == nil {return fmt.Sprintf(" («%s» со строчной буквы — препозиция; объект пишется с прописной: «%s»)", t.Text, upperFirst(t.Text))}}}; return "" }
 // splitField: «Фрейм.Параметр» → фрейм и параметр, оба с прописной
 func splitField(t string) (frame, param string, ok bool) {
-parts := strings.Split(t, ".")
-if len(parts) != 2 || format.IsPrepTerm(parts[0]) || format.IsPrepTerm(parts[1]) {return "", "", false}; return parts[0], parts[1], true }
+f, p, ok := strings.Cut(t, ".")
+if !ok || strings.Contains(p, ".") || format.IsPrepTerm(f) || format.IsPrepTerm(p) {return "", "", false}; return f, p, true }
 // defParam: «Фрейм.Параметр : значение» — связывается без вычисления, ( ) — сейчас; фрейма нет — появляется; пишется в свой фрейм, не в синоним
 func (in *Interp) defParam(s *slot, toks []format.Value, env *Env) (format.Value, error) {
 frame, param, ok := splitField(s.def.Text)
@@ -89,7 +89,7 @@ if fb == nil {
 if fb.params == nil {fb.params = map[string]*binding{}}
 fb.params[format.Key(param)] = &binding{pred: toks, env: env}
 if in.OnParam != nil && in.calls[fb] == 0 {if err := in.OnParam(frame, param, toks); err != nil {return none, err}}; return none, nil }
-// param: значение «Фрейм.Параметр» — модель параметра интерпретируется при обращении
+// param: значение «Фрейм.Параметр» — модель параметра интерпретируется при обращении; готовое значение (строка, число, флаг, блок) — сразу, тем же шагом
 func (in *Interp) param(a []format.Value, env *Env) (format.Value, error) {
 frame, param, ok := splitField(a[0].Text)
 if !ok {in.unknown(a, "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return none, nil}
@@ -97,6 +97,7 @@ fb, _ := env.findFrame(frame)
 if fb == nil {in.unknown(a, fmt.Sprintf("— фрейм «%s» не определён", frame)); return none, nil}
 pb := fb.params[format.Key(param)]
 if pb == nil {in.unknown(a, fmt.Sprintf("— у фрейма «%s» нет параметра «%s»", frame, param)); return none, nil}
+if len(pb.pred) == 1 {switch v := pb.pred[0]; v.Kind {case format.String, format.Integer, format.Decimal, format.Literal, format.Array: return v, in.step()}}
 r, _, err := in.block(pb.pred, pb.env); return r, err }
 // frameValue: фрейм как значение — объектный блок его параметров
 func frameValue(b *binding) format.Value {
