@@ -31,7 +31,7 @@ type job struct {
 // Medium — среда интерпретатора, состояние: фреймы-интерпретаторы общие, контекст — у сеанса
 type Medium struct {
 	mu      sync.Mutex
-	lords   map[string][]int // ключи литерального порядка имён (lord)
+	lords   map[string][]int // ключи литерального порядка имён (litKey)
 	in      *disp.Interp
 	dir     string
 	theme   string // активная тема (папка thema/<имя>) или ""
