@@ -1,6 +1,6 @@
 // epi/script/disp/assoc.go
 // assoc: интерпретатор ассоциативных массивов — объектный блок { Ключ : значение }: valut, lkeis, parad, annul; равенство без учёта порядка пар;
-// json: jsnin — текст json в значение, injsn — значение в текст json
+// json: jsnin — текст json в значение, injsn — значение в текст json; запись EPI: uicin — текст в блок значений (не читается — @none), inuic — значение в канонический текст
 package disp
 import ("encoding/json"; "strings"; "epi/script/format")
 // assocFrame: фрейм assoc; ключ — строка ("B"), ключа нет — @none; parad — новый объект, исходный не меняется; parad — объект или пара [ K V ]; annul — новый объект без пары, ключа нет — объект как есть
@@ -35,6 +35,13 @@ k := map[string]Prep{
 		if !ok {return none, false}
 		out, err := json.MarshalIndent(x, "", "  ")
 		if err != nil {return none, false}; return format.Value{Kind: format.String, Text: string(out)}, true},
+	"uicin": func(a, b *format.Value) (format.Value, bool) {
+		s, ok := text(b)
+		if a != nil || !ok {return none, false}
+		vs, err := format.Parse(s)
+		if err != nil {return none, true}; return format.Value{Kind: format.Array, Items: vs}, true},
+	"inuic": func(a, b *format.Value) (format.Value, bool) {
+		if a != nil || b == nil {return none, false}; return format.Value{Kind: format.String, Text: b.String()}, true},
 	"parad": func(a, b *format.Value) (format.Value, bool) {
 		if a == nil || b == nil || a.Kind != format.Object {return none, false}
 		if b.Kind == format.Array {

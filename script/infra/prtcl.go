@@ -1,6 +1,6 @@
 // epi/script/infra/prtcl.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
 func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.uic") }
@@ -19,7 +19,7 @@ st, err := os.Stat(q.seans(name))
 if err != nil {return err}
 b, err := os.ReadFile(q.seans(name))
 if err != nil {return err}
-text, errLines := bangs(string(b))
+text, errLines := q.bangs(string(b))
 var turns []Turn
 vs, err := format.Parse(text)
 if err != nil {
@@ -52,11 +52,12 @@ ans := t.Answer
 if vs, err := format.Parse(ans); t.Error || err != nil || len(vs) != 1 {ans = format.Value{Kind: format.String, Text: t.Answer}.String()}
 if t.Error {ans = "! " + ans}
 return pred + " -> " + ans + "\n" }
-// bangs: номера строк сеанса с ошибкой «-> !»; знак убирается перед разбором (в ASON «!» не токен)
-func bangs(s string) (string, map[int]bool) {
+// bangs: номера строк сеанса с ошибкой «-> !» и текст без этого знака (в ASON «!» не токен) — системный фрейм Lapsus; не ответил — текст как есть (в журнал)
+func (q *Medium) bangs(s string) (string, map[int]bool) {
 m := map[int]bool{}
-ls := strings.Split(s, "\n")
-for i, l := range ls {if j := strings.LastIndex(l, "-> ! "); j >= 0 {ls[i], m[i+1] = l[:j+3]+l[j+5:], true}}; return strings.Join(ls, "\n"), m }
+v, err := q.core.Invoke("Lapsus", []format.Value{{Kind: format.String, Text: s}}, q.cenv)
+if err != nil || len(v.Items) != 2 {log.Printf("Lapsus: %v", err); return s, m}
+for _, n := range v.Items[1].Items {if i, err := strconv.Atoi(n.Text); err == nil {m[i] = true}}; return v.Items[0].Text, m }
 // appendFile: дописать текст в файл
 func appendFile(path, text string) error {
 f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
