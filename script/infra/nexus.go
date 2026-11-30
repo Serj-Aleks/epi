@@ -1,6 +1,6 @@
 // epi/script/infra/nexus.go
 package main
-import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
 // связи концептов — Taxon, Links, Attrib, Preposit, Radix; в файле два списка «[ прямой ] [ обратный ]»
 // автор пишет прямой (Жёлтый.Taxon : [ Цвет ]), обратный script ведёт сам (Цвет: Taxon : [ ] [ Жёлтый ])
 // linkRoot: где цели связи — Taxon, Links, Attrib, Preposit в теме; Radix — в теме, если есть, иначе в lexic
@@ -156,34 +156,35 @@ for _, m := range group {
 	for _, o := range group {if !format.SameTerm(o, m) {as = append(as, o)}}
 	for _, x := range cur {if exist(x) == "" && !has(as, x) {as = append(as, x)}}
 	if err := put(m, as); err != nil {return err}}; return nil }
-// tokens: слова имени для нечёткого поиска: строчными, разделители — пробел, «-», «_»
-func tokens(s string) []string {return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {return r == ' ' || r == '-' || r == '_'}) }
-// overlap: слова совпадают по первым deep литерам, слово короче deep — только целиком (как wordEq, lense.js)
-func overlap(a, b [][]string, deep int) bool {
-for _, x := range a {for _, y := range b {for _, s := range x {for _, t := range y {
-	rs, rt := []rune(s), []rune(t)
-	if len(rs) < deep || len(rt) < deep {if s == t {return true}; continue}
-	if string(rs[:deep]) == string(rt[:deep]) {return true}}}}}; return false }
-// nameTokens: слова имени концепта и его синонимов
-func nameTokens(p string) [][]string {
-out := [][]string{tokens(conceptName(p, ""))}
+// tokens: слова имени для нечёткого поиска — системный фрейм Verb (строчными, разделители — пробел, «-», «_»); Verb не ответил — слов нет (в журнал)
+func (q *Medium) tokens(s string) format.Value {
+v, err := q.core.Invoke("Verb", []format.Value{{Kind: format.String, Text: s}}, q.cenv)
+if err != nil || v.Kind != format.Array {log.Printf("Verb %q: %v", s, err); return format.Value{Kind: format.Array}}; return v }
+// overlap: слова совпадают по первым deep литерам, слово короче deep — только целиком (как wordEq, lense.js) — системный фрейм Concord (с Analog);
+// a, b — списки списков слов (tokens); Concord не ответил — нет (в журнал)
+func (q *Medium) overlap(a, b format.Value, deep int) bool {
+v, err := q.core.Invoke("Concord", []format.Value{a, b, {Kind: format.Integer, Text: strconv.Itoa(deep)}}, q.cenv)
+if err != nil {log.Printf("Concord: %v", err); return false}; return v.Kind == format.Literal && v.Text == "@true" }
+// nameTokens: слова имени концепта и его синонимов — список списков
+func (q *Medium) nameTokens(p string) format.Value {
+out := format.Value{Kind: format.Array, Items: []format.Value{q.tokens(conceptName(p, ""))}}
 as, _ := readLink(p, "Alias")
-for _, a := range as {out = append(out, tokens(a))}; return out }
+for _, a := range as {out.Items = append(out.Items, q.tokens(a))}; return out }
 // themeNodes: темы на оси север–юг — север: слово названия совпадает со словом имени концепта
 // юг: в теме концепты с совпадающими именами (соседи темы); глубина Deep (3), своя тема — нет
 func (q *Medium) themeNodes(path string) ([]gnode, []gnode) {
 deep := 3
 if d, err := strconv.Atoi(setting(path, "Deep")); err == nil && d > 0 {deep = d}
-me := nameTokens(path)
+me := q.nameTokens(path)
 ts, _ := q.themes()
 north, south := []gnode{}, []gnode{}
 for _, t := range ts {
 	if t == q.theme {continue}
 	icon := ""
 	if q.themeIcon(t) != "" {icon = "/api/themeicon?name=" + t}
-	if overlap([][]string{tokens(t)}, me, deep) {north = append(north, gnode{Name: t, Icon: icon, Type: "theme"})}
+	if q.overlap(format.Value{Kind: format.Array, Items: []format.Value{q.tokens(t)}}, me, deep) {north = append(north, gnode{Name: t, Icon: icon, Type: "theme"})}
 	var hits []gnode
-	for _, p := range themeIndex(filepath.Join(q.themaRoot(), t)) {if overlap(nameTokens(p), me, deep) {hits = append(hits, gnode{Name: conceptName(p, ""), Theme: t})}}
+	for _, p := range themeIndex(filepath.Join(q.themaRoot(), t)) {if q.overlap(q.nameTokens(p), me, deep) {hits = append(hits, gnode{Name: conceptName(p, ""), Theme: t})}}
 	sort.Slice(hits, func(i, j int) bool {return aLess(hits[i].Name, hits[j].Name)})
 	if len(hits) > 0 {south = append(south, gnode{Name: t, Icon: icon, Type: "theme", Neighbors: hits})}}; return north, south }
 // dialects: корень p и его синонимы — концепты каждого корня (обратный Radix) по темам, где есть их концепт; тема "" — концепта нет нигде

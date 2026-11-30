@@ -11,7 +11,7 @@ func open(dir string) (*Medium, error) {
 q := &Medium{dir: dir}
 q.core, q.cenv = disp.New(limit, nil), disp.NewEnv(nil)
 if err := q.loadConceptsIn(q.core, q.cenv, filepath.Join(dir, "sdict")); err != nil {return nil, err}
-if _, err := q.core.Invoke("Sdir", []format.Value{{Kind: format.String, Text: "A"}}, q.cenv); err != nil {return nil, fmt.Errorf("системный фрейм Sdir (путь концепта из букв имени) в папке sdict: %v — без него ядро не работает; папка sdict приходит с апдейтом, обновите script", err)}
+if err := sdictCheck(q.core, q.cenv); err != nil {return nil, fmt.Errorf("системный фрейм %v в папке sdict — без него ядро не работает; папка sdict приходит с апдейтом, обновите script", err)}
 q.in = disp.New(limit, func(string) bool { return false })
 for _, f := range q.in.Frames {if err := q.syncFrame(f); err != nil {return nil, err}}
 q.in.FrameOf("trans").Kernel["trans"] = q.trans
