@@ -190,11 +190,14 @@ for _, l := range lines {
 func (q *Medium) conceptPath(name string) string {
 if p := q.conceptFile(name); exists(p) {return p}
 if p := q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name); exists(p) {return p}; return q.sdictFile(name) }
-// iconFile: картинка концепта — <папка>/<имя>.svg или <папка>/img/<имя>.png|jpg|jpeg|webp|gif|ico; системный фрейм — своя svg или общая sdict/sdict.svg
-func (q *Medium) iconFile(name string) string {
+// pathOf: файл концепта — системного фрейма (sys: только sdict) или по conceptPath (тема, лексикон корней, sdict)
+func (q *Medium) pathOf(name string, sys bool) string {
+if sys {return q.sdictFile(name)}; return q.conceptPath(name) }
+// iconFile: картинка концепта — <папка>/<имя>.svg или <папка>/img/<имя>.png|jpg|jpeg|webp|gif|ico; системный фрейм (sys или концепт найден только в sdict) — своя svg или общая sdict/sdict.svg
+func (q *Medium) iconFile(name string, sys bool) string {
 if name == "" || strings.ContainsAny(name, "/\\") {return ""}
 roots := []string{q.themaDir()}
-if p := q.sdictFile(name); p != "" {if s := strings.TrimSuffix(p, ".uic") + ".svg"; exists(s) {return s}; if s := filepath.Join(q.dir, "sdict", "sdict.svg"); exists(s) {return s}}
+if p := q.pathOf(name, sys); q.inSdict(p) {if s := strings.TrimSuffix(p, ".uic") + ".svg"; exists(s) {return s}; if s := filepath.Join(q.dir, "sdict", "sdict.svg"); exists(s) {return s}}
 for _, c := range []string{"radix", "preposit"} {roots = append(roots, filepath.Join(q.dir, "lexic", c))}
 base := strings.ToLower(name)
 for _, r := range roots {

@@ -1,13 +1,13 @@
 // script/infra/cards.js — карточка концепта: одна панель рядом с лентой
 // в контенте [[Имя]] — ссылка, {{Имя}} — трансклюзия
 // pPush: вид панели в историю ← (просмотр, без протокола)
-function pPush(s) { const t = pstack[pstack.length - 1]; if (!t || t.k !== s.k || t.a !== s.a) { pstack.push(s); if (pstack.length > 50) pstack.shift(); } }
+function pPush(s) { const t = pstack[pstack.length - 1]; if (!t || t.k !== s.k || t.a !== s.a || !!t.sys !== !!s.sys) { pstack.push(s); if (pstack.length > 50) pstack.shift(); } }
 // pBack: прежний вид панели — карточка, карточка темы, список sdict или список qwest
-function pBack() { if (pstack.length < 2) return; pstack.pop(); const s = pstack[pstack.length - 1]; s.k === "c" ? cardShow(s.a, true) : s.k === "t" ? themeShow(true) : s.k === "s" ? sdictShow(true) : qwestShow(s.a, true, s.all); }
+function pBack() { if (pstack.length < 2) return; pstack.pop(); const s = pstack[pstack.length - 1]; s.k === "c" ? cardShow(s.a, true, s.sys) : s.k === "t" ? themeShow(true) : s.k === "s" ? sdictShow(true) : qwestShow(s.a, true, s.all); }
 // pBackBtn: кнопка ←
 function pBackBtn() { const b = document.createElement("button"); b.textContent = "←"; b.title = "back"; b.disabled = pstack.length < 2; b.onclick = pBack; return b; }
-// cardShow: открыть карточку концепта
-function cardShow(name, back) { if (!back) pPush({ k: "c", a: name }); cardName = name; qwestKey = null; clearTimeout(cardTimer); cardTimer = setTimeout(() => cardOpen(cardName), 0); }
+// cardShow: открыть карточку концепта; sys — системного фрейма sdict, даже если в теме есть одноимённый концепт (из списка sdict)
+function cardShow(name, back, sys) { if (!back) pPush({ k: "c", a: name, sys: !!sys }); cardName = name; cardSys = !!sys; qwestKey = null; clearTimeout(cardTimer); cardTimer = setTimeout(() => cardOpen(cardName), 0); }
 // cardHide: закрыть панель
 function cardHide() { cardName = null; qwestKey = null; pstack = []; cardBox.hidden = true; cardBox.innerHTML = ""; cardCss(""); favicon(""); }
 // favicon: картинка вкладки браузера — концепта открытой карточки, без неё — знак APOTHEOS (favicon.svg)
@@ -48,12 +48,12 @@ for (const line of md.split("\n")) {
   else { endList(); h += "<p>" + inl(line) + "</p>"; } }
 endList(); endTab();
 return h.replace(/\x00C(\d+)\x00/g, (_, i) => code[i]); }
-// cardRender: контент концепта с трансклюзиями, без повторов по кругу
-async function cardRender(name, ext, seen) {
-const c = await api("/api/card?name=" + encodeURIComponent(name));
+// cardRender: контент концепта с трансклюзиями, без повторов по кругу; sys — системного фрейма
+async function cardRender(name, ext, seen, sys) {
+const c = await api("/api/card?name=" + encodeURIComponent(name) + (sys ? "&sys=1" : ""));
 if (!c.found) return null;
 ext = ext || c.content;
-const raw = (await api("/api/sat?name=" + encodeURIComponent(name) + "&ext=" + ext)).text || "";
+const raw = (await api("/api/sat?name=" + encodeURIComponent(name) + "&ext=" + ext + (sys ? "&sys=1" : ""))).text || "";
 if (!raw.trim()) return "";
 const inc = [], vis = new Set(seen).add(c.name.toLowerCase());
 const marked = raw.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((p, i) => i % 2 ? p : p.replace(/\{\{([^{}]+)\}\}/g, (_, n) => { inc.push(n.trim()); return `\x00I${inc.length - 1}\x00`; })).join("");
@@ -72,7 +72,7 @@ function cardRank(c) { for (const l of c.lines || []) { const m = l.match(/^Rank
 async function cardOpen(name) {
 const gen = ++cardGen, root = document.createElement("div");
 let c;
-try { c = await api("/api/card?name=" + encodeURIComponent(name)); } catch (e) { note.textContent = "ошибка: " + e.message; return; }
+try { c = await api("/api/card?name=" + encodeURIComponent(name) + (cardSys ? "&sys=1" : "")); } catch (e) { note.textContent = "ошибка: " + e.message; return; }
 if (!c.found) { note.textContent = "нет концепта " + name; if (cardName === name) cardName = cardBox.hidden ? null : cardBox.dataset.name || null; const t = pstack[pstack.length - 1]; if (t && t.k === "c" && t.a === name) pstack.pop(); return; }
 if (!cardName || name.toLowerCase() !== cardName.toLowerCase()) return;
 cardName = c.name;
@@ -91,8 +91,9 @@ const fbox = el("clens flist"); fbox.hidden = true;
 fi.onkeydown = e => { if (e.key === "Enter") findRun(fbox, c, fi.value.trim()); if (e.key === "Escape") { fi.value = ""; cardFind = null; cardOpen(c.name); } };
 head.append(fi, tools); root.append(head, fbox);
 if (mine && cardFind.q) findRun(fbox, c, cardFind.q);
-const css = c.sats.includes("css") ? (await api("/api/sat?name=" + encodeURIComponent(c.name) + "&ext=css").catch(() => ({}))).text : "";
-if (lens.graph) { const d = await api("/api/nexus?name=" + encodeURIComponent(name)).catch(() => null);
+const sq = c.system ? "&sys=1" : "";
+const css = c.sats.includes("css") ? (await api("/api/sat?name=" + encodeURIComponent(c.name) + "&ext=css" + sq).catch(() => ({}))).text : "";
+if (lens.graph) { const d = await api("/api/nexus?name=" + encodeURIComponent(name) + sq).catch(() => null);
   if (d && d.found) { const sides = ["nw", "ne", "wt", "et", "sw", "se", "nr", "st"];
     const hide = new Set((d.graph || []).map(s => s.toLowerCase()));
     const sd = Object.assign({}, d); sides.forEach(s => { if (hide.has(s)) sd[s] = []; });

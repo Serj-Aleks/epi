@@ -4,12 +4,12 @@ import ("encoding/json"; "fmt"; "io"; "os"; "path/filepath"; "sort"; "strings"; 
 // спутники концепта — файлы рядом с ним: то же имя, другое расширение (md, json, svg, css, xml, html, txt)
 // Content — тип спутника по умолчанию (md); карточка концепта, включения {{ }}, слияние спутников при union
 // satFile: файл спутника ext концепта name; "" — концепта нет или тип не спутника
-func (q *Medium) satFile(name, ext string) string {
-p := q.conceptPath(name)
+func (q *Medium) satFile(name, ext string, sys bool) string {
+p := q.pathOf(name, sys)
 if p == "" || !has(satTypes, ext) {return ""}; return strings.TrimSuffix(p, ".uic") + "." + ext }
 // card: карточка концепта — имя, картинка, цвет, тип по умолчанию, спутники (нет — пустой список), строки, место (Locus), есть ли тело (corpus — линза E), системный ли (sdict — только чтение)
-func (q *Medium) card(name string) map[string]any {
-p := q.conceptPath(name)
+func (q *Medium) card(name string, sys bool) map[string]any {
+p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"found": false}}
 sats := []string{}
 for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
@@ -20,10 +20,10 @@ if b, err := os.ReadFile(p); err == nil {lines, _ = conceptLines(b)}
 body, hasBody := readCorpus(p)
 lines = append(lines, body...)
 c := map[string]any{"found": true, "name": conceptName(p, ""), "content": ct, "sats": sats, "lines": lines, "color": setting(p, "Color"), "locus": q.locus(p), "corpus": hasBody && len(body) > 0, "system": q.inSdict(p)}
-if q.iconFile(name) != "" {c["icon"] = "/api/icon?name=" + name}; return c }
+if q.iconFile(name, sys) != "" {c["icon"] = "/api/icon?name=" + name; if sys {c["icon"] = "/api/icon?sys=1&name=" + name}}; return c }
 // writeSat: записать спутник; прямой список Links — ссылки [[ ]] спутников md и html вместе (в ссылке не имя концепта — ошибка, Links не меняются), обратные у целей ведёт writeLink; json проверяется на читаемость и перечитывает контекст темы (тело Corpus)
 func (q *Medium) writeSat(name, ext, text string) error {
-p := q.satFile(name, ext)
+p := q.satFile(name, ext, false)
 if p == "" {return os.ErrNotExist}
 if q.inSdict(p) {return fmt.Errorf("%s — системный фрейм (sdict): спутники меняются через репозиторий", name)}
 if ext == "json" && !json.Valid([]byte(text)) {return fmt.Errorf("json не читается — нужны фигурные скобки { … } вокруг пар «ключ : значение»")}
@@ -33,7 +33,7 @@ if ext == "json" {q.env = disp.NewEnv(nil); if err := q.loadAliases(); err != ni
 if k := strings.ToLower(name); q.cidx[k] != "" {if ns := transcl(q.cidx[k]); len(ns) > 0 {q.tidx[k] = ns} else {delete(q.tidx, k)}}
 if (ext != "md" && ext != "html") || !strings.HasPrefix(q.conceptPath(name), q.themaDir()) {return nil}
 text = ""
-for _, t := range []string{"md", "html"} {if b, err := os.ReadFile(q.satFile(name, t)); err == nil {text += string(b) + "\n"}}
+for _, t := range []string{"md", "html"} {if b, err := os.ReadFile(q.satFile(name, t, false)); err == nil {text += string(b) + "\n"}}
 v, err := q.core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: text}}, q.cenv)
 if err != nil {return fmt.Errorf("%v; md записан, Links не изменены", err)}
 var pred []format.Value

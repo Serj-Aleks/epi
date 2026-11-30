@@ -52,8 +52,8 @@ var body struct {
 	Ext    string `json:"ext"`}
 if req.Method != http.MethodGet {if err := json.NewDecoder(req.Body).Decode(&body); err != nil {http.Error(w, err.Error(), http.StatusBadRequest); return}}
 fail := func(code int, msg string) { http.Error(w, msg, code) }
-if req.URL.Path == "/api/nexus" {json.NewEncoder(w).Encode(q.nexusGraph(req.URL.Query().Get("name"))); return}
-if req.URL.Path == "/api/card" {json.NewEncoder(w).Encode(q.card(req.URL.Query().Get("name"))); return}
+if req.URL.Path == "/api/nexus" {json.NewEncoder(w).Encode(q.nexusGraph(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1")); return}
+if req.URL.Path == "/api/card" {json.NewEncoder(w).Encode(q.card(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1")); return}
 if req.URL.Path == "/api/qwest" {json.NewEncoder(w).Encode(q.qwestFind(req.URL.Query().Get("q"))); return}
 if req.URL.Path == "/api/find" {json.NewEncoder(w).Encode(q.findIn(req.URL.Query().Get("name"), req.URL.Query().Get("q"))); return}
 if req.URL.Path == "/api/qwizt" {json.NewEncoder(w).Encode(q.qwizFind(req.URL.Query().Get("q"))); return}
@@ -66,7 +66,7 @@ if req.URL.Path == "/api/sdict" {json.NewEncoder(w).Encode(q.sdictList()); retur
 if req.URL.Path == "/api/sdicticon" {p := filepath.Join(q.dir, "sdict", "sdict.svg"); if !exists(p) {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, p); return}
 if req.URL.Path == "/api/themeicon" {n := req.URL.Query().Get("name"); if _, ok := q.themeExists(n); !ok || q.themeIcon(n) == "" {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, q.themeIcon(n)); return}
 if req.URL.Path == "/api/process" {json.NewEncoder(w).Encode(q.process(req.URL.Query().Get("name"))); return}
-if req.URL.Path == "/api/corpus" {a := map[string]string{}; for k, v := range req.URL.Query() {if r, ok := strings.CutPrefix(k, "a."); ok && len(v) > 0 {a[r] = v[0]}}; json.NewEncoder(w).Encode(q.corpus(req.URL.Query().Get("name"), a)); return}
+if req.URL.Path == "/api/corpus" {a := map[string]string{}; for k, v := range req.URL.Query() {if r, ok := strings.CutPrefix(k, "a."); ok && len(v) > 0 {a[r] = v[0]}}; json.NewEncoder(w).Encode(q.corpus(req.URL.Query().Get("name"), a, req.URL.Query().Get("sys") == "1")); return}
 if req.URL.Path == "/api/children" {json.NewEncoder(w).Encode(q.children(req.URL.Query().Get("name"))); return}
 if req.URL.Path == "/api/situation" {
 	f := strings.Fields(body.Text)
@@ -75,19 +75,19 @@ if req.URL.Path == "/api/situation" {
 	json.NewEncoder(w).Encode(q.process(body.Name)); return}
 if req.URL.Path == "/api/sat" {
 	if req.Method == http.MethodGet {
-		p := q.satFile(req.URL.Query().Get("name"), req.URL.Query().Get("ext"))
+		p := q.satFile(req.URL.Query().Get("name"), req.URL.Query().Get("ext"), req.URL.Query().Get("sys") == "1")
 		b, err := os.ReadFile(p)
 		if p == "" || err != nil && !os.IsNotExist(err) {fail(http.StatusNotFound, "нет спутника"); return}
 		json.NewEncoder(w).Encode(map[string]string{"text": string(b)}); return}
 	if err := q.writeSat(body.Name, body.Ext, body.Text); err != nil {fail(http.StatusBadRequest, err.Error()); return}
-	json.NewEncoder(w).Encode(q.card(body.Name)); return}
+	json.NewEncoder(w).Encode(q.card(body.Name, false)); return}
 if req.URL.Path == "/api/img" {
 	n, f, dir := req.URL.Query().Get("name"), req.URL.Query().Get("f"), q.themaDir()
 	if n != "" {p := q.conceptPath(n); if p == "" {http.NotFound(w, req); return}; dir = filepath.Dir(p)}
 	if f == "" || f != filepath.Base(f) {http.NotFound(w, req); return}
 	w.Header().Del("Content-Type"); http.ServeFile(w, req, filepath.Join(dir, "img", f)); return}
 if req.URL.Path == "/api/icon" {
-	p := q.iconFile(req.URL.Query().Get("name"))
+	p := q.iconFile(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1")
 	if t := req.URL.Query().Get("theme"); t != "" && t != q.theme {p = q.iconOther(t, req.URL.Query().Get("name"))}
 	if p == "" {http.NotFound(w, req); return}
 	w.Header().Del("Content-Type"); http.ServeFile(w, req, p); return}

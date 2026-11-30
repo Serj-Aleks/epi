@@ -1,6 +1,6 @@
 // epi/script/infra/lense.go
 package main
-import ("encoding/json"; "fmt"; "os"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // данные линз карточки: таксоны, дочерние, процесс и ситуации, словари, алфавит темы
 // taxa: таксоны темы — концепты с параметром Rank, имя, цвет, картинка, в алфавите темы
 func (q *Medium) taxa() []map[string]string {
@@ -9,7 +9,7 @@ for _, p := range q.cidx {
 	if setting(p, "Rank") == "" {continue}
 	n := conceptName(p, "")
 	t := map[string]string{"name": n, "color": setting(p, "Color")}
-	if q.iconFile(n) != "" {t["icon"] = "/api/icon?name=" + n}
+	if q.iconFile(n, false) != "" {t["icon"] = "/api/icon?name=" + n}
 	out = append(out, t)}
 sort.Slice(out, func(i, j int) bool {return aLess(out[i]["name"], out[j]["name"])}); return out }
 // children: дочерние концепта — обратный список Taxon, только существующие; taxon — дочерний сам таксон (задан Rank)
@@ -104,13 +104,13 @@ add := func(k string) {if l := strings.ToLower(k); !seen[l] {seen[l] = true; out
 for _, k := range sysParams {add(k)}
 for _, p := range q.cidx {if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if isParam(l) {add(lineKey(l))}}}}
 sort.Slice(out, func(i, j int) bool {return strings.ToLower(out[i]) < strings.ToLower(out[j])}); return out }
-// corpus: тело концепта в песочнице — контекст темы заново, без записи, вопросов и протокола; строки тела по порядку
+// corpus: тело концепта в песочнице — контекст темы заново, без записи, вопросов и протокола; строки тела по порядку; sys — системный фрейм: контекст только из sdict
 // с интерпретацией (у определения «Ф.П : …» — значение Ф.П после него) и итог — интерпретация фрейма по имени;
 // in — роли входа (In) со значениями по умолчанию; args — значения ролей из линзы (вместо умолчаний, только в песочнице);
 // у роли нет значения — строки тела не вычисляются, итог — ошибка вызова с подсказкой; путь выполнения: условие ложно — «ложь — дальше»,
 // истинно — значение строки, строки после неё — «не выполняется»
-func (q *Medium) corpus(name string, args map[string]string) map[string]any {
-p := q.conceptPath(name)
+func (q *Medium) corpus(name string, args map[string]string, sys bool) map[string]any {
+p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"error": "концепта " + name + " нет"}}
 b, err := os.ReadFile(p)
 if err != nil {return map[string]any{"error": err.Error()}}
@@ -122,9 +122,13 @@ if len(body) == 0 {return out}
 env, un, oa := q.env, q.in.Unknown, q.in.OnAlias
 defer func() {q.env, q.in.Unknown, q.in.OnAlias = env, un, oa}()
 on, of, ak := q.in.OnParam, q.in.OnFrame, q.in.Ask
-fresh := func() error {q.in.OnAlias = nil; q.env = disp.NewEnv(nil); if err := q.loadAliases(); err != nil {return err}; err := q.loadConcepts(); q.in.OnParam, q.in.OnFrame, q.in.Ask = nil, nil, nil
+fresh := func() error {q.in.OnAlias = nil; q.env = disp.NewEnv(nil)
+	var err error
+	if sys {err = q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict"))} else if err = q.loadAliases(); err == nil {err = q.loadConcepts()}
+	q.in.OnParam, q.in.OnFrame, q.in.Ask = nil, nil, nil
 	for k, v := range args {if err == nil && strings.TrimSpace(v) != "" && k != "" && !strings.ContainsAny(k, " .:[]{}()") {_, err = q.in.Run(out["name"].(string)+"."+k+" : "+v, q.env)}}; return err}
 defer func() {q.in.OnParam, q.in.OnFrame, q.in.Ask = on, of, ak}()
+if sys {orig := q.in; q.in = disp.New(limit, func(string) bool { return false }); defer func() {q.in = orig}()}
 show := func(v format.Value, err error) (string, bool) {if err != nil {return err.Error(), true}; return format.Canon([]format.Value{v}), false}
 if err := fresh(); err != nil {out["error"] = err.Error(); return out}
 var ins []map[string]any

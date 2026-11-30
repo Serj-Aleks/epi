@@ -18,7 +18,7 @@ filepath.WalkDir(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, er
 	if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if isParam(l) {np++}}}
 	for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r := map[string]string{"name": name, "params": strconv.Itoa(np), "sats": strings.Join(sats, " ")}
-	if q.iconFile(name) != "" {r["icon"] = "/api/icon?name=" + name}
+	if q.iconFile(name, true) != "" {r["icon"] = "/api/icon?sys=1&name=" + name}
 	out = append(out, r); return nil})
 sort.Slice(out, func(i, j int) bool {return aLess(out[i]["name"], out[j]["name"])}); return out }
 // sdictUpdate: sdict из репозитория — архив ветки, из него только script/sdict во временную папку; проверка: загрузка и Sdir;

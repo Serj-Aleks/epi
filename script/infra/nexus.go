@@ -86,14 +86,14 @@ func graphType(v string) string {for _, t := range graphTypes {if strings.EqualF
 // слева и сверху обратные списки, справа и снизу прямые, остальное — extra; узлы — только существующие концепты;
 // по Radix — и концепты других тем (корни общие), с темой
 // соседи узла по той же связи — у входящего его прямой список, у исходящего обратный (в обоих есть центр), у центра — синонимы; Transcl вычисляется; Nord : Themes — ось тем
-func (q *Medium) nexusGraph(name string) map[string]any {
-path := q.conceptPath(name)
+func (q *Medium) nexusGraph(name string, sys bool) map[string]any {
+path := q.pathOf(name, sys)
 if path == "" {return map[string]any{"found": false}}
 mk := func(n string) (gnode, string, bool) {
 	p := q.conceptPath(n)
 	if p == "" {return gnode{}, "", false}
 	g := gnode{Name: conceptName(p, ""), Color: setting(p, "Color")}
-	if q.iconFile(n) != "" {g.Icon = "/api/icon?name=" + n}; return g, p, true}
+	if q.iconFile(n, false) != "" {g.Icon = "/api/icon?name=" + n}; return g, p, true}
 var idx map[string]map[string]string
 other := func(n string) string {
 	if idx == nil {idx = map[string]map[string]string{}; ts, _ := q.themes(); for _, t := range ts {if t != q.theme {idx[t] = conceptIndex(filepath.Join(q.themaRoot(), t))}}}
@@ -109,6 +109,7 @@ resolve := func(ns []string, slot string, inv bool) []gnode {
 alias, links, _ := q.nexusData(name)
 if d, i := q.inclLists(name); len(d)+len(i) > 0 {links["Transcl"] = [2][]string{d, i}}
 center, _, _ := mk(name)
+if sys {center = gnode{Name: conceptName(path, ""), Color: setting(path, "Color")}; if q.iconFile(name, true) != "" {center.Icon = "/api/icon?sys=1&name=" + name}}
 center.Neighbors = resolve(alias, "", false)
 spec := map[string]string{"nw": "Radix", "wt": "Attrib", "sw": "Taxon", "nr": "Preposit"}
 for a, k := range map[string]string{"nw": "N-west", "wt": "West", "sw": "S-west", "nr": "Nord"} {if t := graphType(setting(path, k)); t != "" {spec[a] = t}}
