@@ -19,3 +19,10 @@
 [ Seans [ "T" ] ] -> [ "seans-2026-11-21.uic" "seans-2026-11-16.uic" "seans-2026-11-01.uic" ]
 [ Seans [ "Z" ] ] -> []
 [ "thema/T/a" migrt "thema/T/b" ] -> ! "такого файла или папки нет"
+[ "thema/T/D/E/x.uic" notfl "" . "thema/T/D/E/x.uic" migrt "thema/T/x.uic" ] -> @true
+[ likvd "thema/T/D" ] -> ! "не пуста"
+[ likvd "thema/T/D/E" . likvd "thema/T/D" ] -> @true
+[ ctlog "thema/T" ] -> [ "ignor.uic" "prtcl/" "x.uic" ]
+[ likvd "thema/T/x.uic" ] -> ! "только пустую папку"
+[ likvd "thema/T/Q" ] -> ! "такой папки нет"
+[ likvd "lexic" ] -> ! "только в темах"

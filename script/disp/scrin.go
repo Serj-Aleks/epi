@@ -1,5 +1,5 @@
 // epi/script/disp/scrin.go
-// scrin: интерпретатор файлов — lecfl, notfl, ctlog, migrt; путь — от папки данных Root, писать и перемещать — только в thema/
+// scrin: интерпретатор файлов — lecfl, notfl, ctlog, migrt, likvd; путь — от папки данных Root, писать, перемещать и убирать — только в thema/; удаления знания нет: likvd убирает только пустую папку (принцип 30.11)
 package disp
 import ("fmt"; "os"; "path/filepath"; "strings"; "epi/script/format")
 // scrinPath: путь внутри Root; абсолютный, с «..» или вне thema/ при записи — отказ с причиной
@@ -11,9 +11,9 @@ switch {
 case in.Root == "": return fail("файлы недоступны: папка данных не задана")
 case p == "" || filepath.IsAbs(p) || strings.HasPrefix(p, "/"): return fail("путь пишется от папки данных, без «/» в начале")
 case strings.Contains("/"+p+"/", "/../"): return fail("«..» в пути не допускается")
-case write && !strings.HasPrefix(p+"/", "thema/"): return fail("писать и перемещать можно только в темах — путь начинается с thema/")}; return filepath.Join(in.Root, filepath.FromSlash(p)), true }
+case write && !strings.HasPrefix(p+"/", "thema/"): return fail("писать, перемещать и убирать можно только в темах — путь начинается с thema/")}; return filepath.Join(in.Root, filepath.FromSlash(p)), true }
 // scrinFrame: фрейм scrin; lecfl — текст файла (нет файла — @none), notfl — записать (папки создаются), ctlog — имена в папке
-// (у папок «/» в конце; нет папки — @none), migrt — переместить (занятое место — отказ)
+// (у папок «/» в конце; нет папки — @none), migrt — переместить (занятое место — отказ), likvd — убрать пустую папку (непустая, файл, нет папки — отказ)
 func (in *Interp) scrinFrame() *Frame {
 str := func(s string) format.Value {return format.Value{Kind: format.String, Text: s}}
 k := map[string]Prep{
@@ -49,5 +49,12 @@ k := map[string]Prep{
 		if _, err := os.Stat(from); err != nil {in.RawErr = fmt.Errorf("scrin: «%s» — такого файла или папки нет", a.Text); return none, false}
 		if _, err := os.Stat(to); err == nil {in.RawErr = fmt.Errorf("scrin: «%s» уже есть", b.Text); return none, false}
 		if err := os.MkdirAll(filepath.Dir(to), 0755); err != nil {in.RawErr = err; return none, false}
-		if err := os.Rename(from, to); err != nil {in.RawErr = err; return none, false}; return format.Value{Kind: format.Literal, Text: "@true"}, true},}
+		if err := os.Rename(from, to); err != nil {in.RawErr = err; return none, false}; return format.Value{Kind: format.Literal, Text: "@true"}, true},
+	"likvd": func(a, b *format.Value) (format.Value, bool) {
+		if a != nil {return none, false}
+		p, ok := in.scrinPath(b, true)
+		if !ok {return none, false}
+		if st, err := os.Stat(p); err != nil || !st.IsDir() {in.RawErr = fmt.Errorf("scrin: «%s» — такой папки нет; likvd убирает только пустую папку", b.Text); return none, false}
+		if es, _ := os.ReadDir(p); len(es) > 0 {in.RawErr = fmt.Errorf("scrin: «%s» не пуста — likvd убирает только пустую папку", b.Text); return none, false}
+		if err := os.Remove(p); err != nil {in.RawErr = err; return none, false}; return format.Value{Kind: format.Literal, Text: "@true"}, true},}
 return &Frame{Name: "scrin", Kernel: k} }

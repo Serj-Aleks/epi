@@ -55,29 +55,6 @@ k := strings.ToLower(name)
 var inv []string
 for o, ns := range q.tidx {if o != k && has(ns, name) {inv = append(inv, conceptName(q.cidx[o], ""))}}
 sort.Strings(inv); return q.tidx[k], inv }
-// mergeSats: спутники дубля dp → главного main; текст, который у главного уже есть, не дописывается; тело Corpus — строки без повторов
-func mergeSats(main, dp string) error {
-seps := map[string]string{"md": "\n\n---\n\n", "html": "\n", "txt": "\n", "css": "\n"}
-for _, f := range conceptFiles(dp, main)[1:] {
-	ext := strings.TrimPrefix(filepath.Ext(f[0]), ".")
-	switch sep, app := seps[ext]; {
-	case ext == "json" && exists(f[1]):
-		var s, d map[string]any
-		sb, _ := os.ReadFile(f[0]); db, _ := os.ReadFile(f[1])
-		if json.Unmarshal(sb, &s) != nil || json.Unmarshal(db, &d) != nil {continue}
-		for k, v := range s {
-			if k == corpusKey {if dl, ok := d[k].([]any); ok {if sl, ok := v.([]any); ok {for _, x := range sl {dup := false; for _, y := range dl {dup = dup || y == x}; if !dup {dl = append(dl, x)}}; d[k] = dl; continue}}}
-			if dv, ok := d[k]; ok {if fmt.Sprint(dv) == fmt.Sprint(v) {continue}; n := 2; for {if _, t := d[fmt.Sprintf("%s-%d", k, n)]; !t {break}; n++}; k = fmt.Sprintf("%s-%d", k, n)}
-			d[k] = v}
-		out, _ := json.MarshalIndent(d, "", "  ")
-		if err := os.WriteFile(f[1], out, 0644); err != nil {return err}
-	case app && exists(f[1]):
-		a, _ := os.ReadFile(f[1]); b, _ := os.ReadFile(f[0])
-		if strings.Contains(string(a), strings.TrimSpace(string(b))) {continue}
-		if err := os.WriteFile(f[1], []byte(string(a)+sep+string(b)), 0644); err != nil {return err}
-	case !exists(f[1]):
-		os.MkdirAll(filepath.Dir(f[1]), 0755)
-		if err := copyFile(f[0], f[1]); err != nil {return err}}}; return nil }
 // copyFile: копия файла src в dst, папки создаются (clone, import, union)
 func copyFile(src, dst string) error {
 if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {return err}

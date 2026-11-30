@@ -166,70 +166,38 @@ on, of := q.in.OnParam, q.in.OnFrame
 q.in.OnParam, q.in.OnFrame = nil, nil
 q.loadConceptsIn(q.in, q.env, dst)
 q.in.OnParam, q.in.OnFrame = on, of }
-// union: union [ Главный Дубль … ] — строки дублей в главный: связи — объединение, Rank — большее,
-// прочее — если у главного нет; json по ключам (занятый — «ключ-2»), md, html, txt, css дописываются, прочие — если нет
-// дубли удаляются, ссылки на них — на главный; ответ — имя главного; дубль, который ещё и корень лексикона, — отказ
+// union: union [ Главный A B … ] — объединение без удаления (принцип 30.11: знание не удаляется): главного нет — заводится (как «Главный : []»),
+// без Rank — становится таксоном (Rank : 0); у A, B … в Taxon добавляется главный (обратный список ведётся сам); в md главного дописываются
+// трансклюзии {{A}} {{B}} … и строка ссылок [[A]] [[B]] … (то, что уже есть, — нет; Links — из ссылок); содержание A, B … не меняется; ответ — имя главного
 func (q *Medium) union(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) < 2 {return format.Value{}, false}
-var paths []string
-for _, v := range arg.Items {
+var ns []string
+for i, v := range arg.Items {
 	if v.Kind != format.Term {return format.Value{}, false}
-	p := q.cidx[strings.ToLower(v.Text)]
-	if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", v.Text); return format.Value{}, false}
-	if has(paths, p) {q.in.RawErr = fmt.Errorf("%s — дважды", v.Text); return format.Value{}, false}
-	if len(paths) > 0 && exists(q.letterPath(filepath.Join(q.dir, "lexic", "radix"), v.Text)) {q.in.RawErr = fmt.Errorf("%s — и корень лексикона, объединять нельзя", v.Text); return format.Value{}, false}
-	paths = append(paths, p)}
-main, mname := paths[0], conceptName(paths[0], "")
-for _, dp := range paths[1:] {
-	dname := conceptName(dp, "")
-	b, _ := os.ReadFile(dp)
-	lines, _ := conceptLines(b)
-	mb, _ := os.ReadFile(main)
-	mlines, _ := conceptLines(mb)
-	for _, l := range lines {
-		if !isParam(l) {if !has(mlines, l) {mlines = append(mlines, l)}; continue}
-		k := lineKey(l)
-		cur := ""
-		for _, m := range mlines {if isParam(m) && format.SameTerm(lineKey(m), k) {cur = m}}
-		if cur == "" {mlines = append(mlines, l); continue}
-		if _, ok := q.linkRoot(k); ok || k == "Alias" {
-			writeLines(main, mlines)
-			md, mi := readLink(main, k)
-			rd, ri := readLink(dp, k)
-			for _, n := range rd {if !has(md, n) {md = append(md, n)}}
-			for _, n := range ri {if !has(mi, n) {mi = append(mi, n)}}
-			if k == "Alias" {writeParam(main, k, []format.Value{listBlock(md)})} else {writeLists(main, k, md, mi)}
-			nb, _ := os.ReadFile(main); mlines, _ = conceptLines(nb); continue}
-		if k == "Rank" {a, _ := strconv.Atoi(setting(main, k)); r, _ := strconv.Atoi(setting(dp, k)); if r > a {mlines[indexOf(mlines, cur)] = l}; continue}
-		if has(refKeys, k) {
-			ts := settingList(main, k)
-			for _, n := range settingList(dp, k) {if !has(ts, n) {ts = append(ts, n)}}
-			mlines[indexOf(mlines, cur)] = k + " : " + format.Canon([]format.Value{listBlock(ts)})}}
-	if err := writeLines(main, mlines); err != nil {q.in.RawErr = err; return format.Value{}, false}
-	if err := mergeSats(main, dp); err != nil {q.in.RawErr = err; return format.Value{}, false}
-	for _, f := range conceptFiles(dp, dp) {os.Remove(f[0])}
-	delete(q.cidx, strings.ToLower(dname))
-	if err := q.replaceRefs(dname, mname, false); err != nil {q.in.RawErr = err; return format.Value{}, false}}
-selfClean(main, mname)
+	if has(ns, v.Text) {q.in.RawErr = fmt.Errorf("%s — дважды", v.Text); return format.Value{}, false}
+	if i > 0 && q.cidx[strings.ToLower(v.Text)] == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", v.Text); return format.Value{}, false}
+	ns = append(ns, v.Text)}
+fail := func(err error) (format.Value, bool) {q.in.RawErr = err; return format.Value{}, false}
+main := ns[0]
+if p := q.cidx[strings.ToLower(main)]; p != "" {main = conceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
+if setting(q.conceptFile(main), "Rank") == "" {if err := q.writeConcept(main, "Rank", []format.Value{{Kind: format.Integer, Text: "0"}}); err != nil {return fail(err)}}
+md, _ := os.ReadFile(q.satFile(main, "md", false))
+text, refs := strings.TrimRight(string(md), "\n"), ""
+for _, n := range ns[1:] {
+	n = conceptName(q.cidx[strings.ToLower(n)], "")
+	ts, _ := readLink(q.conceptFile(n), "Taxon")
+	if !has(ts, main) {if err := q.writeConcept(n, "Taxon", []format.Value{listBlock(append(ts, main))}); err != nil {return fail(err)}}
+	if !strings.Contains(text, "{{"+n+"}}") {text += "\n{{" + n + "}}"}
+	if !strings.Contains(text, "[["+n+"]]") {refs += " [[" + n + "]]"}}
+if refs != "" {text += "\n\n" + strings.TrimSpace(refs)}
+if err := q.writeSat(main, "md", strings.TrimLeft(text, "\n")+"\n"); err != nil {return fail(err)}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: mname}, true }
-// indexOf: место строки s в ls, нет — -1
-func indexOf(ls []string, s string) int {for i, l := range ls {if l == s {return i}}; return -1 }
+if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
 // listBlock: блок имён «[ A B ]»
 func listBlock(ns []string) format.Value {
 v := format.Value{Kind: format.Array}
 for _, n := range ns {v.Items = append(v.Items, format.Value{Kind: format.Term, Text: n})}; return v }
-// selfClean: у главного после слияния — без ссылок на себя и повторов в значениях связей и refKeys
-func selfClean(path, name string) {
-b, _ := os.ReadFile(path)
-lines, _ := conceptLines(b)
-for _, l := range lines {
-	if !isParam(l) || !has(refKeys, lineKey(l)) {continue}
-	k := lineKey(l)
-	uniq := func(ns []string) []string {var o []string; for _, n := range ns {if !format.SameTerm(n, name) && !has(o, n) {o = append(o, n)}}; return o}
-	if has([]string{"Taxon", "Links", "Attrib", "Preposit", "Radix"}, k) {d, i := readLink(path, k); writeLists(path, k, uniq(d), uniq(i)); continue}
-	writeParam(path, k, []format.Value{listBlock(uniq(settingList(path, k)))})} }
 // dedupe: строка параметра — без повторов имён в каждом блоке (после замены имени, union)
 func dedupe(l string) string {
 k := strings.Index(l, ":")
