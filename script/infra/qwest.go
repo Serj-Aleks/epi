@@ -50,7 +50,7 @@ for k, p := range idx {
 	r["params"], r["sats"] = strconv.Itoa(np), strings.Join(sats, " ")
 	if theme == q.theme && q.iconFile(name, false) != "" {r["icon"] = "/api/icon?name=" + name} else if theme != q.theme {r["icon"] = "/api/icon?name=" + name + "&theme=" + theme}
 	out = append(out, r)}
-sort.Slice(out, func(i, j int) bool {return aLess(out[i]["name"], out[j]["name"])}); return out }
+sort.Slice(out, func(i, j int) bool {return q.aLess(out[i]["name"], out[j]["name"])}); return out }
 // qwest: препозиция поиска — операнд не вычисляется (слово, строка, число); ответ — число найденных
 func (q *Medium) qwest(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term && arg.Kind != format.String && arg.Kind != format.Integer && arg.Kind != format.Decimal {return format.Value{}, false}
@@ -100,7 +100,7 @@ filepath.WalkDir(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.Dir
 	for _, t := range ts {if !strings.Contains(head, t) {return nil}}
 	_, cs := readLink(p, "Radix")
 	out = append(out, map[string]any{"name": name, "concepts": len(cs), "type": "концептов " + strconv.Itoa(len(cs))}); return nil})
-sort.Slice(out, func(i, j int) bool {a, b := out[i]["concepts"].(int), out[j]["concepts"].(int); if a != b {return a > b}; return aLess(out[i]["name"].(string), out[j]["name"].(string))})
+sort.Slice(out, func(i, j int) bool {a, b := out[i]["concepts"].(int), out[j]["concepts"].(int); if a != b {return a > b}; return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
 return out }
 // radix: radix "запрос" — корни лексикона, список показывает панель; ответ — число найденных
 func (q *Medium) radix(arg format.Value) (format.Value, bool) {

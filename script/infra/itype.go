@@ -31,6 +31,7 @@ type job struct {
 // Medium — среда интерпретатора, состояние: фреймы-интерпретаторы общие, контекст — у сеанса
 type Medium struct {
 	mu      sync.Mutex
+	lords   map[string][]int // ключи литерального порядка имён (lord)
 	in      *disp.Interp
 	dir     string
 	theme   string // активная тема (папка thema/<имя>) или ""
@@ -52,8 +53,6 @@ const limit = 10000
 const corpusKey = "Corpus"
 // sysTheme: системная тема — её концепты (активные фреймы) видны во всех темах, концепт текущей темы важнее
 const sysTheme = "ACTUS"
-// aSort: алфавит темы — порядок концептов и тем
-const aSort = "nmlrhgkcsztdbpfvwuoaeiyjqx нмлркхгжщчшсзцтдбпфвюуоёэеиыйяаьъ"
 // qwestTypes: спутники, в которых ищет qwest; reTags, reMarks, reSpace — разметка, которую убирает qtext
 var qwestTypes = []string{"md", "html", "json", "xml", "txt"}
 var reTags, reMarks, reSpace = regexp.MustCompile(`<[^>]*>`), regexp.MustCompile("[#*_`\\[\\]{}|>]+"), regexp.MustCompile(`\s+`)
@@ -67,11 +66,6 @@ var reIncl = regexp.MustCompile(`\{\{([^{}]+)\}\}`)
 var refKeys = []string{"Alias", "Attrib", "Preposit", "Radix", "Taxon", "Links", "Defs", "I-process", "I-sort"}
 // reToken, reRefMark: слово имени и ссылка или трансклюзия с именем
 var reToken, reRefMark = regexp.MustCompile(`[\p{L}\p{N}_-]+`), regexp.MustCompile(`(\[\[|\{\{)([^\]\}]+)(\]\]|\}\})`)
-// aOrder: место литеры в алфавите темы; пробел, «-», «,» — раньше всех
-var aOrder = func() map[rune]int {
-m := map[rune]int{' ': -1, '-': -1, ',': -1}
-pos := 0
-for _, c := range aSort {if c != ' ' {m[c] = pos; pos++}}; return m}()
 // linkOrder: связи локального контекста — оси (Radix, Attrib, Taxon, Preposit), затем Links
 var linkOrder = []string{"Radix", "Attrib", "Taxon", "Preposit", "Links"}
 // graphTypes: связи графа, затем Radix и вычисляемая Transcl (в списке всегда, на оси — по настройке)

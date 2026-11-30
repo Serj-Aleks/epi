@@ -1,6 +1,6 @@
 // epi/script/infra/lense.go
 package main
-import ("encoding/json"; "fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "slices"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // данные линз карточки: таксоны, дочерние, процесс и ситуации, словари, алфавит темы
 // taxa: таксоны темы — концепты с параметром Rank, имя, цвет, картинка, в алфавите темы
 func (q *Medium) taxa() []map[string]string {
@@ -11,7 +11,7 @@ for _, p := range q.cidx {
 	t := map[string]string{"name": n, "color": setting(p, "Color")}
 	if q.iconFile(n, false) != "" {t["icon"] = "/api/icon?name=" + n}
 	out = append(out, t)}
-sort.Slice(out, func(i, j int) bool {return aLess(out[i]["name"], out[j]["name"])}); return out }
+sort.Slice(out, func(i, j int) bool {return q.aLess(out[i]["name"], out[j]["name"])}); return out }
 // children: дочерние концепта — обратный список Taxon, только существующие; taxon — дочерний сам таксон (задан Rank)
 func (q *Medium) children(name string) []map[string]any {
 p := q.conceptPath(name)
@@ -19,7 +19,7 @@ if p == "" {return []map[string]any{}}
 _, inv := readLink(p, "Taxon")
 out := []map[string]any{}
 for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": conceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
-sort.SliceStable(out, func(i, j int) bool {return aLess(out[i]["name"].(string), out[j]["name"].(string))}); return out }
+sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i]["name"].(string), out[j]["name"].(string))}); return out }
 // process: ситуации процесса — тройки «объект препозиция объект» из json-спутника концепта
 // и концептов I-process; строка — номер, три имени, есть ли концепт, его синонимы; по номеру ситуации
 func (q *Medium) process(name string) []map[string]any {
@@ -48,15 +48,17 @@ for _, cp := range paths {
 		s, _ := sat[k].(string)
 		if f := strings.Fields(s); len(f) == 3 {out = append(out, map[string]any{"key": k, "a": cell(f[0]), "p": cell(f[1]), "b": cell(f[2])})}}}
 sort.SliceStable(out, func(i, j int) bool {a, ea := sitNum(out[i]["key"].(string)); b, eb := sitNum(out[j]["key"].(string)); return ea && (!eb || a < b)}); return out }
-// aLess: a раньше b в алфавите темы; литеры вне алфавита — в конце
-func aLess(a, b string) bool {
-ra, rb := []rune(strings.ToLower(a)), []rune(strings.ToLower(b))
-for i := 0; i < len(ra) && i < len(rb); i++ {
-	oa, ok := aOrder[ra[i]]
-	if !ok {oa = limit}
-	ob, ok := aOrder[rb[i]]
-	if !ok {ob = limit}
-	if oa != ob {return oa < ob}}; return len(ra) < len(rb) }
+// lord: ключ литерального порядка имени — системный фрейм Lord (места литер в алфавите темы Alphabetum; пробел, «-», «,» — раньше всех, вне алфавита — в конце); ключ запоминается до обновления sdict
+func (q *Medium) lord(s string) []int {
+if k, ok := q.lords[s]; ok {return k}
+v, err := q.core.Invoke("Lord", []format.Value{{Kind: format.String, Text: s}}, q.cenv)
+if err != nil {log.Printf("Lord %q: %v", s, err)}
+k := []int{}
+for _, x := range v.Items {n, _ := strconv.Atoi(x.Text); k = append(k, n)}
+if q.lords == nil {q.lords = map[string][]int{}}
+q.lords[s] = k; return k }
+// aLess: a раньше b в литеральном порядке темы — по ключам Lord
+func (q *Medium) aLess(a, b string) bool {return slices.Compare(q.lord(a), q.lord(b)) < 0 }
 // dict: словари концепта — концепты из его Defs, словарь — json-спутник «термин : определение» или «термин : [ определения ]»
 // Deep — первые литеры слова для нечёткого поиска (по умолчанию 3); длинные термины раньше
 func (q *Medium) dict(name string) map[string]any {

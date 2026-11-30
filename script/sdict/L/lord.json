@@ -1,0 +1,7 @@
+{
+  "Corpus": [
+    "Lord.Lord : []",
+    "Lord.X : ( cnvrg Lord.T )",
+    "recur { In : ( dstnz Lord.X ) As : Lord.I Corpus : [ Lord.Lord : ( Lord.Lord cnctn ( Ordinal [ ( Lord.X elmnt Lord.I ) ] ) ) ] }"
+  ]
+}

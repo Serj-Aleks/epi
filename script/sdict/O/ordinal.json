@@ -1,0 +1,8 @@
+{
+  "Corpus": [
+    "( ( ( Ordinal.C = \" \" ) | ( Ordinal.C = \"-\" ) ) | ( Ordinal.C = \",\" ) ) -> [ Ordinal.Ordinal : -1 ]",
+    "Ordinal.V : ( Alphabetum.S index Ordinal.C )",
+    "( Ordinal.V = 0 ) -> [ Ordinal.Ordinal : 10000 ]",
+    "Ordinal.Ordinal : ( Ordinal.V - 1 )"
+  ]
+}

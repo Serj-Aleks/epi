@@ -20,7 +20,7 @@ filepath.WalkDir(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, er
 	r := map[string]string{"name": name, "params": strconv.Itoa(np), "sats": strings.Join(sats, " ")}
 	if q.iconFile(name, true) != "" {r["icon"] = "/api/icon?sys=1&name=" + name}
 	out = append(out, r); return nil})
-sort.Slice(out, func(i, j int) bool {return aLess(out[i]["name"], out[j]["name"])}); return out }
+sort.Slice(out, func(i, j int) bool {return q.aLess(out[i]["name"], out[j]["name"])}); return out }
 // sdictUpdate: sdict из репозитория — архив ветки, из него только script/sdict во временную папку; проверка: загрузка и Sdir;
 // не прошла — sdict прежний, ошибка; прошла — папка заменяется целиком, контекст ядра и темы заново; ответ — число фреймов
 func (q *Medium) sdictUpdate() (int, error) {
@@ -57,10 +57,10 @@ os.RemoveAll(old)
 if err := os.Rename(dir, old); err != nil && !os.IsNotExist(err) {return 0, err}
 if err := os.Rename(tmp, dir); err != nil {os.Rename(old, dir); return 0, err}
 os.RemoveAll(old)
-q.core, q.cenv, q.env = core, cenv, disp.NewEnv(nil)
+q.core, q.cenv, q.env, q.lords = core, cenv, disp.NewEnv(nil), nil
 if err := q.loadAliases(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }
-// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Novus (имя сеанса); Scrib пишет файл — не вызывается
+// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Novus (имя сеанса); Scrib пишет файл — не вызывается
 func sdictCheck(core *disp.Interp, cenv *disp.Env) error {
 a := format.Value{Kind: format.String, Text: "A"}
 l := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.Array, Items: []format.Value{a}}}}
@@ -68,4 +68,5 @@ if _, err := core.Invoke("Sdir", []format.Value{a}, cenv); err != nil {return fm
 if _, err := core.Invoke("Verb", []format.Value{a}, cenv); err != nil {return fmt.Errorf("Verb (слова имени): %v", err)}
 if _, err := core.Invoke("Concord", []format.Value{l, l, {Kind: format.Integer, Text: "3"}}, cenv); err != nil {return fmt.Errorf("Concord (совпадение слов имён): %v", err)}
 if _, err := core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: "[[A]]"}}, cenv); err != nil {return fmt.Errorf("Nomin (ссылки [[ ]] для Links): %v", err)}
+if _, err := core.Invoke("Lord", []format.Value{a}, cenv); err != nil {return fmt.Errorf("Lord (литеральный порядок): %v", err)}
 if _, err := core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, cenv); err != nil {return fmt.Errorf("Novus (имя сеанса): %v", err)}; return nil }
