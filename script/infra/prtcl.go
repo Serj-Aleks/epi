@@ -1,24 +1,17 @@
 // epi/script/infra/prtcl.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strings"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
 func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.uic") }
 func (q *Medium) seans(name string) string { return filepath.Join(q.themaDir(), "prtcl", name) }
-// list: сеансы протокола, новые первыми; закрытый — файл только для чтения
+// list: сеансы протокола, новые первыми; закрытый — файл только для чтения — системный фрейм Seans (пары «имя, закрыт»)
 func (q *Medium) list() ([]SeansRow, error) {
 if q.theme == "" {return nil, nil}
-es, err := os.ReadDir(filepath.Join(q.themaDir(), "prtcl"))
-if os.IsNotExist(err) {return nil, nil}
+v, err := q.core.Invoke("Seans", []format.Value{{Kind: format.String, Text: q.theme}}, q.cenv)
 if err != nil {return nil, err}
 var ss []SeansRow
-for _, e := range es {
-	n := e.Name()
-	if !strings.HasPrefix(n, "seans-") || !strings.HasSuffix(n, ".uic") {continue}
-	st, err := e.Info()
-	if err != nil {return nil, err}
-	ss = append(ss, SeansRow{Name: n, Closed: st.Mode().Perm()&0200 == 0})}
-sort.Slice(ss, func(i, j int) bool { return ss[i].Name > ss[j].Name }); return ss, nil }
+for _, p := range v.Items {if len(p.Items) == 2 {ss = append(ss, SeansRow{Name: p.Items[0].Text, Closed: p.Items[1].Text == "@true"})}}; return ss, nil }
 // switchTo: сделать сеанс текущим; строки сеанса — модели «[ предикация ] -> интерпретация», диалог показывается
 // каким был, заново не выполняется; ошибка отмечена «-> !»; строка, которую грамматика не читает, — как текст с ошибкой
 func (q *Medium) switchTo(name string) error {

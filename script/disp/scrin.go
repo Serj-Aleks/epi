@@ -1,5 +1,5 @@
 // epi/script/disp/scrin.go
-// scrin: интерпретатор файлов — lecfl, notfl, ctlog, migrt, likvd; путь — от папки данных Root, писать, перемещать и убирать — только в thema/; удаления знания нет: likvd убирает только пустую папку (принцип 30.11)
+// scrin: интерпретатор файлов — lecfl, notfl, clsfl, ctlog, migrt, likvd; путь — от папки данных Root, писать, перемещать и убирать — только в thema/; удаления знания нет: likvd убирает только пустую папку (принцип 30.11)
 package disp
 import ("fmt"; "os"; "path/filepath"; "strings"; "epi/script/format")
 // scrinPath: путь внутри Root; абсолютный, с «..» или вне thema/ при записи — отказ с причиной
@@ -12,7 +12,7 @@ case in.Root == "": return fail("файлы недоступны: папка д�
 case p == "" || filepath.IsAbs(p) || strings.HasPrefix(p, "/"): return fail("путь пишется от папки данных, без «/» в начале")
 case strings.Contains("/"+p+"/", "/../"): return fail("«..» в пути не допускается")
 case write && !strings.HasPrefix(p+"/", "thema/"): return fail("писать, перемещать и убирать можно только в темах — путь начинается с thema/")}; return filepath.Join(in.Root, filepath.FromSlash(p)), true }
-// scrinFrame: фрейм scrin; lecfl — текст файла (нет файла — @none), notfl — записать (папки создаются), ctlog — имена в папке
+// scrinFrame: фрейм scrin; lecfl — текст файла (нет файла — @none), notfl — записать (папки создаются), clsfl — файл закрыт для записи (только чтение: @true; нет файла — отказ), ctlog — имена в папке
 // (у папок «/» в конце; нет папки — @none), migrt — переместить (занятое место — отказ), likvd — убрать пустую папку (непустая, файл, нет папки — отказ)
 func (in *Interp) scrinFrame() *Frame {
 str := func(s string) format.Value {return format.Value{Kind: format.String, Text: s}}
@@ -32,6 +32,13 @@ k := map[string]Prep{
 		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {in.RawErr = err; return none, false}
 		if err := os.WriteFile(p+".tmp", []byte(t), 0644); err != nil {in.RawErr = err; return none, false}
 		if err := os.Rename(p+".tmp", p); err != nil {in.RawErr = err; return none, false}; return format.Value{Kind: format.Literal, Text: "@true"}, true},
+	"clsfl": func(a, b *format.Value) (format.Value, bool) {
+		if a != nil {return none, false}
+		p, ok := in.scrinPath(b, false)
+		if !ok {return none, false}
+		st, err := os.Stat(p)
+		if err != nil || st.IsDir() {in.RawErr = fmt.Errorf("scrin: «%s» — такого файла нет", b.Text); return none, false}
+		return format.Value{Kind: format.Literal, Text: map[bool]string{true: "@true", false: "@false"}[st.Mode().Perm()&0200 == 0]}, true},
 	"ctlog": func(a, b *format.Value) (format.Value, bool) {
 		if a != nil {return none, false}
 		p, ok := in.scrinPath(b, false)

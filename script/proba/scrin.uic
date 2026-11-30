@@ -13,11 +13,10 @@
 [ lecfl "thema/../../x" ] -> ! "«..» в пути"
 [ "b" > "a" ] -> @true
 [ "seans-2026-11-21.uic" > "seans-2026-11-16.uic" ] -> @true
-[ Gt.In : [ A B ] . Gt : [ Gt.A > Gt.B ] ] -> @none
-[ Seans.In : [ T ] . Seans.Ex : Seans ] -> @none
-[ Seans : [ Seans.Seans : [] . Seans.L : ( ctlog ( ( "thema/" cnctn Seans.T ) cnctn "/prtcl" ) ) . ( Seans.L = @none ) -> [] . recur { In : Seans.L As : Seans.N Corpus : [ ( ( ( Seans.N front 6 ) = "seans-" ) & ( ( Seans.N post ( ( dstnz Seans.N ) - 4 ) ) = ".uic" ) ) -> [ Seans.Seans : ( Seans.Seans cnctn Seans.N ) ] ] } . Seans.Seans : ( Seans.Seans order Gt ) ] ] -> @none
-[ Seans [ "T" ] ] -> [ "seans-2026-11-21.uic" "seans-2026-11-16.uic" "seans-2026-11-01.uic" ]
+[ Seans [ "T" ] ] -> [ [ "seans-2026-11-21.uic" @false ] [ "seans-2026-11-16.uic" @false ] [ "seans-2026-11-01.uic" @false ] ]
 [ Seans [ "Z" ] ] -> []
+[ clsfl "thema/T/prtcl/seans-2026-11-01.uic" ] -> @false
+[ clsfl "thema/T/prtcl/seans-2026-11-02.uic" ] -> ! "такого файла нет"
 [ "thema/T/a" migrt "thema/T/b" ] -> ! "такого файла или папки нет"
 [ "thema/T/D/E/x.uic" notfl "" . "thema/T/D/E/x.uic" migrt "thema/T/x.uic" ] -> @true
 [ likvd "thema/T/D" ] -> ! "не пуста"
