@@ -10,6 +10,7 @@ import ("encoding/json"; "flag"; "fmt"; "log"; "net/http"; "os"; "path/filepath"
 func open(dir string) (*Medium, error) {
 q := &Medium{dir: dir}
 q.core, q.cenv = disp.New(limit, nil), disp.NewEnv(nil)
+q.core.Root = dir
 if err := q.loadConceptsIn(q.core, q.cenv, filepath.Join(dir, "sdict")); err != nil {return nil, err}
 if err := sdictCheck(q.core, q.cenv); err != nil {return nil, fmt.Errorf("системный фрейм %v в папке sdict — без него ядро не работает; папка sdict приходит с апдейтом, обновите script", err)}
 q.in = disp.New(limit, func(string) bool { return false })

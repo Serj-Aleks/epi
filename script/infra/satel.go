@@ -34,16 +34,10 @@ if k := strings.ToLower(name); q.cidx[k] != "" {if ns := transcl(q.cidx[k]); len
 if (ext != "md" && ext != "html") || !strings.HasPrefix(q.conceptPath(name), q.themaDir()) {return nil}
 text = ""
 for _, t := range []string{"md", "html"} {if b, err := os.ReadFile(q.satFile(name, t)); err == nil {text += string(b) + "\n"}}
-seen := map[string]bool{}
-var ns []string
-for _, m := range reRefs.FindAllStringSubmatch(reFence.ReplaceAllString(text, ""), -1) {
-	n := strings.TrimSpace(m[1])
-	if n == "" {continue}
-	if vs, err := format.Parse(n); err != nil || len(vs) != 1 || vs[0].Kind != format.Term {return fmt.Errorf("ссылка «%s» — не имя концепта: в [[ ]] только имя, проверьте скобки; md записан, Links не изменены", m[0])}
-	if k := strings.ToLower(n); !seen[k] {seen[k] = true; ns = append(ns, n)}}
-sort.Strings(ns)
+v, err := q.core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: text}}, q.cenv)
+if err != nil {return fmt.Errorf("%v; md записан, Links не изменены", err)}
 var pred []format.Value
-for _, n := range ns {pred = append(pred, format.Value{Kind: format.Term, Text: n})}; return q.writeLink(conceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
+for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return q.writeLink(conceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
 // transcl: трансклюзии концепта по файлу p — из спутников md, html, json (в стилях и svg их нет)
 func transcl(p string) []string {
 var ns []string

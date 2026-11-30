@@ -49,6 +49,7 @@ for {
 	if strings.HasSuffix(rel, ".uic") {n++}}
 if n == 0 {return 0, fmt.Errorf("в репозитории нет фреймов sdict — sdict не изменён")}
 core, cenv := disp.New(limit, nil), disp.NewEnv(nil)
+core.Root = q.dir
 if err := q.loadConceptsIn(core, cenv, tmp); err != nil {return 0, fmt.Errorf("новый sdict не загрузился: %v — sdict не изменён", err)}
 if err := sdictCheck(core, cenv); err != nil {return 0, fmt.Errorf("в новом sdict не работает %v — sdict не изменён", err)}
 old := filepath.Join(q.dir, "sdict.old")
@@ -59,10 +60,12 @@ os.RemoveAll(old)
 q.core, q.cenv, q.env = core, cenv, disp.NewEnv(nil)
 if err := q.loadAliases(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }
-// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе)
+// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Novus (имя сеанса); Scrib пишет файл — не вызывается
 func sdictCheck(core *disp.Interp, cenv *disp.Env) error {
 a := format.Value{Kind: format.String, Text: "A"}
 l := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.Array, Items: []format.Value{a}}}}
 if _, err := core.Invoke("Sdir", []format.Value{a}, cenv); err != nil {return fmt.Errorf("Sdir (путь концепта из букв имени): %v", err)}
 if _, err := core.Invoke("Verb", []format.Value{a}, cenv); err != nil {return fmt.Errorf("Verb (слова имени): %v", err)}
-if _, err := core.Invoke("Concord", []format.Value{l, l, {Kind: format.Integer, Text: "3"}}, cenv); err != nil {return fmt.Errorf("Concord (совпадение слов имён): %v", err)}; return nil }
+if _, err := core.Invoke("Concord", []format.Value{l, l, {Kind: format.Integer, Text: "3"}}, cenv); err != nil {return fmt.Errorf("Concord (совпадение слов имён): %v", err)}
+if _, err := core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: "[[A]]"}}, cenv); err != nil {return fmt.Errorf("Nomin (ссылки [[ ]] для Links): %v", err)}
+if _, err := core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, cenv); err != nil {return fmt.Errorf("Novus (имя сеанса): %v", err)}; return nil }

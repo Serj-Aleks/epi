@@ -14,14 +14,14 @@ dst := filepath.Join(filepath.Dir(src), strings.ToLower(name)+".uic")
 files := conceptFiles(src, dst)
 for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
 for _, f := range files {if err := copyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
-if err := swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
+if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.adopt(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
 // swapBody: у активного фрейма (есть Corpus) имя old в теле и параметрах — новое: Old.X → New.X, Old → New (вызов, Ex); строки не меняются; clone — у клона, rename — у всех фреймов темы (swapBodies)
-func swapBody(path, old, name string) error {
+func (q *Medium) swapBody(path, old, name string) error {
 body, ok := readCorpus(path)
 if !ok {return nil}
 for i, l := range body {if vs, err := format.Parse(l); err == nil {body[i] = format.Canon(swapName(vs, old, name))}}
-if err := writeCorpus(path, body); err != nil {return err}
+if err := q.writeCorpus(path, body); err != nil {return err}
 b, err := os.ReadFile(path)
 if err != nil {return err}
 lines, err := conceptLines(b)
@@ -98,7 +98,7 @@ func (q *Medium) swapBodies(old, name string) error {
 return filepath.WalkDir(q.themaDir(), func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
-	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}; return swapBody(path, old, name)}) }
+	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}; return q.swapBody(path, old, name)}) }
 // conceptFiles: пары «откуда → куда» для концепта src → dst — файл, спутники, img/<имя>.*
 func conceptFiles(src, dst string) [][2]string {
 sb, db := strings.TrimSuffix(src, ".uic"), strings.TrimSuffix(dst, ".uic")

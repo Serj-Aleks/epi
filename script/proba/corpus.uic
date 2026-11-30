@@ -1,6 +1,3 @@
-[ Leg.In : [ T ] . Leg : [ ( Leg.T = @none ) -> {} . jsnin Leg.T ] ] -> @none
-[ Phon.In : [ M P ] . Phon : [ ( Phon.P = [] ) -> ( Phon.M annul "Corpus" ) . Phon.M parad ( reduc [ "Corpus" Phon.P ] ) ] ] -> @none
-[ Scrib.In : [ V P ] . Scrib : [ Scrib.T : ( lecfl Scrib.V ) . Scrib.R : ( fixer [ Leg [ Scrib.T ] ] ) . ( ( Scrib.R elmnt 2 ) <> @none ) -> mistk ( Scrib.V cnctn ": json не читается" ) . Scrib.M : ( Phon [ ( Scrib.R elmnt 1 ) Scrib.P ] ) . ( ( Scrib.M = {} ) & ( Scrib.T = @none ) ) -> @false . Scrib.V notfl ( injsn Scrib.M ) ] ] -> @none
 [ Scrib [ "thema/T/gradus.json" [] ] ] -> @false
 [ lecfl "thema/T/gradus.json" ] -> @none
 [ Scrib [ "thema/T/gradus.json" [ "A > B -> 1" "-1" ] ] ] -> @true

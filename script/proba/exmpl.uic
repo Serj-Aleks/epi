@@ -14,9 +14,6 @@
 [ Nullum.In : [ M ] . Nullum : [ 5 ] ] -> @none
 [ "abc" vecsl [ ''b'' Nullum ] ] -> ! "вернул не строку"
 [ "abc" analg ''['' ] -> ? "не интерпретирует"
-[ Lt.In : [ A B ] . Lt : [ Lt.A < Lt.B ] ] -> @none
-[ Nomin.In : [ T ] . Nomin.Ex : Nomin ] -> @none
-[ Nomin : [ Nomin.Nomin : [] . recur { In : ( ( Nomin.T vecsl [ ''(?ms)^```[^\n]*\n.*?^```[ \t]*$'' "" ] ) total ''\[\[([^\]]+)\]\]'' ) As : Nomin.M Corpus : [ Nomin.N : ( clear ( Nomin.M elmnt 2 ) ) . ( ( Nomin.N <> "" ) & ( non ( Nomin.N analg ''\pL[\pL\pN_?!*+~&|-]*'' ) ) ) -> mistk ( "ссылка «" cnctn ( ( Nomin.M elmnt 1 ) cnctn "» — не имя концепта: в [[ ]] только имя, проверьте скобки" ) ) . ( ( Nomin.N <> "" ) & ( ( Nomin.Nomin index Nomin.N ) = 0 ) ) -> [ Nomin.Nomin : ( Nomin.Nomin cnctn Nomin.N ) ] ] } . Nomin.Nomin : ( Nomin.Nomin order Lt ) ] ] -> @none
 [ Nomin [ "Вызывает [[Entries]] и [[JsonAny]] (рекурсия), снова [[entries]].\n```\nx := m[[0]]\n```\n[[ Clavis ]] [[]] [[Flag]]\n" ] ] -> [ "Clavis" "Entries" "Flag" "JsonAny" ]
 [ Nomin [ "Ссылок нет\n" ] ] -> []
 [ Nomin [ "[[Zeta]] [[alpha]] [[Beta]]\n" ] ] -> [ "Beta" "Zeta" "alpha" ]

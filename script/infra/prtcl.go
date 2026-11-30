@@ -1,6 +1,6 @@
 // epi/script/infra/prtcl.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "time"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
 func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.uic") }
@@ -45,9 +45,11 @@ for i := 0; i+2 < len(vs); i += 3 {
 	t.Error = errLines[vs[i+2].Line]
 	turns = append(turns, t)}
 q.cur, q.closed, q.turns = name, st.Mode().Perm()&0200 == 0, turns; q.saveState(); return nil }
-// newSeans: открыть сеанс seans-<сегодня>.uic; в тот же день сеанс продолжается
+// newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.uic); в тот же день сеанс продолжается
 func (q *Medium) newSeans() error {
-name := "seans-" + time.Now().Format("2006-01-02") + ".uic"
+v, err := q.core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, q.cenv)
+if err != nil || v.Kind != format.String {return fmt.Errorf("системный фрейм Novus (имя сеанса) не ответил: %v", err)}
+name := v.Text
 if st, err := os.Stat(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := os.WriteFile(q.seans(name), nil, 0644); err != nil {return err}; return q.switchTo(name) }
 // record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация»; нечитаемое и ошибка — строками, ошибка с «!»
 func record(t Turn) string {

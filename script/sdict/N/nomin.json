@@ -1,0 +1,7 @@
+{
+  "Corpus": [
+    "Nomin.Nomin : []",
+    "recur { In : ( ( Nomin.T vecsl [ ''(?ms)^```[^\\n]*\\n.*?^```[ \\t]*$'' \"\" ] ) total ''\\[\\[([^\\]]+)\\]\\]'' ) As : Nomin.M Corpus : [ Nomin.N : ( clear ( Nomin.M elmnt 2 ) ) . ( ( Nomin.N <> \"\" ) & ( non ( Nomin.N analg ''\\pL[\\pL\\pN_?!*+~&|-]*'' ) ) ) -> mistk ( \"ссылка «\" cnctn ( ( Nomin.M elmnt 1 ) cnctn \"» — не имя концепта: в [[ ]] только имя, проверьте скобки\" ) ) . ( ( Nomin.N <> \"\" ) & ( ( Nomin.Nomin index Nomin.N ) = 0 ) ) -> [ Nomin.Nomin : ( Nomin.Nomin cnctn Nomin.N ) ] ] }",
+    "Nomin.Nomin : ( Nomin.Nomin order Lt )"
+  ]
+}

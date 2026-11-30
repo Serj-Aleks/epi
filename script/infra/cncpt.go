@@ -80,7 +80,7 @@ for _, l := range lines {if isParam(l) {out = append(out, l)}}
 preds, err := disp.Split(format.Canon(body))
 if err != nil {return err}
 if err := writeLines(path, out); err != nil {return err}
-if err := writeCorpus(path, preds); err != nil {return err}; q.known(path); return nil }
+if err := q.writeCorpus(path, preds); err != nil {return err}; q.known(path); return nil }
 // readCorpus: тело концепта path из json (ключ Corpus); ok — ключ есть
 func readCorpus(path string) ([]string, bool) {
 b, err := os.ReadFile(strings.TrimSuffix(path, ".uic") + ".json")
@@ -91,15 +91,13 @@ l, ok := m[corpusKey].([]any)
 if !ok {return nil, false}
 var out []string
 for _, x := range l {if s, ok := x.(string); ok {out = append(out, s)}}; return out, true }
-// writeCorpus: тело в json концепта path ключом Corpus; пустое тело убирает ключ, json без ключей не заводится
-func writeCorpus(path string, preds []string) error {
-jp := strings.TrimSuffix(path, ".uic") + ".json"
-m := map[string]any{}
-jb, err := os.ReadFile(jp)
-if err == nil {if json.Unmarshal(jb, &m) != nil {return fmt.Errorf("%s: json не читается", jp)}}
-if len(preds) == 0 {delete(m, corpusKey)} else {m[corpusKey] = preds}
-if len(m) == 0 && err != nil {return nil}
-out, _ := json.MarshalIndent(m, "", "  "); return os.WriteFile(jp, out, 0644) }
+// writeCorpus: тело в json концепта path ключом Corpus — системный фрейм Scrib (с Leg, Phon); пустое тело убирает ключ, json без ключей не заводится; писать — только в темах
+func (q *Medium) writeCorpus(path string, preds []string) error {
+jp, err := filepath.Rel(q.dir, strings.TrimSuffix(path, ".uic")+".json")
+if err != nil {return err}
+p := format.Value{Kind: format.Array, Items: []format.Value{}}
+for _, s := range preds {p.Items = append(p.Items, format.Value{Kind: format.String, Text: s})}
+_, err = q.core.Invoke("Scrib", []format.Value{{Kind: format.String, Text: filepath.ToSlash(jp)}, p}, q.cenv); return err }
 // bodyLines: тело концепта — Corpus из json, иначе строки файла концепта после параметров
 func bodyLines(path string, lines []string) []string {
 if c, ok := readCorpus(path); ok {return c}
@@ -132,7 +130,7 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 		if _, ok := q.linkRoot(lineKey(l)); ok {l = directOnly(l)}
 		if _, err := in.Run(name+"."+l, env); err != nil {return fmt.Errorf("%s: %w", path, err)}}
 	body := bodyLines(path, lines)
-	if _, ok := readCorpus(path); !ok && len(body) > 0 && len(params) < len(lines) {if err := writeCorpus(path, body); err == nil {writeLines(path, params)}}
+	if _, ok := readCorpus(path); !ok && len(body) > 0 && len(params) < len(lines) {if err := q.writeCorpus(path, body); err == nil {writeLines(path, params)}}
 	if len(body) > 0 {if _, err := in.Run(name+" : [ "+strings.Join(body, " . ")+" ]", env); err != nil {return fmt.Errorf("%s: %w", path, err)}}; return nil}) }
 // conceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
 func conceptName(path, root string) string { return capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }
