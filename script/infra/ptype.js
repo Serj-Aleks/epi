@@ -18,7 +18,7 @@ let conceptDone = null;
 let asking = null;
 // линзы карточки: включена или нет
 const lens = { graph: true, taxon: false, rank: false, tabs: false, process: false, content: true, corpus: false, slots: false };
-// карточка: имя, таймер, источник клона, поколение сборки, найденное внутри концепта { name, ext, q }
+// карточка: имя, системный фрейм sdict (cardSys), таймер, источник клона, поколение сборки, найденное внутри концепта { name, ext, q }
 let cardName = null, cardSys = false, cardTimer = null, cloneSrc = "", cardGen = 0, cardFind = null;
 // история панели (←) и ключ открытого списка qwest
 let pstack = [], qwestKey = null;
