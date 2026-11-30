@@ -1,6 +1,6 @@
 // epi/script/disp/dtype.go
 package disp
-import ("sync/atomic"; "time"; "epi/script/format")
+import ("sync"; "sync/atomic"; "time"; "epi/script/format")
 // Prep: интерпретатор препозиции; ok=false — для таких аргументов интерпретации нет (в базу нераспознанных)
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
@@ -77,7 +77,9 @@ var (
 	// Nun: часы интерпретатора (nun, chron.go); в тестах подменяются
 	Nun = time.Now
 	// defVer: версия определений — растёт при каждой записи имени в контекст (Env.set); запомненный узлом поиск с другой версией — заново
-	defVer atomic.Uint64)
+	defVer atomic.Uint64
+	// patterns: шаблоны exmpl, уже разобранные: строка → *regexp.Regexp
+	patterns sync.Map)
 type slot struct {
 	def    *format.Value  // ключ определения «Ключ : …»
 	alias  bool           // «имя : препозиция» — алиас препозиции

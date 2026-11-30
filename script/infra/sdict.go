@@ -48,7 +48,7 @@ for {
 	if err := os.WriteFile(dst, b, 0644); err != nil {return 0, err}
 	if strings.HasSuffix(rel, ".uic") {n++}}
 if n == 0 {return 0, fmt.Errorf("в репозитории нет фреймов sdict — sdict не изменён")}
-core, cenv := disp.New(limit, nil), disp.NewEnv(nil)
+core, cenv := disp.New(coreLimit, nil), disp.NewEnv(nil)
 core.Root = q.dir
 if err := q.loadConceptsIn(core, cenv, tmp); err != nil {return 0, fmt.Errorf("новый sdict не загрузился: %v — sdict не изменён", err)}
 if err := sdictCheck(core, cenv); err != nil {return 0, fmt.Errorf("в новом sdict не работает %v — sdict не изменён", err)}

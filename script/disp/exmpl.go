@@ -5,18 +5,22 @@ import ("fmt"; "regexp"; "strings"; "epi/script/format")
 // pattern: шаблон из строки; ошибка записи — не распознано
 func pattern(v *format.Value) (*regexp.Regexp, bool) {
 s, ok := text(v)
-if !ok {return nil, false}
+if !ok {return nil, false}; return compiled(s) }
+// compiled: шаблон, разобранный один раз (patterns)
+func compiled(s string) (*regexp.Regexp, bool) {
+if re, ok := patterns.Load(s); ok {return re.(*regexp.Regexp), true}
 re, err := regexp.Compile(s)
-if err != nil {return nil, false}; return re, true }
+if err != nil {return nil, false}
+patterns.Store(s, re); return re, true }
 // exmplFrame: фрейм exmpl; S analg P — вся строка подходит под шаблон (флаг); S total P — все вхождения, каждое — список [ вхождение группа … ], нет — []; vecsl — в vecsl
 func exmplFrame() *Frame {
 k := map[string]Prep{
 	"analg": func(a, b *format.Value) (format.Value, bool) {
 		s, ok := text(a)
-		re, ok2 := pattern(b)
+		p, ok2 := text(b)
 		if !ok || !ok2 {return none, false}
-		whole, err := regexp.Compile(`^(?:` + re.String() + `)$`)
-		if err != nil {return none, false}; return flag(whole.MatchString(s)), true},
+		whole, ok3 := compiled(`^(?:` + p + `)$`)
+		if !ok3 {return none, false}; return flag(whole.MatchString(s)), true},
 	"total": func(a, b *format.Value) (format.Value, bool) {
 		s, ok := text(a)
 		re, ok2 := pattern(b)
