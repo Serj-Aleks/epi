@@ -7,6 +7,10 @@ import ("encoding/json"; "fmt"; "io"; "os"; "path/filepath"; "sort"; "strings"; 
 func (q *Medium) satFile(name, ext string, sys bool) string {
 p := q.pathOf(name, sys)
 if p == "" || !has(satTypes, ext) {return ""}; return strings.TrimSuffix(p, ".uic") + "." + ext }
+// satJson: json-спутник концепта path — путь от папки данных, как пишут системные фреймы (scrin)
+func (q *Medium) satJson(path string) string {
+rel, err := filepath.Rel(q.dir, strings.TrimSuffix(path, ".uic")+".json")
+if err != nil {return ""}; return filepath.ToSlash(rel) }
 // card: карточка концепта — имя, картинка, цвет, тип по умолчанию, спутники (нет — пустой список), строки, место (Locus), есть ли тело (corpus — линза E), системный ли (sdict — только чтение)
 func (q *Medium) card(name string, sys bool) map[string]any {
 p := q.pathOf(name, sys)
