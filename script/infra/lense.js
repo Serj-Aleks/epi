@@ -148,7 +148,7 @@ function lensSlots(box, c) {
 if (c.system) { box.append(el("cbodyline", "системный фрейм sdict — только чтение, правка через репозиторий")); for (const l of c.lines || []) box.append(el("cbodyline", l)); return; }
 const send = (k, v) => { k = k.trim(); v = v.trim(); if (!k) return; inp.value = c.name + "." + k + " :" + (v ? " " + v : linkKeys.includes(k) ? " []" : ""); document.getElementById("f").requestSubmit(); };
 const row = (key, val, inv) => { const r = el("crow");
-  const k = document.createElement(key === null ? "input" : "span"); k.className = "ckey"; if (key === null) { k.placeholder = "Param"; k.spellcheck = false; k.setAttribute("list", "pnames"); } else k.textContent = key;
+  const k = document.createElement(key === null ? "input" : "span"); k.className = "ckey"; if (key === null) { k.placeholder = "Param"; k.spellcheck = false; k.setAttribute("list", "pnames"); } else { k.textContent = key; k.title = key; }
   const v = document.createElement("textarea"); v.className = "cval"; v.rows = 1; v.value = val; v.spellcheck = false;
   const fit = () => { v.style.height = "auto"; v.style.height = v.scrollHeight + "px"; }; v.oninput = () => { v.value = v.value.replace(/\n/g, " "); fit(); }; requestAnimationFrame(fit);
   const ok = document.createElement("button"); ok.textContent = "✓"; ok.title = "record"; ok.onclick = () => send(key === null ? k.value : key, v.value);
