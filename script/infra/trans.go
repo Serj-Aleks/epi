@@ -1,27 +1,19 @@
 // epi/script/infra/trans.go
 package main
-import ("encoding/json"; "fmt"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
 // транслятор trans "текст": слова по словарям — preposit, xdict (шум), defnt (определение), numer (числительные: слово : число),
 // объекты — концепты темы (формы слова — Alias); результат — блок предикации; нераспознанное в одном предложении — вопрос с выбором,
 // в нескольких — отметка ?слово в результате и запись в словарь нераспознанных incog темы
-// transTokens: слова (буквы, цифры, дефис внутри слова), тире и конец предложения
-func transTokens(text string) []string {
-var ts []string
-var w strings.Builder
-flush := func() {if w.Len() > 0 {ts = append(ts, strings.ToLower(strings.Trim(w.String(), "-"))); w.Reset()}}
-for _, r := range text {
-	switch {
-	case unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' && w.Len() > 0: w.WriteRune(r)
-	case r == '—' || r == '–' || r == '-': flush(); ts = append(ts, "—")
-	case r == '.' || r == '!' || r == '?' || r == ';': flush(); ts = append(ts, ".")
-	default: flush()}}
-flush()
+// transTokens: слова (буквы, цифры, дефис внутри слова), тире и конец предложения — системный фрейм Lexis; не ответил — нет слов (в журнал)
+func (q *Medium) transTokens(text string) []string {return q.texts("Lexis", text) }
+// transSentences: предложения текста — те же концы, что у transTokens — системный фрейм Frasis
+func (q *Medium) transSentences(text string) []string {return q.texts("Frasis", text) }
+// texts: список строк, который системный фрейм name дал на текст
+func (q *Medium) texts(name, text string) []string {
+v, err := q.core.Invoke(name, []format.Value{{Kind: format.String, Text: text}}, q.cenv)
+if err != nil {log.Printf("%s: %v", name, err); return nil}
 var out []string
-for _, t := range ts {if t != "" {out = append(out, t)}}; return out }
-// transSentences: предложения текста — те же концы, что у transTokens
-func transSentences(text string) []string {
-var out []string
-for _, s := range strings.FieldsFunc(text, func(r rune) bool {return r == '.' || r == '!' || r == '?' || r == ';'}) {if s = strings.TrimSpace(s); s != "" {out = append(out, s)}}; return out }
+for _, x := range v.Items {out = append(out, x.Text)}; return out }
 // incog: нераспознанное слово w в словаре prtcl/incog.uic темы — «Слово : [ счётчик "первое предложение" ]»
 func (q *Medium) incog(w, sentence string) error {
 path := filepath.Join(q.themaDir(), "prtcl", "incog.uic")
@@ -99,7 +91,7 @@ var out []format.Value
 var attrs []string
 lastObj, seg := -1, 0
 skip := map[string]bool{}
-sents := transSentences(b.Text)
+sents := q.transSentences(b.Text)
 ask, si, dot := len(sents) < 2, 0, false
 // end: конец предложения — атрибуты без следующего объекта к предыдущему («Угол — прямой» → Угол.Прямой); разделитель « . »
 end := func() {
@@ -108,7 +100,7 @@ end := func() {
 	if len(out) > seg {q.sense(out[seg:])}
 	if n := len(out); n > 0 && !(out[n-1].Kind == format.Op && out[n-1].Text == ".") {out = append(out, format.Value{Kind: format.Op, Text: "."})}
 	attrs, lastObj, seg = nil, -1, len(out)}
-for _, w := range transTokens(b.Text) {
+for _, w := range q.transTokens(b.Text) {
 	if w == "." {end(); if !dot {si++}; dot = true; continue}
 	dot = false
 	c, name := q.classify(w, d)
@@ -157,17 +149,10 @@ if len(seg) > 2 && obj(seg[0]) && seg[1].Kind == format.Op && seg[1].Text == ":"
 if len(seg) == 3 && obj(seg[0]) && obj(seg[2]) && seg[1].Kind == format.Term && format.IsPrepTerm(seg[1].Text) {
 	x := strings.Split(seg[0].Text, ".")[0]
 	if q.in.Ask("записать ситуацию: "+seg[0].Text+" "+seg[1].Text+" "+seg[2].Text+" — в json "+x+" ?") {q.situation(x, seg[0].Text, seg[1].Text, seg[2].Text)}} }
-// define: определение r термина name в json концепта name — «Термин : [ правые части ]»; строка-значение становится списком
+// define: определение r термина name в json концепта name — «Термин : [ правые части ]» — системный фрейм Defin (строка-значение становится списком, повтор не пишется)
 func (q *Medium) define(name, r string) error {
 cp := q.cidx[strings.ToLower(name)]
 if cp == "" {return fmt.Errorf("концепта %s в теме нет", name)}
-jp := strings.TrimSuffix(cp, ".uic") + ".json"
-m := map[string]any{}
-if jb, err := os.ReadFile(jp); err == nil {if json.Unmarshal(jb, &m) != nil {return fmt.Errorf("%s: json не читается", jp)}}
-var list []any
-switch v := m[name].(type) {
-case string: list = []any{v}
-case []any: list = v}
-for _, x := range list {if x == r {return nil}}
-m[name] = append(list, r)
-out, _ := json.MarshalIndent(m, "", "  "); return os.WriteFile(jp, out, 0644) }
+rel, err := filepath.Rel(q.dir, strings.TrimSuffix(cp, ".uic")+".json")
+if err != nil {return err}
+_, err = q.core.Invoke("Defin", []format.Value{{Kind: format.String, Text: filepath.ToSlash(rel)}, {Kind: format.String, Text: name}, {Kind: format.String, Text: r}}, q.cenv); return err }

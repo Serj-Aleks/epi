@@ -1,0 +1,12 @@
+{
+  "Corpus": [
+    "Defin.J : ( fixer [ Leg [ ( lecfl Defin.P ) ] ] )",
+    "( ( Defin.J elmnt 2 ) <> @none ) -> mistk ( Defin.P cnctn \": json не читается\" )",
+    "Defin.M : ( Defin.J elmnt 1 )",
+    "Defin.V : ( Defin.M valut Defin.N )",
+    "Defin.L : []",
+    "recur { In : 1 As : Defin.Z Corpus : [ Defin.K : ( ( inuic Defin.V ) front 1 ) . ( Defin.K = \"[\" ) -> [ Defin.L : ( Defin.V ) ] . ( Defin.K = \"\\\"\" ) -> [ Defin.L : ( reduc [ Defin.V ] ) ] ] }",
+    "( ( Defin.L index Defin.R ) > 0 ) -> @false",
+    "Defin.P notfl ( injsn ( Defin.M parad ( reduc [ Defin.N ( Defin.L cnctn Defin.R ) ] ) ) )"
+  ]
+}

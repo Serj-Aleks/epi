@@ -1,0 +1,6 @@
+{
+  "Corpus": [
+    "Frasis.Frasis : []",
+    "recur { In : ( Frasis.T total ''[^.!?;]+'' ) As : Frasis.M Corpus : [ Frasis.S : ( clear ( Frasis.M elmnt 1 ) ) . ( Frasis.S <> \"\" ) -> [ Frasis.Frasis : ( Frasis.Frasis cnctn Frasis.S ) ] ] }"
+  ]
+}
