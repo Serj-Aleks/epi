@@ -63,7 +63,7 @@ os.RemoveAll(old)
 q.core, q.cenv, q.env, q.lords = core, cenv, disp.NewEnv(nil), nil
 if err := q.loadAliases(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }
-// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Seans (список сеансов), Lapsus (ошибки в сеансе), Versus (строка сеанса), Obscura (база нераспознанных), Lexis и Frasis (транслятор: слова, предложения), Prcdnt (ситуации процесса), Lemma (термины словарей), Dispos (порядок вкладок), Novus (имя сеанса); Scrib, Defin, Situs пишут файл — не вызываются
+// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Seans (список сеансов), Lapsus (ошибки в сеансе), Versus (строка сеанса), Obscura (база нераспознанных), Lexis и Frasis (транслятор: слова, предложения), Prcdnt (ситуации процесса), Lemma (термины словарей), Dispos (порядок вкладок), Novus (имя сеанса), Spectr (значения параметров совпадают с кодом: типы спутников, связи графа); Scrib, Defin, Situs пишут файл — не вызываются
 func sdictCheck(core *disp.Interp, cenv *disp.Env) error {
 a := format.Value{Kind: format.String, Text: "A"}
 l := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.Array, Items: []format.Value{a}}}}
@@ -81,4 +81,18 @@ if _, err := core.Invoke("Frasis", []format.Value{a}, cenv); err != nil {return 
 if _, err := core.Invoke("Prcdnt", []format.Value{format.Value{Kind: format.Array, Items: []format.Value{}}}, cenv); err != nil {return fmt.Errorf("Prcdnt (ситуации процесса): %v", err)}
 if _, err := core.Invoke("Lemma", []format.Value{format.Value{Kind: format.Array, Items: []format.Value{}}}, cenv); err != nil {return fmt.Errorf("Lemma (термины словарей): %v", err)}
 if _, err := core.Invoke("Dispos", []format.Value{format.Value{Kind: format.Array, Items: []format.Value{}}, format.Value{Kind: format.Array, Items: []format.Value{}}}, cenv); err != nil {return fmt.Errorf("Dispos (порядок вкладок): %v", err)}
-if _, err := core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, cenv); err != nil {return fmt.Errorf("Novus (имя сеанса): %v", err)}; return nil }
+if _, err := core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, cenv); err != nil {return fmt.Errorf("Novus (имя сеанса): %v", err)}
+axes := append(append([]string{}, graphTypes...), "Themes")
+codes := []string{}
+for k := range graphCodes {codes = append(codes, k)}
+for k, want := range map[string][]string{"Content": satTypes, "N-west": graphTypes, "West": graphTypes, "S-west": graphTypes, "Nord": axes, "List": codes} {
+	v, err := core.Run("Spectr."+k, cenv)
+	got := []string{}
+	if err == nil {for _, x := range v.Items {got = append(got, x.Text)}}
+	if !sameSet(got, want) {return fmt.Errorf("Spectr (значения параметров): %s — %v, в коде %v", k, got, want)}}; return nil }
+// sameSet: те же строки без учёта порядка и регистра
+func sameSet(a, b []string) bool {
+if len(a) != len(b) {return false}
+m := map[string]int{}
+for _, x := range a {m[strings.ToLower(x)]++}
+for _, x := range b {if m[strings.ToLower(x)]--; m[strings.ToLower(x)] < 0 {return false}}; return true }

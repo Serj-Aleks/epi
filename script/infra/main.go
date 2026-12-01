@@ -59,6 +59,7 @@ if req.URL.Path == "/api/qwizt" {json.NewEncoder(w).Encode(q.qwizFind(req.URL.Qu
 if req.URL.Path == "/api/radix" {json.NewEncoder(w).Encode(q.radixFind(req.URL.Query().Get("q"))); return}
 if req.URL.Path == "/api/taxa" {json.NewEncoder(w).Encode(q.taxa()); return}
 if req.URL.Path == "/api/params" {json.NewEncoder(w).Encode(q.params()); return}
+if req.URL.Path == "/api/pvalues" {json.NewEncoder(w).Encode(q.paramValues()); return}
 if req.URL.Path == "/api/dict" {json.NewEncoder(w).Encode(q.dict(req.URL.Query().Get("name"))); return}
 if req.URL.Path == "/api/themes" {json.NewEncoder(w).Encode(q.themesInfo()); return}
 if req.URL.Path == "/api/sdict" {json.NewEncoder(w).Encode(q.sdictList()); return}
