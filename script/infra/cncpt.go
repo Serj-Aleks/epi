@@ -93,11 +93,15 @@ var out []string
 for _, x := range l {if s, ok := x.(string); ok {out = append(out, s)}}; return out, true }
 // writeCorpus: тело в json концепта path ключом Corpus — системный фрейм Scrib (с Leg, Phon); пустое тело убирает ключ, json без ключей не заводится; писать — только в темах
 func (q *Medium) writeCorpus(path string, preds []string) error {
-jp, err := filepath.Rel(q.dir, strings.TrimSuffix(path, ".uic")+".json")
-if err != nil {return err}
-p := format.Value{Kind: format.Array, Items: []format.Value{}}
-for _, s := range preds {p.Items = append(p.Items, format.Value{Kind: format.String, Text: s})}
-_, err = q.core.Invoke("Scrib", []format.Value{{Kind: format.String, Text: filepath.ToSlash(jp)}, p}, q.cenv); return err }
+_, err := q.core.Invoke("Scrib", []format.Value{{Kind: format.String, Text: q.satJson(path)}, strList(preds)}, q.cenv); return err }
+// satJson: json-спутник концепта path — путь от папки данных, как пишут системные фреймы (scrin)
+func (q *Medium) satJson(path string) string {
+rel, err := filepath.Rel(q.dir, strings.TrimSuffix(path, ".uic")+".json")
+if err != nil {return ""}; return filepath.ToSlash(rel) }
+// strList: список строк значением
+func strList(ss []string) format.Value {
+v := format.Value{Kind: format.Array, Items: []format.Value{}}
+for _, s := range ss {v.Items = append(v.Items, format.Value{Kind: format.String, Text: s})}; return v }
 // bodyLines: тело концепта — Corpus из json, иначе строки файла концепта после параметров
 func bodyLines(path string, lines []string) []string {
 if c, ok := readCorpus(path); ok {return c}

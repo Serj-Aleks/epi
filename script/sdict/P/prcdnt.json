@@ -1,0 +1,11 @@
+{
+  "Corpus": [
+    "Prcdnt.N : []",
+    "Prcdnt.Q : []",
+    "Prcdnt.S : []",
+    "recur { In : Prcdnt.L As : Prcdnt.P Corpus : [ Prcdnt.T : ( lecfl Prcdnt.P ) . ( Prcdnt.T = @none ) -> @none . Prcdnt.J : ( fixer [ jsnin Prcdnt.T ] ) . ( ( Prcdnt.J elmnt 2 ) <> @none ) -> @none . Prcdnt.M : ( Prcdnt.J elmnt 1 ) . ( ( ( inuic Prcdnt.M ) front 1 ) <> \"{\" ) -> @none . recur { In : ( ( lkeis Prcdnt.M ) order Lt ) As : Prcdnt.K Corpus : [ Prcdnt.V : ( Prcdnt.M valut Prcdnt.K ) . ( ( ( inuic Prcdnt.V ) front 1 ) <> \"\\\"\" ) -> @none . Prcdnt.W : ( Prcdnt.V total ''\\S+'' ) . ( ( dstnz Prcdnt.W ) <> 3 ) -> @none . Prcdnt.R : ( reduc [ Prcdnt.K ( ( Prcdnt.W elmnt 1 ) elmnt 1 ) ( ( Prcdnt.W elmnt 2 ) elmnt 1 ) ( ( Prcdnt.W elmnt 3 ) elmnt 1 ) ] ) . ( non ( Prcdnt.K analg ''[+-]?[0-9]+'' ) ) -> [ Prcdnt.S : ( Prcdnt.S cnctn ( reduc [ Prcdnt.R ] ) ) ] . Prcdnt.N : ( Prcdnt.N cnctn ( reduc [ Prcdnt.R ] ) ) . Prcdnt.X : ( txnin Prcdnt.K ) . ( ( Prcdnt.Q index Prcdnt.X ) = 0 ) -> [ Prcdnt.Q : ( Prcdnt.Q cnctn Prcdnt.X ) ] ] } ] }",
+    "Prcdnt.Prcdnt : []",
+    "recur { In : ( Prcdnt.Q order Lt ) As : Prcdnt.X Corpus : [ recur { In : Prcdnt.N As : Prcdnt.R Corpus : [ ( ( txnin ( Prcdnt.R elmnt 1 ) ) = Prcdnt.X ) -> [ Prcdnt.Prcdnt : ( Prcdnt.Prcdnt cnctn ( reduc [ Prcdnt.R ] ) ) ] ] } ] }",
+    "Prcdnt.Prcdnt : ( Prcdnt.Prcdnt cnctn Prcdnt.S )"
+  ]
+}

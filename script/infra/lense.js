@@ -43,12 +43,9 @@ const tip = el("dag-tooltip"); tip.append(el("dag-tooltip-title", t.term), el("d
 const a = document.createElement("a"); a.href = "#"; a.className = "dtdict"; a.textContent = "↗ " + t.dict; a.onclick = ev => { ev.preventDefault(); nxGo(t.dict); }; tip.append(a);
 tip.style.left = Math.min(e.clientX + 12, innerWidth - 300) + "px"; tip.style.top = (e.clientY + 14) + "px"; tip.style.maxWidth = "280px";
 tip.onmouseleave = () => tip.remove(); document.body.append(tip); }
-// tabsOf: дочерние концепта (обратный Taxon) — сначала по I-sort, остальные в алфавите темы
+// tabsOf: дочерние концепта (обратный Taxon) — сначала по I-sort, остальные в алфавите темы; порядок даёт сервер (системный фрейм Dispos)
 async function tabsOf(c) {
-const ch = await api("/api/children?name=" + encodeURIComponent(c.name)).catch(() => []);
-const order = cardSet(c, "I-sort").split(/\s+/).filter(Boolean).map(s => s.toLowerCase());
-const pos = n => { const i = order.indexOf(n.toLowerCase()); return i < 0 ? order.length : i; };
-return ch.sort((a, b) => pos(a.name) - pos(b.name)); }
+return api("/api/children?tabs=1&name=" + encodeURIComponent(c.name)).catch(() => []); }
 // tabsRender: вкладки — hrznt сверху, vrtcl сбоку; во вкладке контент дочернего и его вкладки
 function tabsRender(box, items, mode) {
 const wrap = el(mode === "hrznt" ? "tabh" : "tabv"), bar = el("tabbar"), body = el("tabbody");

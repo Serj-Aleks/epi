@@ -32,3 +32,9 @@
 [ Defin [ "thema/T/K/k.json" "Квадрат" "Ромб" ] ] -> @false
 [ Defin [ "thema/T/K/k.json" "Квадрат" "Ромб с Угол.Прямой" ] . lecfl "thema/T/K/k.json" ] -> "{\n  \"Квадрат\": [\n    \"Ромб\",\n    \"Ромб с Угол.Прямой\"\n  ]\n}"
 [ "thema/T/K/j.json" notfl "{ не json" . Defin [ "thema/T/K/j.json" "Квадрат" "Ромб" ] ] -> ! "json не читается"
+[ "thema/T/K/p.json" notfl "{\"10\": \"Кошка на Коврик\", \"2\": \"A  в B\", \"abc\": \"x y z\", \"7\": \"два слова\", \"Corpus\": [\"x\"]}" . "thema/T/K/q.json" notfl "{\"5\": \"M с N\"}" ] -> @true
+[ Prcdnt [ [ "thema/T/K/p.json" "thema/T/K/нет.json" "thema/T/K/j.json" "thema/T/K/q.json" ] ] ] -> [ [ "2" "A" "в" "B" ] [ "5" "M" "с" "N" ] [ "10" "Кошка" "на" "Коврик" ] [ "abc" "x" "y" "z" ] ]
+[ "thema/T/K/d.json" notfl "{\"ред\": \"Редукция\", \"модель системы\": [\"Описание\", 5, \"Схема\"], \"Corpus\": [\"x\"]}" ] -> @true
+[ Lemma [ [ [ "thema/T/K/d.json" "Slovar" ] [ "thema/T/K/j.json" "Bad" ] ] ] ] -> [ [ "модель системы" "Описание" "Slovar" ] [ "модель системы" "Схема" "Slovar" ] [ "ред" "Редукция" "Slovar" ] ]
+[ Situs [ "thema/T/K/q.json" "6" "A на B" ] . lecfl "thema/T/K/q.json" ] -> "{\n  \"5\": \"M с N\",\n  \"6\": \"A на B\"\n}"
+[ Situs [ "thema/T/K/j.json" "6" "A на B" ] ] -> ! "json не читается"

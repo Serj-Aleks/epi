@@ -1,0 +1,7 @@
+{
+  "Corpus": [
+    "Situs.J : ( fixer [ Leg [ ( lecfl Situs.P ) ] ] )",
+    "( ( Situs.J elmnt 2 ) <> @none ) -> mistk ( Situs.P cnctn \": json не читается\" )",
+    "Situs.P notfl ( injsn ( ( Situs.J elmnt 1 ) parad ( reduc [ Situs.K Situs.V ] ) ) )"
+  ]
+}

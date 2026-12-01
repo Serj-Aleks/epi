@@ -153,6 +153,4 @@ if len(seg) == 3 && obj(seg[0]) && obj(seg[2]) && seg[1].Kind == format.Term && 
 func (q *Medium) define(name, r string) error {
 cp := q.cidx[strings.ToLower(name)]
 if cp == "" {return fmt.Errorf("концепта %s в теме нет", name)}
-rel, err := filepath.Rel(q.dir, strings.TrimSuffix(cp, ".uic")+".json")
-if err != nil {return err}
-_, err = q.core.Invoke("Defin", []format.Value{{Kind: format.String, Text: filepath.ToSlash(rel)}, {Kind: format.String, Text: name}, {Kind: format.String, Text: r}}, q.cenv); return err }
+_, err := q.core.Invoke("Defin", []format.Value{{Kind: format.String, Text: q.satJson(cp)}, {Kind: format.String, Text: name}, {Kind: format.String, Text: r}}, q.cenv); return err }

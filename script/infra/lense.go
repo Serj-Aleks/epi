@@ -12,16 +12,24 @@ for _, p := range q.cidx {
 	if q.iconFile(n, false) != "" {t["icon"] = "/api/icon?name=" + n}
 	out = append(out, t)}
 sort.Slice(out, func(i, j int) bool {return q.aLess(out[i]["name"], out[j]["name"])}); return out }
-// children: дочерние концепта — обратный список Taxon, только существующие; taxon — дочерний сам таксон (задан Rank)
-func (q *Medium) children(name string) []map[string]any {
+// children: дочерние концепта — обратный список Taxon, только существующие, в алфавите темы; taxon — дочерний сам таксон (задан Rank);
+// tabs — порядок вкладок: сначала по I-sort — системный фрейм Dispos, остальные в алфавите темы
+func (q *Medium) children(name string, tabs bool) []map[string]any {
 p := q.conceptPath(name)
 if p == "" {return []map[string]any{}}
 _, inv := readLink(p, "Taxon")
 out := []map[string]any{}
 for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": conceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
-sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i]["name"].(string), out[j]["name"].(string))}); return out }
+sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
+if !tabs {return out}
+ns, by := []string{}, map[string]map[string]any{}
+for _, c := range out {n := c["name"].(string); ns = append(ns, n); by[n] = c}
+v, err := q.core.Invoke("Dispos", []format.Value{strList(ns), strList(settingList(p, "I-sort"))}, q.cenv)
+if err != nil {log.Printf("Dispos: %v", err); return out}
+res := []map[string]any{}
+for _, x := range v.Items {if c := by[x.Text]; c != nil {res = append(res, c)}}; return res }
 // process: ситуации процесса — тройки «объект препозиция объект» из json-спутника концепта
-// и концептов I-process; строка — номер, три имени, есть ли концепт, его синонимы; по номеру ситуации
+// и концептов I-process — системный фрейм Prcdnt (по номеру ситуации); строка — номер, три имени, есть ли концепт, его синонимы
 func (q *Medium) process(name string) []map[string]any {
 p := q.cidx[strings.ToLower(name)]
 out := []map[string]any{}
@@ -36,18 +44,11 @@ cell := func(n string) map[string]any {
 		var ok []string
 		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, conceptName(y, ""))}}
 		c["alias"] = ok}; return c}
-for _, cp := range paths {
-	b, err := os.ReadFile(strings.TrimSuffix(cp, ".uic") + ".json")
-	if err != nil {continue}
-	var sat map[string]any
-	if json.Unmarshal(b, &sat) != nil {continue}
-	keys := make([]string, 0, len(sat))
-	for k := range sat {keys = append(keys, k)}
-	sort.Slice(keys, func(i, j int) bool {a, ea := sitNum(keys[i]); b, eb := sitNum(keys[j]); if ea && eb {return a < b}; return keys[i] < keys[j]})
-	for _, k := range keys {
-		s, _ := sat[k].(string)
-		if f := strings.Fields(s); len(f) == 3 {out = append(out, map[string]any{"key": k, "a": cell(f[0]), "p": cell(f[1]), "b": cell(f[2])})}}}
-sort.SliceStable(out, func(i, j int) bool {a, ea := sitNum(out[i]["key"].(string)); b, eb := sitNum(out[j]["key"].(string)); return ea && (!eb || a < b)}); return out }
+js := []string{}
+for _, cp := range paths {js = append(js, q.satJson(cp))}
+v, err := q.core.Invoke("Prcdnt", []format.Value{strList(js)}, q.cenv)
+if err != nil {log.Printf("Prcdnt: %v", err); return out}
+for _, r := range v.Items {if len(r.Items) == 4 {out = append(out, map[string]any{"key": r.Items[0].Text, "a": cell(r.Items[1].Text), "p": cell(r.Items[2].Text), "b": cell(r.Items[3].Text)})}}; return out }
 // litKey: ключ литерального порядка имени — системный фрейм Lord (места литер в алфавите темы Alphabetum; пробел, «-», «,» — раньше всех, вне алфавита — в конце); ключ запоминается до обновления sdict
 func (q *Medium) litKey(s string) []int {
 if k, ok := q.lords[s]; ok {return k}
@@ -59,28 +60,21 @@ if q.lords == nil {q.lords = map[string][]int{}}
 q.lords[s] = k; return k }
 // aLess: a раньше b в литеральном порядке темы — по ключам Lord
 func (q *Medium) aLess(a, b string) bool {return slices.Compare(q.litKey(a), q.litKey(b)) < 0 }
-// dict: словари концепта — концепты из его Defs, словарь — json-спутник «термин : определение» или «термин : [ определения ]»
-// Deep — первые литеры слова для нечёткого поиска (по умолчанию 3); длинные термины раньше
+// dict: словари концепта — концепты из его Defs, словарь — json-спутник «термин : определение» или «термин : [ определения ]» — системный фрейм Lemma
+// (длинные термины раньше); Deep — первые литеры слова для нечёткого поиска (по умолчанию 3)
 func (q *Medium) dict(name string) map[string]any {
 p := q.conceptPath(name)
 out := map[string]any{"deep": 3, "terms": []map[string]string{}}
 if p == "" {return out}
 if d, err := strconv.Atoi(setting(p, "Deep")); err == nil && d > 0 {out["deep"] = d}
-var terms []map[string]string
-for _, n := range settingList(p, "Defs") {
-	dp := q.conceptPath(n)
-	if dp == "" {continue}
-	b, err := os.ReadFile(strings.TrimSuffix(dp, ".uic") + ".json")
-	if err != nil {continue}
-	var sat map[string]any
-	if json.Unmarshal(b, &sat) != nil {continue}
-	for k, v := range sat {
-		if strings.TrimSpace(k) == "" || k == corpusKey {continue}
-		if s, ok := v.(string); ok {terms = append(terms, map[string]string{"term": k, "def": s, "dict": conceptName(dp, "")})}
-		if l, ok := v.([]any); ok {for _, x := range l {if s, ok := x.(string); ok {terms = append(terms, map[string]string{"term": k, "def": s, "dict": conceptName(dp, "")})}}}}}
-sort.Slice(terms, func(i, j int) bool {return len(terms[i]["term"]) > len(terms[j]["term"])})
-if terms != nil {out["terms"] = terms}; return out }
-// situation: новая ситуация «a p b» в json концепта name — номер на единицу больше наибольшего в теме
+l := format.Value{Kind: format.Array, Items: []format.Value{}}
+for _, n := range settingList(p, "Defs") {if dp := q.conceptPath(n); dp != "" {l.Items = append(l.Items, strList([]string{q.satJson(dp), conceptName(dp, "")}))}}
+v, err := q.core.Invoke("Lemma", []format.Value{l}, q.cenv)
+if err != nil {log.Printf("Lemma: %v", err); return out}
+terms := []map[string]string{}
+for _, r := range v.Items {if len(r.Items) == 3 {terms = append(terms, map[string]string{"term": r.Items[0].Text, "def": r.Items[1].Text, "dict": r.Items[2].Text})}}
+out["terms"] = terms; return out }
+// situation: новая ситуация «a p b» в json концепта name — номер на единицу больше наибольшего в теме; запись — системный фрейм Situs
 func (q *Medium) situation(name, a, p, b string) error {
 cp := q.cidx[strings.ToLower(name)]
 if cp == "" {return fmt.Errorf("концепта %s в теме нет", name)}
@@ -92,11 +86,7 @@ for _, x := range q.cidx {
 	var m map[string]any
 	if json.Unmarshal(jb, &m) != nil {continue}
 	for k, v := range m {if s, ok := v.(string); ok && len(strings.Fields(s)) == 3 {if n, ok := sitNum(k); ok && n >= next {next = n + 1}}}}
-jp := strings.TrimSuffix(cp, ".uic") + ".json"
-m := map[string]any{}
-if jb, err := os.ReadFile(jp); err == nil {if json.Unmarshal(jb, &m) != nil {return fmt.Errorf("%s: json не читается", jp)}}
-m[strconv.Itoa(next)] = a + " " + p + " " + b
-out, _ := json.MarshalIndent(m, "", "  "); return os.WriteFile(jp, out, 0644) }
+_, err := q.core.Invoke("Situs", []format.Value{{Kind: format.String, Text: q.satJson(cp)}, {Kind: format.String, Text: strconv.Itoa(next)}, {Kind: format.String, Text: a + " " + p + " " + b}}, q.cenv); return err }
 // sitNum: номер ситуации по ключу
 func sitNum(k string) (int, bool) {n, err := strconv.Atoi(k); return n, err == nil }
 // params: имена параметров для подбора в ⊞ — системные и те, что уже есть в концептах темы, в алфавите
