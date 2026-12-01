@@ -1,7 +1,7 @@
 // epi/script/proba/intrp_test.go
 // тесты встроенных интерпретаторов (disp/intrp.go): arifm, logic, trgnm, lnrfm
 package proba
-import ("strings"; "testing"; "epi/script/disp")
+import ("io/fs"; "os"; "path/filepath"; "sort"; "strings"; "testing"; "epi/script/disp")
 func TestArithmetic(t *testing.T) {
 expect(t, map[string]string{
 	`( 2 + 3 )`:           "5",
@@ -40,3 +40,18 @@ for _, src := range []string{`ln 0`, `ln -1`, `asin 2`, `1 & 2`, `2 sin 3`} {
 	in := disp.New(100, func(string) bool { return true })
 	in.Run(src, disp.NewEnv(nil))
 	if len(in.Unknown) != 1 {t.Errorf("%s: ожидалось «не распознано»", src)}} }
+// TestPrepos: у каждого интерпретатора ядра описание в системном словаре — sdict/<Буква>/<имя>.uic, строка «Prepos : [ … ]» — его препозиции по порядку литер; лишних описаний нет
+func TestPrepos(t *testing.T) {
+in := disp.New(10, nil)
+names := map[string]bool{}
+for _, f := range in.Frames {
+	names[f.Name] = true
+	ps := make([]string, 0, len(f.Kernel))
+	for p := range f.Kernel {ps = append(ps, p)}
+	sort.Strings(ps)
+	p := filepath.Join("../sdict", strings.ToUpper(f.Name[:1]), f.Name+".uic")
+	b, err := os.ReadFile(p)
+	if want := "Prepos : [ " + strings.Join(ps, " ") + " ]\n"; err != nil || string(b) != want {t.Errorf("%s: %q, нужно %q", p, b, want)}}
+filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) error {
+	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return err}
+	if b, _ := os.ReadFile(p); strings.HasPrefix(string(b), "Prepos :") && !names[strings.TrimSuffix(filepath.Base(p), ".uic")] {t.Errorf("%s: такого интерпретатора в ядре нет", p)}; return nil}) }

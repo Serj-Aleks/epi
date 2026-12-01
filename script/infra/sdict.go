@@ -9,12 +9,15 @@ if n == 0 {return ""}
 if p := filepath.Join(q.dir, "sdict", strings.ToUpper(string(r)), strings.ToLower(name)+".uic"); exists(p) {return p}; return "" }
 // inSdict: файл лежит в системной папке sdict (не меняется в script)
 func (q *Medium) inSdict(p string) bool { return p != "" && strings.HasPrefix(p, filepath.Join(q.dir, "sdict")+string(filepath.Separator)) }
-// sdictList: системные фреймы для карточки темы — имя, картинка, число параметров, спутники; в алфавите темы
+// sdictName: имя по файлу sdict — интерпретатор со строчной, как пишется (arifm), фрейм — с прописной (Sdir)
+func (q *Medium) sdictName(p string) string {
+if f := q.in.FrameOf(strings.TrimSuffix(filepath.Base(p), ".uic")); f != nil && q.inSdict(p) {return f.Name}; return conceptName(p, "") }
+// sdictList: системные фреймы и интерпретаторы (имя со строчной, как пишется) для карточки темы — имя, картинка, число параметров, спутники; в алфавите темы
 func (q *Medium) sdictList() []map[string]string {
 out := []map[string]string{}
 filepath.WalkDir(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
-	name, np, sats := conceptName(p, ""), 0, []string{}
+	name, np, sats := q.sdictName(p), 0, []string{}
 	if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if isParam(l) {np++}}}
 	for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r := map[string]string{"name": name, "params": strconv.Itoa(np), "sats": strings.Join(sats, " ")}
