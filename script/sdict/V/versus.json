@@ -1,0 +1,11 @@
+{
+  "Corpus": [
+    "Versus.Q : ( \"[ \" cnctn ( Versus.P cnctn \" ]\" ) )",
+    "recur { In : 1 As : Versus.Z Corpus : [ ( ( uicin Versus.P ) = @none ) -> [ Versus.Q : ( inuic Versus.P ) ] ] }",
+    "Versus.R : Versus.A",
+    "Versus.B : ( uicin Versus.A )",
+    "recur { In : 1 As : Versus.Z Corpus : [ ( Versus.B = @none ) -> [ Versus.R : ( inuic Versus.A ) ] . ( ( dstnz Versus.B ) <> 1 ) -> [ Versus.R : ( inuic Versus.A ) ] ] }",
+    "Versus.E -> [ Versus.Versus : ( ( Versus.Q cnctn \" -> ! \" ) cnctn ( ( inuic Versus.A ) cnctn \"\\n\" ) ) ]",
+    "Versus.Versus : ( ( Versus.Q cnctn \" -> \" ) cnctn ( Versus.R cnctn \"\\n\" ) )"
+  ]
+}

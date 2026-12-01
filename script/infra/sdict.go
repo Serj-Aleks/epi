@@ -60,7 +60,7 @@ os.RemoveAll(old)
 q.core, q.cenv, q.env, q.lords = core, cenv, disp.NewEnv(nil), nil
 if err := q.loadAliases(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }
-// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Seans (список сеансов), Lapsus (ошибки в сеансе), Novus (имя сеанса); Scrib пишет файл — не вызывается
+// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Seans (список сеансов), Lapsus (ошибки в сеансе), Versus (строка сеанса), Obscura (база нераспознанных), Novus (имя сеанса); Scrib пишет файл — не вызывается
 func sdictCheck(core *disp.Interp, cenv *disp.Env) error {
 a := format.Value{Kind: format.String, Text: "A"}
 l := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.Array, Items: []format.Value{a}}}}
@@ -71,4 +71,6 @@ if _, err := core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: "[[
 if _, err := core.Invoke("Lord", []format.Value{a}, cenv); err != nil {return fmt.Errorf("Lord (литеральный порядок): %v", err)}
 if _, err := core.Invoke("Seans", []format.Value{{Kind: format.String, Text: "-"}}, cenv); err != nil {return fmt.Errorf("Seans (список сеансов): %v", err)}
 if _, err := core.Invoke("Lapsus", []format.Value{a}, cenv); err != nil {return fmt.Errorf("Lapsus (ошибки в сеансе): %v", err)}
+if _, err := core.Invoke("Versus", []format.Value{a, a, {Kind: format.Literal, Text: "@false"}}, cenv); err != nil {return fmt.Errorf("Versus (строка сеанса): %v", err)}
+if _, err := core.Invoke("Obscura", []format.Value{{Kind: format.String, Text: "-"}}, cenv); err != nil {return fmt.Errorf("Obscura (база нераспознанных): %v", err)}
 if _, err := core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, cenv); err != nil {return fmt.Errorf("Novus (имя сеанса): %v", err)}; return nil }

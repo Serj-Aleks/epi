@@ -25,3 +25,6 @@
 [ likvd "thema/T/x.uic" ] -> ! "только пустую папку"
 [ likvd "thema/T/Q" ] -> ! "такой папки нет"
 [ likvd "lexic" ] -> ! "только в темах"
+[ "thema/T/prtcl/ignor.uic" notfl "\"a b\"\nx : 5\n\n  \"c\"  \nX.\n" ] -> @true
+[ Obscura [ "T" ] ] -> [ "a b" "x : 5" "c" "X." ]
+[ Obscura [ "Z" ] ] -> []

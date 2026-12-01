@@ -92,16 +92,11 @@ filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if !d.IsDir() && strings.HasSuffix(path, ".uic") {idx[strings.ToLower(strings.TrimSuffix(d.Name(), ".uic"))] = path}; return nil}); return idx }
-// loadIgnor: база нераспознанных темы — строка на предикацию, нечитаемое — строкой
+// loadIgnor: база нераспознанных темы — системный фрейм Obscura (строка на предикацию, нечитаемое — строкой)
 func (q *Medium) loadIgnor() error {
-b, err := os.ReadFile(q.ignor())
-if os.IsNotExist(err) {return nil}
-if err != nil {return err}
-for _, l := range strings.Split(string(b), "\n") {
-	if l = strings.TrimSpace(l); l == "" {continue}
-	text := l
-	if vs, err := format.Parse(l); err == nil && len(vs) == 1 && vs[0].Kind == format.String {text = vs[0].Text}
-	q.in.Unknown = append(q.in.Unknown, text)}; return nil }
+v, err := q.core.Invoke("Obscura", []format.Value{{Kind: format.String, Text: q.theme}}, q.cenv)
+if err != nil {return fmt.Errorf("системный фрейм Obscura (база нераспознанных) не ответил: %v", err)}
+for _, u := range v.Items {q.in.Unknown = append(q.in.Unknown, u.Text)}; return nil }
 // themeIcon: картинка темы — <тема>/<Тема>.svg или <тема>/img/<Тема>.png|…
 func (q *Medium) themeIcon(name string) string {
 dir := filepath.Join(q.themaRoot(), name)

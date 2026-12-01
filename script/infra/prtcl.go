@@ -44,14 +44,12 @@ v, err := q.core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"
 if err != nil || v.Kind != format.String {return fmt.Errorf("системный фрейм Novus (имя сеанса) не ответил: %v", err)}
 name := v.Text
 if st, err := os.Stat(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := os.WriteFile(q.seans(name), nil, 0644); err != nil {return err}; return q.switchTo(name) }
-// record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация»; нечитаемое и ошибка — строками, ошибка с «!»
-func record(t Turn) string {
-pred := "[ " + t.Pred + " ]"
-if _, err := format.Parse(t.Pred); err != nil {pred = format.Value{Kind: format.String, Text: t.Pred}.String()}
-ans := t.Answer
-if vs, err := format.Parse(ans); t.Error || err != nil || len(vs) != 1 {ans = format.Value{Kind: format.String, Text: t.Answer}.String()}
-if t.Error {ans = "! " + ans}
-return pred + " -> " + ans + "\n" }
+// record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация» — системный фрейм Versus (нечитаемое и ошибка — строками, ошибка с «!»); не ответил — строка как есть (в журнал)
+func (q *Medium) record(t Turn) string {
+e := "@false"
+if t.Error {e = "@true"}
+v, err := q.core.Invoke("Versus", []format.Value{{Kind: format.String, Text: t.Pred}, {Kind: format.String, Text: t.Answer}, {Kind: format.Literal, Text: e}}, q.cenv)
+if err != nil || v.Kind != format.String {log.Printf("Versus: %v", err); return t.Pred + " -> " + t.Answer + "\n"}; return v.Text }
 // bangs: номера строк сеанса с ошибкой «-> !» и текст без этого знака (в ASON «!» не токен) — системный фрейм Lapsus; не ответил — текст как есть (в журнал)
 func (q *Medium) bangs(s string) (string, map[int]bool) {
 m := map[int]bool{}
@@ -96,7 +94,7 @@ case ts := <-r.done:
 	q.pending, q.pPred, q.pQuest, q.pOpts = nil, "", "", nil
 	for _, t := range ts {
 		q.turns = append(q.turns, t)
-		if err := appendFile(q.seans(q.cur), record(t)); err != nil {log.Print(err)}}; return Reply{Turns: ts}} }
+		if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)}}; return Reply{Turns: ts}} }
 // state: темы, сеансы, диалог, ожидающий вопрос (страницу можно перезагрузить, не потеряв его) и типы спутников
 func (q *Medium) state() map[string]any {
 ss, err := q.list()
