@@ -142,8 +142,6 @@ go.onclick = async () => { const q = Object.entries(args).map(([k, v]) => "&a." 
     f.oninput = () => { args[l.text] = f.value; }; f.onkeydown = e => { if (e.key === "Enter") go.click(); }; row("In " + l.text, f, l.error, "cin"); });
   d.lines.forEach(l => row(l.text, l.value, l.error, l.skip ? "cskip" : ""));
   row(d.name, d.result, d.rerror, "ctotal"); out.append(t); }; }
-// pvals: допустимые значения параметров (системный фрейм Spectr) — подбор значения в ⊞
-let pvals = null;
 // lensSlots: ⊞ строки концепта — ✓ отправляет Концепт.Параметр : значение в строку ввода; пустое — «Концепт.Параметр :», у связи — [] (Rank : — не таксон)
 // системный фрейм (sdict) — строки без правки; у связи правится только прямой список, обратный ведёт script; первая строка — имя (rename), вторая — место (Locus), последняя — новый параметр с подбором имени (системные и уже есть в теме); у параметра из Spectr — подбор значения
 async function lensSlots(box, c) {

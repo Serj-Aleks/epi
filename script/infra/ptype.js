@@ -24,3 +24,5 @@ let cardName = null, cardSys = false, cardTimer = null, cloneSrc = "", cardGen =
 let pstack = [], qwestKey = null;
 // фон дня недели: класс body по номеру дня (0 — воскресенье)
 const days = ["day-sunday", "day-monday", "day-tuesday", "day-wednesday", "day-thursday", "day-friday", "day-saturday"];
+// pvals: допустимые значения параметров (системный фрейм Spectr) — подбор значения в ⊞
+let pvals = null;
