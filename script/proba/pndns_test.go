@@ -1,5 +1,5 @@
-// epi/script/proba/pendns_test.go
-// pendns: снимок машины на вопросе и продолжение после «перезапуска» (новая машина, контекст загружен заново) — тот же ответ, те же вопросы дальше, та же база нераспознанного
+// epi/script/proba/pndns_test.go
+// pndns: снимок машины на вопросе и продолжение после «перезапуска» (новая машина, контекст загружен заново) — тот же ответ, те же вопросы дальше, та же база нераспознанного
 package proba
 import ("slices"; "testing"; "epi/script/disp"; "epi/script/format")
 // halt: «перезапуск» — вопрос не получает ответа
@@ -52,8 +52,8 @@ for n := range qs {
 	if snap == nil {t.Fatalf("вопрос %d не задан", n)}
 	var asked []string
 	in2, env2 := fresh(func(q string) bool {asked = append(asked, q); return true})
-	if err := in2.Restore(snap, env2); err != nil {t.Fatalf("вопрос %d: %v", n, err)}
-	got, err := in2.Resume()
+	if err := in2.Restit(snap, env2); err != nil {t.Fatalf("вопрос %d: %v", n, err)}
+	got, err := in2.Contin()
 	if err != nil || got.String() != want.String() {t.Errorf("вопрос %d «%s»: %s %v, ожидалось %s", n, qs[n], got, err, want)}
 	if !slices.Equal(asked, qs[n:]) {t.Errorf("вопрос %d: после продолжения вопросы\n%v\nожидались\n%v", n, asked, qs[n:])}
 	if !slices.Equal(in2.Unknown, in.Unknown) {t.Errorf("вопрос %d: база нераспознанного %v, ожидалась %v", n, in2.Unknown, in.Unknown)}} }

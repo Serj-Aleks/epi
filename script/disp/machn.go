@@ -1,18 +1,18 @@
 // epi/script/disp/machn.go
 // machn: выполнение явным стеком (ks) вместо стека Go — всё, что нужно продолжить, лежит в записях (kont), а не в вызовах Go;
-// узел (eval, nodus.go) даёт значение сразу или кладёт запись; запись выполняется по частям (ph), значение ребёнка приходит в acc
+// узел (nodEval, nodus.go) даёт значение сразу или кладёт запись; запись выполняется по частям (ph), значение ребёнка приходит в acc
 package disp
 import ("errors"; "fmt"; "epi/script/format")
 const (opBlock = iota; opPrep; opVia; opDef; opCall; opRecur; opReduc; opOrder; opVecsl; opMistk; opFixer)
 // loop: выполнять записи выше base, пока не кончатся; ошибка или нераспознанное внутри fixer (caught) — до ближайшей записи fixer выше base,
 // она даёт пару с текстом; лимит (Stopped) и всё без fixer — записи снимаются (вызовы фреймов возвращают ячейки), ошибка — вверх
 func (in *Interp) loop(base int) (format.Value, error) { return in.loopAt(base, none) }
-// loopAt: loop, значение последней выполненной записи — acc (продолжение после снимка — Resume)
+// loopAt: loop, значение последней выполненной записи — acc (продолжение после снимка — Contin)
 func (in *Interp) loopAt(base int, acc format.Value) (format.Value, error) {
 in.nest++
-defer func() {for in.pendHere() {in.pends = in.pends[:len(in.pends)-1]}; in.nest--}()
+defer func() {for in.pendAt() {in.pends = in.pends[:len(in.pends)-1]}; in.nest--}()
 for {
-	err, pan := in.drive(base, &acc)
+	err, pan := in.motor(base, &acc)
 	if err == nil && pan == nil {return acc, nil}
 	f := len(in.ks) - 1
 	for f >= base && in.ks[f].op != opFixer {f--}
@@ -28,15 +28,15 @@ for {
 	in.caveo--
 	in.pop()
 	acc = format.Value{Kind: format.Array, Items: []format.Value{none, {Kind: format.String, Text: msg}}}} }
-// drive: записи по очереди; после каждой — отложенные вопросы (settle), в том числе при ошибке; паника — в pan (loop решает, кто её примет)
-func (in *Interp) drive(base int, acc *format.Value) (err error, pan any) {
+// motor: записи по очереди; после каждой — отложенные вопросы (askAt), в том числе при ошибке; паника — в pan (loop решает, кто её примет)
+func (in *Interp) motor(base int, acc *format.Value) (err error, pan any) {
 defer func() {if r := recover(); r != nil {pan = r}}()
-if in.pendHere() {if err = in.settle(acc); err != nil {return err, nil}}
+if in.pendAt() {if err = in.askAt(acc); err != nil {return err, nil}}
 for len(in.ks) > base {
 	switch in.ks[len(in.ks)-1].op {
 	case opBlock: err = in.kBlock(acc)
 	case opPrep: err = in.kPrep(acc)
-	case opVia: err = in.kVia(acc)
+	case opVia: err = in.kViam(acc)
 	case opDef: err = in.kDef(acc)
 	case opCall: err = in.kCall(acc)
 	case opRecur: err = in.kRecur(acc)
@@ -45,14 +45,14 @@ for len(in.ks) > base {
 	case opVecsl: err = in.kVecsl(acc)
 	case opMistk: err = in.kMistk(acc)
 	case opFixer: err = in.kFixer(acc)}
-	if in.pendHere() {if e := in.settle(acc); err == nil {err = e}}
+	if in.pendAt() {if e := in.askAt(acc); err == nil {err = e}}
 	if err != nil {return err, nil}}
 return nil, nil }
 // unwind: снять записи выше base; вызов фрейма, вошедший в тело, возвращает ячейки; fixer — глубина caveo
 func (in *Interp) unwind(base int) {
 for i := len(in.ks) - 1; i >= base; i-- {
 	switch k := &in.ks[i]; {
-	case k.op == opCall && k.ph > 0: in.leave(k)
+	case k.op == opCall && k.ph > 0: in.exit(k)
 	case k.op == opFixer: in.caveo--}}
 clear(in.ks[base:]); in.ks = in.ks[:base] }
 // push: новая запись — место в ks без копирования записи целиком; op, ph, i, env заданы, остальное пишет сама запись до чтения
@@ -79,11 +79,11 @@ for {
 		if bn := k.bn; bn.one != nil {
 			if err := in.step(); err != nil {return err}
 			k.ph = 9
-			if p, err := in.eval(bn.one, k.env, acc); err != nil || p {return err}
+			if p, err := in.nodEval(bn.one, k.env, acc); err != nil || p {return err}
 			k = &in.ks[ki]; continue}
 		k.res, k.ph = none, 1
 	case 1:
-		if in.pendHere() {return nil}
+		if in.pendAt() {return nil}
 		if k.i >= len(k.bn.preds) {in.pop(); *acc = k.res; return nil}
 		pn := &k.bn.preds[k.i]
 		if pn.cand != nil {
@@ -96,7 +96,7 @@ for {
 		if err := in.step(); err != nil {return err}
 		if !pn.ok {in.unknown(pn.toks, "не распознана"+caseHint(pn.toks, k.env)); k = &in.ks[ki]; k.res = none; k.i++; continue}
 		k.ph = 2
-		if p, err := in.eval(pn.left, k.env, acc); err != nil || p {return err}
+		if p, err := in.nodEval(pn.left, k.env, acc); err != nil || p {return err}
 		k = &in.ks[ki]
 	case 2:
 		pn := &k.bn.preds[k.i]
@@ -104,7 +104,7 @@ for {
 		switch acc.Text {
 		case "@true":
 			k.ph = 9
-			if p, err := in.eval(pn.right, k.env, acc); err != nil || p {return err}
+			if p, err := in.nodEval(pn.right, k.env, acc); err != nil || p {return err}
 			k = &in.ks[ki]
 		case "@false": k.res, k.ph = none, 1; k.i++
 		default: return fmt.Errorf("строка %d: левый слот модели дал не флаг: %s", pn.toks[0].Line, *acc)}
@@ -118,20 +118,20 @@ n := k.pn
 switch k.ph {
 case 0:
 	k.ph = 1
-	if p, err := in.eval(n.a, k.env, acc); err != nil || p {return err}
+	if p, err := in.nodEval(n.a, k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]
 	fallthrough
 case 1:
-	if n.s.prefix != nil {in.pop(); return in.kernTo(n, nil, acc)}
+	if n.s.prefix != nil {in.pop(); return in.kernAt(n, nil, acc)}
 	k.va, k.ph = *acc, 2
-	if p, err := in.eval(n.b, k.env, acc); err != nil || p {return err}
+	if p, err := in.nodEval(n.b, k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]}
-in.pop(); return in.kernTo(n, &k.va, acc) }
-// kernTo: kern, значение — в out
-func (in *Interp) kernTo(n *prepNode, a *format.Value, out *format.Value) error {
+in.pop(); return in.kernAt(n, &k.va, acc) }
+// kernAt: kern, значение — в out
+func (in *Interp) kernAt(n *prepNode, a *format.Value, out *format.Value) error {
 v, err := in.kern(n, a, *out); *out = v; return err }
-// kVia: препозиция-алиас на фрейм с ролями In — операнды по порядку ролей (res), затем вызов фрейма; ph: 0 — очередной операнд (i), 1 — он вычислен
-func (in *Interp) kVia(acc *format.Value) error {
+// kViam: препозиция-алиас на фрейм с ролями In — операнды по порядку ролей (res), затем вызов фрейма; ph: 0 — очередной операнд (i), 1 — он вычислен
+func (in *Interp) kViam(acc *format.Value) error {
 ki := len(in.ks) - 1
 k := &in.ks[ki]
 n := k.pn
@@ -143,7 +143,7 @@ for {
 	k.i++
 	if side == nil {continue}
 	k.ph = 1
-	if p, err := in.eval(side, k.env, acc); err != nil || p {return err}
+	if p, err := in.nodEval(side, k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]}
 t := *n.ptok()
 for depth := 0; depth < 16; depth++ {b, _ := k.env.find(t.Text); if b == nil || len(b.pred) != 1 || b.pred[0].Kind != format.Term {break}; t = b.pred[0]}

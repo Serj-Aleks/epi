@@ -31,11 +31,11 @@ type Interp struct {
 	allowed int
 	// caveo: глубина fixer — нераспознанное внутри не вопрос, а ошибка (caught)
 	caveo int
-	pends []pend          // вопросы, отложенные до границы записи (settle)
+	pends []pend          // вопросы, отложенные до границы записи (askAt)
 	nest  int             // уровень машины: loop внутри Go-кода (Raw, ядро) — глубже 1
-	at    *format.Value   // на время вопроса (settle) — значение последней выполненной записи: снимок доступен (Snap)
+	at    *format.Value   // на время вопроса (askAt) — значение последней выполненной записи: снимок доступен (Snap)
 	atI   int             // номер задаваемого вопроса в pends
-	resume format.Value}  // значение последней выполненной записи восстановленной машины (Restore → Resume)
+	resume format.Value}  // значение последней выполненной записи восстановленной машины (Restit → Contin)
 // pend: отложенный вопрос — Q текст; «записать?» — предикация Text; лимит — Limit, остановка после N шагов; lvl — уровень машины
 type pend struct {
 	Q, Text string
@@ -112,7 +112,7 @@ const aliasParam = "Alias"
 type blockKey struct{ first *format.Value; n int }
 // kernRef: интерпретатор препозиции и его фрейм (Interp.prepIdx)
 type kernRef struct{ p Prep; f *Frame }
-// nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (eval, nodus.go): litNode, exprNode, failNode, getNode, applyNode, paramNode, defNode, prepNode
+// nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (nodEval, nodus.go): litNode, exprNode, failNode, getNode, applyNode, paramNode, defNode, prepNode
 type nodus = any
 // blockNode: блок — одно значение (one) или предикации по порядку; vs — исходные значения (снимок пишет блок текстом)
 type blockNode struct {

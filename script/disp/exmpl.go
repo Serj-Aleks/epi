@@ -47,12 +47,12 @@ use := func() {if _, fr := in.prepOf("vecsl"); fr != nil {in.use(fr)}}
 switch k.ph {
 case 0:
 	k.ph = 1
-	if p, err := in.eval(k.pn.a, k.env, acc); err != nil || p {return err}
+	if p, err := in.nodEval(k.pn.a, k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]
 	fallthrough
 case 1:
 	k.va, k.ph = *acc, 2
-	if len(s.b) == 1 && s.b[0].Kind == format.Array {*acc = s.b[0]} else if p, err := in.eval(in.operandOf(s.b, true), k.env, acc); err != nil || p {return err} else {k = &in.ks[ki]}
+	if len(s.b) == 1 && s.b[0].Kind == format.Array {*acc = s.b[0]} else if p, err := in.nodEval(in.operandOf(s.b, true), k.env, acc); err != nil || p {return err} else {k = &in.ks[ki]}
 	fallthrough
 case 2:
 	b := *acc

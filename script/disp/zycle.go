@@ -18,7 +18,7 @@ if f, p, ok := splitField(as[0].Text); ok {n.as.field, n.as.frame, n.as.param, n
 func (in *Interp) recur(n *prepNode, env *Env, out *format.Value) (bool, error) {
 if n.rec == nil {n.rec = in.recurOf(n.s)}
 rn, ok := n.rec.(*recurNode)
-if !ok {return in.eval(n.rec, env, out)}
+if !ok {return in.nodEval(n.rec, env, out)}
 in.push(opRecur, env).rn = rn; return true, nil }
 // kRecur: цикл — элементы In по очереди в As, Corpus на каждом шаге; In — блок, число N (1…N) или имя, дающее то или другое; ответ — последнего шага;
 // ph: 0 — начало, 1 — In вычислен, 2 — очередной шаг (i), 4 — элемент шага готов (( ) вычислен), 3 — Corpus шага выполнен
@@ -30,7 +30,7 @@ for {
 	switch k.ph {
 	case 0:
 		k.ph = 1
-		if p, err := in.eval(n.src, k.env, acc); err != nil || p {return err}
+		if p, err := in.nodEval(n.src, k.env, acc); err != nil || p {return err}
 		k = &in.ks[ki]
 	case 1:
 		count := -1

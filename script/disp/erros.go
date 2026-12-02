@@ -14,7 +14,7 @@ in.push(opMistk, env).pn = n; return true, nil }
 // kMistk: текст вычислен — ошибка; не строка — не распознано
 func (in *Interp) kMistk(acc *format.Value) error {
 k := &in.ks[len(in.ks)-1]
-if k.ph == 0 {k.ph = 1; if p, err := in.eval(k.pn.a, k.env, acc); err != nil || p {return err}}
+if k.ph == 0 {k.ph = 1; if p, err := in.nodEval(k.pn.a, k.env, acc); err != nil || p {return err}}
 s := k.pn.s
 in.pop()
 t, ok := text(acc)

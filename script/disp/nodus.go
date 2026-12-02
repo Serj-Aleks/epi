@@ -69,11 +69,11 @@ f, p, ok := splitField(s.def.Text)
 if !ok {return d}
 d.field, d.frame, d.param, d.fk, d.pk = true, f, p, format.Key(f), format.Key(p)
 if len(s.val) == 1 && s.val[0].Kind == format.Expr {d.now = in.blockOf(s.val[0].Items)}; return d }
-// eval: узел — значение сразу в out (false) или запись в ks (true; значение придёт в out, когда запись выполнится):
+// nodEval: узел — значение сразу в out (false) или запись в ks (true; значение придёт в out, когда запись выполнится):
 // ( ) — блок сейчас, [ ] правым слотом — в своём контексте; параметр — готовое значение тем же шагом, живая формула — её узлами;
 // аппликация: фрейм с телом — вызов (в Used — имя), фрейм без тела — блок параметров, иначе модель «имя -> предикация»;
-// определение параметра — store (( ) — сейчас), другое — defCheck и defBind; препозиция — kern, фрейм-интерпретатор (opVia), своя запись (spec) или Raw
-func (in *Interp) eval(n nodus, env *Env, out *format.Value) (bool, error) {
+// определение параметра — store (( ) — сейчас), другое — defCheck и defBind; препозиция — kern, фрейм-интерпретатор (opVia, viam), своя запись (spec) или Raw
+func (in *Interp) nodEval(n nodus, env *Env, out *format.Value) (bool, error) {
 switch n := n.(type) {
 case litNode: *out = n.v; return false, nil
 case *exprNode:
@@ -91,9 +91,9 @@ case *paramNode:
 	if &pb.pred[0] != n.lp || len(pb.pred) != n.ln {n.lp, n.ln, n.lb = &pb.pred[0], len(pb.pred), in.blockOf(pb.pred)}
 	in.pushBlock(n.lb, pb.env); return true, nil
 case *prepNode:
-	sym, frame := n.prep(in, env)
+	sym, frame := n.symb(in, env)
 	switch {
-	case frame != nil: return in.via(n, frame, env, out)
+	case frame != nil: return in.viam(n, frame, env, out)
 	case n.spec != nil: return n.spec(in, n, env, out)
 	case n.raw: v, err := in.rawPrep(n, sym); *out = v; return false, err}
 	k := in.push(opPrep, env)
@@ -123,7 +123,7 @@ case *getNode:
 	if b == nil || len(b.pred) != 1 {in.unknown(n.a, "— имя не определено"); *out = none; return false, nil}
 	*out = b.pred[0]; return false, nil
 case *failNode: in.unknown(n.a, n.why); *out = none; return false, nil}
-panic(fmt.Sprintf("eval: узел %T", n)) }
+panic(fmt.Sprintf("nodEval: узел %T", n)) }
 // store: в параметр узла n — готовое значение v (pred — nil) или живая формула pred; фрейма нет — появляется; пишется в свой фрейм, не в синоним; номер ячейки запомнен;
 // связь в ячейке переписывается на месте, если она не сохранена (kept), в ней не было значения, разбираемого в узлы (solid), и запись не идёт в файл (OnParam)
 func (in *Interp) store(n *defNode, v format.Value, pred []format.Value, env *Env) error {
@@ -143,8 +143,8 @@ if file {return in.OnParam(n.frame, n.param, c.pred)}; return nil }
 // datum: значение — данные, в узлы не разбирается (block отдаёт его сразу)
 func datum(v format.Value) bool {
 switch v.Kind {case format.Expr, format.LitTerm, format.GetTerm, format.Term, format.Field, format.Op: return false}; return true }
-// prep: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; интерпретатор символа запомнен
-func (n *prepNode) prep(in *Interp, env *Env) (string, *binding) {
+// symb: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; интерпретатор символа запомнен
+func (n *prepNode) symb(in *Interp, env *Env) (string, *binding) {
 sym, frame := n.sym, (*binding)(nil)
 if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame = resolve(*n.ptok(), env)}}
 if frame != nil {return sym, frame}
@@ -183,8 +183,8 @@ v, ok := in.Raw[sym](s.a[0])
 if err := in.RawErr; !ok && err != nil {in.RawErr = nil; return none, err}
 if !ok {in.unknown(s.toks(), "— «"+sym+"» не интерпретирует такой операнд"); return none, nil}
 if n.kfr != nil {in.use(n.kfr)}; return v, nil }
-// via: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia); в Used — имя объект-фрейма
-func (in *Interp) via(n *prepNode, frame *binding, env *Env, out *format.Value) (bool, error) {
+// viam: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia, viam); в Used — имя объект-фрейма
+func (in *Interp) viam(n *prepNode, frame *binding, env *Env, out *format.Value) (bool, error) {
 s, ptok := n.s, n.ptok()
 if s.prefix != nil && s.op == nil && len(s.a) == 1 && s.a[0].Kind == format.Object {in.pushCall(ptok.Text, frame, s.a[0], env); return true, nil}
 if roleNames(frame, "In") == nil || (s.prefix != nil && s.op != nil) {in.unknown(s.toks(), fmt.Sprintf("— «%s» интерпретирует «%s { … }»; запись «A %s B» и «%s A» — у фрейма с ролями In", ptok.Text, ptok.Text, ptok.Text, ptok.Text)); *out = none; return false, nil}

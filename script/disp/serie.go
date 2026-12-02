@@ -101,7 +101,7 @@ for {
 	if k.ph == 1 {k.res.Items = append(k.res.Items, *acc); k.i, k.ph = k.i+1, 0}
 	if k.i >= len(its) {break}
 	k.ph = 1
-	if p, err := in.eval(in.operandOf(its[k.i:k.i+1], false), k.env, acc); err != nil || p {return err}
+	if p, err := in.nodEval(in.operandOf(its[k.i:k.i+1], false), k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]}
 if _, fr := in.prepOf("reduc"); fr != nil {in.use(fr)}
 in.pop(); *acc = k.res; return nil }
@@ -125,7 +125,7 @@ fail := func(why string) error {in.pop(); in.unknown(s.toks(), "— order: "+why
 switch k.ph {
 case 0:
 	k.ph = 1
-	if p, err := in.eval(k.pn.a, k.env, acc); err != nil || p {return err}
+	if p, err := in.nodEval(k.pn.a, k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]
 	fallthrough
 case 1:

@@ -1,5 +1,5 @@
-// epi/script/disp/pendns.go
-// pendns: снимок машины на вопросе (Snap) и продолжение после перезапуска (Restore, Resume) — стек записей, контексты и связи, до которых он дотягивается;
+// epi/script/disp/pndns.go
+// pndns: снимок машины на вопросе (Snap) и продолжение после перезапуска (Restit, Contin) — стек записей, контексты и связи, до которых он дотягивается;
 // корневые контексты (тема) не пишутся — они загружаются заново, связи в них — по имени; значения — каноническим текстом, блоки разбираются заново
 package disp
 import ("encoding/json"; "errors"; "fmt"; "epi/script/format")
@@ -63,7 +63,7 @@ type snapper struct {
 	binds  map[*binding]int
 	psets  map[*pset]int
 	s      *snapshot}
-// Snap: снимок на вопросе — только пока вопрос задаётся на границе записи (settle) внешней машины; иначе false (вопрос внутри Go-кода)
+// Snap: снимок на вопросе — только пока вопрос задаётся на границе записи (askAt) внешней машины; иначе false (вопрос внутри Go-кода)
 func (in *Interp) Snap(root *Env) ([]byte, bool) {
 if in.at == nil || in.nest != 1 {return nil, false}
 for _, p := range in.pends {if p.lvl != 1 {return nil, false}}
@@ -126,8 +126,8 @@ if p := b.params; p != nil {
 		for _, c := range p.cells {sp.Cells = append(sp.Cells, w.bind(c))}
 		w.s.Psets[pid], sb.Params = sp, pid}}
 w.s.Binds[id] = sb; return id }
-// Restore: машина из снимка; root — корневой контекст темы, загруженной заново; вопрос, который задавался, — снова первым (Resume)
-func (in *Interp) Restore(data []byte, root *Env) error {
+// Restit: машина из снимка; root — корневой контекст темы, загруженной заново; вопрос, который задавался, — снова первым (Contin)
+func (in *Interp) Restit(data []byte, root *Env) error {
 var s snapshot
 if err := json.Unmarshal(data, &s); err != nil {return err}
 var roots []*Env
@@ -197,7 +197,7 @@ for i, sk := range s.Ks {
 		k.dn = dn; continue}
 	pn, ok := node.(*prepNode)
 	if !ok {return fmt.Errorf("снимок: запись %d — в слоте не препозиция", i)}
-	pn.prep(in, k.env)
+	pn.symb(in, k.env)
 	k.pn = pn
 	switch sk.Op {
 	case opVia: if k.fr, err = bind(sk.Fr); err != nil {return err}
@@ -243,8 +243,8 @@ func parse1(t string) (format.Value, error) {
 vs, err := format.Parse(t)
 if err != nil {return none, err}
 if len(vs) != 1 {return none, errors.New("снимок: не одно значение: " + t)}; return vs[0], nil }
-// Resume: продолжить восстановленную машину — сначала вопрос, который задавался, затем записи; ответ — значение строки
-func (in *Interp) Resume() (format.Value, error) {
+// Contin: продолжить восстановленную машину — сначала вопрос, который задавался, затем записи; ответ — значение строки
+func (in *Interp) Contin() (format.Value, error) {
 acc := in.resume
 in.resume = none
 return in.loopAt(0, acc) }

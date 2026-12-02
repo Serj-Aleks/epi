@@ -16,7 +16,7 @@ func (in *Interp) pushCall(name string, frame *binding, args format.Value, env *
 k := in.push(opCall, env)
 k.name, k.fr, k.va, k.local, k.keep, k.olds = name, frame, args, false, nil, nil }
 // kCall: вызов фрейма (call) по частям; ph: 0 — вход (проверка, роли, ячейки), 1 — очередной аргумент (i), 6 — аргумент ( ) вычислен,
-// 2 — тело выполнено, 3 — Ex-термин вычислен, 4 — очередное имя Ex-блока (i), 5 — оно вычислено; выход — leave
+// 2 — тело выполнено, 3 — Ex-термин вычислен, 4 — очередное имя Ex-блока (i), 5 — оно вычислено; выход — exit
 func (in *Interp) kCall(acc *format.Value) error {
 ki := len(in.ks) - 1
 k := &in.ks[ki]
@@ -45,7 +45,7 @@ for {
 			b.pred, b.env, b.kept = val, k.env, true
 			if k.ph == 6 {b.one[0] = *acc; b.pred = b.one[:]} else if len(val) == 1 && val[0].Kind == format.Expr {
 				k.ph = 6
-				if p, err := in.eval(in.operandOf(val, false), k.env, acc); err != nil || p {return err}
+				if p, err := in.nodEval(in.operandOf(val, false), k.env, acc); err != nil || p {return err}
 				k = &in.ks[ki]; continue}
 			if !k.local && !slices.Contains(k.keep, key) {o := ps.held(key); if o != nil {o.kept = true}; k.keep, k.olds = append(k.keep, key), append(k.olds, o)}
 			k.inst.place(key, b); ps.fill(key, b)
@@ -57,17 +57,17 @@ for {
 	case 2:
 		if pb := ps.held("Ex"); pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Term {
 			xb := ps.held(format.Key(pb.pred[0].Text))
-			if xb == nil {*acc = none; in.leave(k); in.pop(); return nil}
+			if xb == nil {*acc = none; in.exit(k); in.pop(); return nil}
 			k.ph = 3
 			if p, err := in.evalVals(xb.pred, xb.env, acc); err != nil || p {return err}
 			k = &in.ks[ki]; continue}
-		if roleNames(frame, "Ex") == nil {in.leave(k); in.pop(); return nil}
+		if roleNames(frame, "Ex") == nil {in.exit(k); in.pop(); return nil}
 		k.res, k.i, k.ph = format.Value{Kind: format.Object, Items: []format.Value{}}, 0, 4
-	case 3: in.leave(k); in.pop(); return nil
+	case 3: in.exit(k); in.pop(); return nil
 	case 4, 5:
 		ex := roleNames(frame, "Ex")
 		if k.ph == 5 {k.res.Items = append(k.res.Items, format.Value{Kind: format.Term, Text: ex[k.i]}, format.Value{Kind: format.Op, Text: ":"}, *acc); k.i, k.ph = k.i+1, 4}
-		if k.i >= len(ex) {*acc = k.res; in.leave(k); in.pop(); return nil}
+		if k.i >= len(ex) {*acc = k.res; in.exit(k); in.pop(); return nil}
 		k.ph = 5
 		if pb := ps.held(format.Key(ex[k.i])); pb == nil {*acc = none} else if p, err := in.evalVals(pb.pred, pb.env, acc); err != nil || p {return err}
 		k = &in.ks[ki]}} }
@@ -85,8 +85,8 @@ for j, r := range roles {
 	for _, e := range es {given = given || format.SameTerm(e.Key.Text, r)}
 	for i := 0; i < pos && !given; i++ {given = rkeys[i] == rkeys[j]}
 	if !given {return fmt.Errorf("%s: нет значения роли %s — подайте при вызове: %s [ %s ], или задайте по умолчанию: %s.%s : …", name, r, name, strings.Join(roles, " "), name, r)}}; return nil }
-// leave: выход из вызова — ячейки фрейма как до вызова
-func (in *Interp) leave(k *kont) {
+// exit: выход из вызова — ячейки фрейма как до вызова
+func (in *Interp) exit(k *kont) {
 ps := k.fr.ps()
 if k.local {ps.cells = append(ps.cells[:0], in.stack[k.mark:k.mark+k.cnt]...); in.stack = in.stack[:k.mark]; k.fr.depth--; return}
 for i, key := range k.keep {ps.cells[ps.idx[key]] = k.olds[i]} }
