@@ -1,6 +1,6 @@
 // epi/script/infra/satel.go
 package main
-import ("encoding/json"; "fmt"; "io"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "fmt"; "io"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
 // спутники концепта — файлы рядом с ним: то же имя, другое расширение (md, json, svg, css, xml, html, txt)
 // Content — тип спутника по умолчанию (md); карточка концепта, включения {{ }}, слияние спутников при union
 // satFile: файл спутника ext концепта name; "" — концепта нет или тип не спутника
@@ -34,7 +34,7 @@ if ext == "json" && !json.Valid([]byte(text)) {return fmt.Errorf("json не чи
 if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {return err}
 if err := os.WriteFile(p, []byte(text), 0644); err != nil {return err}
 if ext == "json" {q.env = disp.NewEnv(nil); if err := q.loadAliases(); err != nil {return err}; if err := q.loadConcepts(); err != nil {return err}}
-if k := strings.ToLower(name); q.cidx[k] != "" {if ns := transcl(q.cidx[k]); len(ns) > 0 {q.tidx[k] = ns} else {delete(q.tidx, k)}}
+if k := strings.ToLower(name); q.cidx[k] != "" {if ns := q.transcl(q.cidx[k]); len(ns) > 0 {q.tidx[k] = ns} else {delete(q.tidx, k)}}
 if (ext != "md" && ext != "html") || !strings.HasPrefix(q.conceptPath(name), q.themaDir()) {return nil}
 text = ""
 for _, t := range []string{"md", "html"} {if b, err := os.ReadFile(q.satFile(name, t, false)); err == nil {text += string(b) + "\n"}}
@@ -42,17 +42,19 @@ v, err := q.core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: text
 if err != nil {return fmt.Errorf("%v; md записан, Links не изменены", err)}
 var pred []format.Value
 for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return q.writeLink(conceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
-// transcl: трансклюзии концепта по файлу p — из спутников md, html, json (в стилях и svg их нет)
-func transcl(p string) []string {
+// transcl: трансклюзии концепта по файлу p — из спутников md, html, json (в стилях и svg их нет) — системный фрейм Includ (без блоков кода, без повторов); не ответил — нет (в журнал)
+func (q *Medium) transcl(p string) []string {
+var ts []string
+for _, t := range []string{"md", "html", "json"} {if b, err := os.ReadFile(strings.TrimSuffix(p, ".uic") + "." + t); err == nil {ts = append(ts, string(b))}}
+if len(ts) == 0 {return nil}
+v, err := q.core.Invoke("Includ", []format.Value{strList(ts)}, q.cenv)
+if err != nil {log.Printf("Includ: %v", err); return nil}
 var ns []string
-for _, t := range []string{"md", "html", "json"} {
-	b, err := os.ReadFile(strings.TrimSuffix(p, ".uic") + "." + t)
-	if err != nil {continue}
-	for _, m := range reIncl.FindAllStringSubmatch(reFence.ReplaceAllString(string(b), ""), -1) {if n := strings.TrimSpace(m[1]); n != "" && !has(ns, n) {ns = append(ns, n)}}}; return ns }
+for _, x := range v.Items {ns = append(ns, x.Text)}; return ns }
 // indexTranscl: указатель трансклюзий темы — вычисляемая связь, в файлы не пишется
 func (q *Medium) indexTranscl() {
 q.tidx = map[string][]string{}
-for k, p := range q.cidx {if ns := transcl(p); len(ns) > 0 {q.tidx[k] = ns}} }
+for k, p := range q.cidx {if ns := q.transcl(p); len(ns) > 0 {q.tidx[k] = ns}} }
 // inclLists: прямой (кого включает) и обратный (кто включает) списки трансклюзий концепта
 func (q *Medium) inclLists(name string) ([]string, []string) {
 k := strings.ToLower(name)

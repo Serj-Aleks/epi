@@ -161,7 +161,7 @@ for _, l := range lines {
 	var pred []format.Value
 	for _, n := range d {pred = append(pred, format.Value{Kind: format.Term, Text: n})}
 	q.writeLink(name, lineKey(l), pred, root, true)}
-if ns := transcl(dst); len(ns) > 0 {q.tidx[strings.ToLower(name)] = ns}
+if ns := q.transcl(dst); len(ns) > 0 {q.tidx[strings.ToLower(name)] = ns}
 on, of := q.in.OnParam, q.in.OnFrame
 q.in.OnParam, q.in.OnFrame = nil, nil
 q.loadConceptsIn(q.in, q.env, dst)

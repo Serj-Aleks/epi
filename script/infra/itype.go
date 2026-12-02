@@ -62,8 +62,6 @@ var reTags, reMarks, reSpace = regexp.MustCompile(`<[^>]*>`), regexp.MustCompile
 var satTypes = []string{"md", "json", "svg", "css", "xml", "html", "txt"}
 // reFence: блок кода — строка, начатая ```, до строки ``` (``` внутри строки — не граница)
 var reFence = regexp.MustCompile("(?ms)^```[^\n]*\n.*?^```[ \t]*$")
-// reIncl: трансклюзия {{Имя}} в контенте (вне блоков кода)
-var reIncl = regexp.MustCompile(`\{\{([^{}]+)\}\}`)
 // refKeys: параметры концепта, в значениях которых — имена концептов
 var refKeys = []string{"Alias", "Attrib", "Preposit", "Radix", "Taxon", "Links", "Defs", "I-process", "I-sort"}
 // reToken, reRefMark: слово имени и ссылка или трансклюзия с именем

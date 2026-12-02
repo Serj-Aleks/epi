@@ -129,15 +129,23 @@ for _, t := range graphTypes {
 	if len(d)+len(i) > 0 {extra = append(extra, map[string]any{"type": t, "direct": d, "inverse": i})}}
 out["extra"] = extra
 if p := q.conceptPath(name); strings.HasPrefix(p, filepath.Join(q.dir, "lexic", "radix")) {out["dialects"] = q.dialects(p)}; return out }
-// syncAlias: группа синонимов — у каждого в Alias все остальные; новый в списке приводит свою группу, бывший в группе — только себя;
-// выбывшие из списка frame — отдельная группа: теряют frame и всех, кто остался с ним
-// имена, которые не концепты темы или корни, остаются; контекст участников заново, у frame его задаёт текущая предикация
+// syncAlias: группа синонимов — правило (кто входит в группу, кто выбывает, у каждого в Alias все остальные) — системный фрейм Synom;
+// ему — имена как набраны: концепт ли (имя файла) и его Alias, на два шага синонимов; запись — здесь, контекст участников заново, у frame его задаёт текущая предикация
 func (q *Medium) syncAlias(frame string, old, now []string) error {
 exist := q.conceptPath
-group := []string{conceptName(q.conceptFile(frame), "")}
-add := func(n string) {if p := exist(n); p != "" && !has(group, conceptName(p, "")) {group = append(group, conceptName(p, ""))}}
-for _, a := range now {add(a)}
-for _, a := range now {if exist(a) != "" && !has(old, a) {as, _ := readLink(exist(a), "Alias"); for _, x := range as {add(x)}}}
+f := conceptName(q.conceptFile(frame), "")
+seen, rows := map[string]bool{}, format.Value{Kind: format.Array, Items: []format.Value{}}
+var row func(n string, deep int)
+row = func(n string, deep int) {
+	if seen[n] {return}
+	seen[n] = true
+	c, as := format.Value{Kind: format.Literal, Text: "@none"}, []string(nil)
+	if p := exist(n); p != "" {c = format.Value{Kind: format.String, Text: conceptName(p, "")}; as, _ = readLink(p, "Alias")}
+	rows.Items = append(rows.Items, format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.String, Text: n}, c, strList(as)}})
+	if deep > 0 {for _, a := range as {row(a, deep-1)}}}
+for _, n := range append(append([]string{f}, old...), now...) {row(n, 2)}
+v, err := q.core.Invoke("Synom", []format.Value{{Kind: format.String, Text: f}, strList(old), strList(now), rows}, q.cenv)
+if err != nil {return err}
 put := func(n string, as []string) error {
 	v := listBlock(as)
 	if err := writeParam(exist(n), "Alias", []format.Value{v}); err != nil || format.SameTerm(n, frame) {return err}
@@ -145,18 +153,11 @@ put := func(n string, as []string) error {
 	q.in.OnParam = nil
 	defer func() {q.in.OnParam = on}()
 	_, err := q.in.Run(n+".Alias : "+format.Canon([]format.Value{v}), q.env); return err}
-for _, a := range old {
-	if exist(a) == "" || has(group, a) {continue}
-	as, _ := readLink(exist(a), "Alias")
-	for _, m := range group {as = without(as, m)}
-	if err := put(conceptName(exist(a), ""), as); err != nil {return err}}
-for _, m := range group {
-	cur := now
-	if !format.SameTerm(m, frame) {cur, _ = readLink(exist(m), "Alias")}
+for _, x := range v.Items {
+	if len(x.Items) != 2 {continue}
 	var as []string
-	for _, o := range group {if !format.SameTerm(o, m) {as = append(as, o)}}
-	for _, x := range cur {if exist(x) == "" && !has(as, x) {as = append(as, x)}}
-	if err := put(m, as); err != nil {return err}}; return nil }
+	for _, y := range x.Items[1].Items {as = append(as, y.Text)}
+	if err := put(x.Items[0].Text, as); err != nil {return err}}; return nil }
 // tokens: слова имени для нечёткого поиска — системный фрейм Verb (строчными, разделители — пробел, «-», «_»); Verb не ответил — слов нет (в журнал)
 func (q *Medium) tokens(s string) format.Value {
 v, err := q.core.Invoke("Verb", []format.Value{{Kind: format.String, Text: s}}, q.cenv)
