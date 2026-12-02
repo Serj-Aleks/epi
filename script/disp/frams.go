@@ -40,7 +40,7 @@ for {
 		k.es, k.bs, k.ph = es, make([]binding, len(es)+pos), 1
 	case 1, 6:
 		if k.i < len(k.bs) {
-			key, val := k.arg(ps)
+			key, val := k.argum(ps)
 			b := &k.bs[k.i]
 			b.pred, b.env, b.kept = val, k.env, true
 			if k.ph == 6 {b.one[0] = *acc; b.pred = b.one[:]} else if len(val) == 1 && val[0].Kind == format.Expr {
@@ -71,8 +71,8 @@ for {
 		k.ph = 5
 		if pb := ps.held(format.Key(ex[k.i])); pb == nil {*acc = none} else if p, err := in.evalVals(pb.pred, pb.env, acc); err != nil || p {return err}
 		k = &in.ks[ki]}} }
-// arg: аргумент вызова номер i — ключ и предикация: сначала «Ключ : …», затем позиционные по ролям In
-func (k *kont) arg(ps *pset) (string, []format.Value) {
+// argum: аргумент вызова номер i — ключ и предикация: сначала «Ключ : …», затем позиционные по ролям In
+func (k *kont) argum(ps *pset) (string, []format.Value) {
 if k.i < len(k.es) {e := k.es[k.i]; return format.Key(e.Key.Text), e.Value}
 r := k.i - len(k.es)
 _, rkeys := ps.rolesOf(ps.held("In")); return rkeys[r], k.va.Items[r : r+1] }
