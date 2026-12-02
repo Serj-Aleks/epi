@@ -78,7 +78,12 @@ if req.URL.Path == "/api/sat" {
 		p := q.satFile(req.URL.Query().Get("name"), req.URL.Query().Get("ext"), req.URL.Query().Get("sys") == "1")
 		b, err := os.ReadFile(p)
 		if p == "" || err != nil && !os.IsNotExist(err) {fail(http.StatusNotFound, "нет спутника"); return}
-		json.NewEncoder(w).Encode(map[string]string{"text": string(b)}); return}
+		out := map[string]string{"text": string(b)}
+		if req.URL.Query().Get("html") != "" && req.URL.Query().Get("ext") == "md" {
+			v, err := q.core.Invoke("Typog", []format.Value{{Kind: format.String, Text: string(b)}, {Kind: format.String, Text: conceptName(p, "")}}, q.cenv)
+			if err != nil {fail(http.StatusInternalServerError, "Typog: "+err.Error()); return}
+			out["html"] = v.Text}
+		json.NewEncoder(w).Encode(out); return}
 	if err := q.writeSat(body.Name, body.Ext, body.Text); err != nil {fail(http.StatusBadRequest, err.Error()); return}
 	json.NewEncoder(w).Encode(q.card(body.Name, false)); return}
 if req.URL.Path == "/api/img" {

@@ -23,41 +23,18 @@ st.textContent = (css || "").replace(/\/\*[\s\S]*?\*\//g, "").split("}").map(r =
 function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
 // refLinks: ссылки [[Имя]] — на концепт (md и html)
 function refLinks(s) { return s.replace(/\[\[([^\]]+)\]\]/g, (_, n) => `<a href="#" class="cref" data-n="${esc(n.trim())}">${esc(n.trim())}</a>`); }
-// mdHtml: md в html — заголовки, списки (нумерованный — с номера первого пункта), таблицы, код, ссылки; картинка файл — из img концепта, /img/файл — из img темы; ячейки таблицы делятся по «|» вне кода
-function mdHtml(md, name) {
-const code = [];
-md = md.replace(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm, (_, c) => { code.push("<pre><code>" + esc(c.replace(/\n$/, "")) + "</code></pre>"); return `\x00C${code.length - 1}\x00`; });
-const inl = s => refLinks(s)
-  .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => `<img src="${/^\/img\/[^/]+$/.test(src) ? "/api/img?f=" + encodeURIComponent(src.slice(5)) : /^(https?:\/)?\//.test(src) ? src : "/api/img?name=" + encodeURIComponent(name) + "&f=" + encodeURIComponent(src)}" alt="${esc(alt)}" style="max-width:100%">`)
-  .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/`(.+?)`/g, "<code>$1</code>");
-let h = "", list = "", tab = false, head = false;
-const endList = () => { if (list) { h += `</${list}>`; list = ""; } }, endTab = () => { if (tab) { h += "</table>"; tab = false; } };
-for (const line of md.split("\n")) {
-  if (/^\|.+\|$/.test(line)) { endList();
-    if (!tab) { h += "<table>"; tab = true; head = true; }
-    if (/^\|[-| :]+\|$/.test(line)) continue;
-    const cells = []; let cell = "", code = false; for (const ch of line.slice(1, -1)) { if (ch === "`") code = !code; if (ch === "|" && !code) { cells.push(cell); cell = ""; } else cell += ch; } cells.push(cell); cells.forEach((c, i) => cells[i] = inl(c.trim()));
-    h += "<tr>" + cells.map(c => head ? `<th>${c}</th>` : `<td>${c}</td>`).join("") + "</tr>"; head = false; continue; }
-  endTab();
-  let m;
-  if ((m = line.match(/^(#{1,3}) (.+)$/))) { endList(); h += `<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`; }
-  else if ((m = line.match(/^[-*] (.+)$/)) || (m = line.match(/^\d+\. (.+)$/))) { const k = /^\d/.test(line) ? "ol" : "ul"; if (list !== k) { endList(); const s = k === "ol" ? parseInt(line, 10) : 1; h += s > 1 ? `<ol start="${s}">` : `<${k}>`; list = k; } h += "<li>" + inl(m[1]) + "</li>"; }
-  else if (/^---+$/.test(line.trim())) { endList(); h += "<hr>"; }
-  else if (line.trim() === "") endList();
-  else { endList(); h += "<p>" + inl(line) + "</p>"; } }
-endList(); endTab();
-return h.replace(/\x00C(\d+)\x00/g, (_, i) => code[i]); }
-// cardRender: контент концепта с трансклюзиями, без повторов по кругу; sys — системного фрейма
+// cardRender: контент концепта с трансклюзиями, без повторов по кругу; sys — системного фрейма; md в html — на сервере (системный фрейм Typog, блоки кода в нём — без {{ }})
 async function cardRender(name, ext, seen, sys) {
 const c = await api("/api/card?name=" + encodeURIComponent(name) + (sys ? "&sys=1" : ""));
 if (!c.found) return null;
 ext = ext || c.content;
-const raw = (await api("/api/sat?name=" + encodeURIComponent(name) + "&ext=" + ext + (sys ? "&sys=1" : ""))).text || "";
+const sat = await api("/api/sat?name=" + encodeURIComponent(name) + "&ext=" + ext + (ext === "md" ? "&html=1" : "") + (sys ? "&sys=1" : ""));
+const raw = sat.text || "";
 if (!raw.trim()) return "";
 const inc = [], vis = new Set(seen).add(c.name.toLowerCase());
-const marked = raw.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((p, i) => i % 2 ? p : p.replace(/\{\{([^{}]+)\}\}/g, (_, n) => { inc.push(n.trim()); return `\x00I${inc.length - 1}\x00`; })).join("");
-const html = ext === "md" ? mdHtml(marked, c.name) : ext === "html" ? refLinks(marked) : ext === "svg" ? marked : "<pre>" + esc(marked) + "</pre>";
+const mark = s => s.replace(/\{\{([^{}]+)\}\}/g, (_, n) => { inc.push(n.trim()); return `\x00I${inc.length - 1}\x00`; });
+const marked = () => raw.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((p, i) => i % 2 ? p : mark(p)).join("");
+const html = ext === "md" ? mark(sat.html || "") : ext === "html" ? refLinks(marked()) : ext === "svg" ? marked() : "<pre>" + esc(marked()) + "</pre>";
 const parts = await Promise.all(inc.map(n => vis.has(n.toLowerCase()) ? null : cardRender(n, "", vis).catch(() => null)));
 return html.replace(/\x00I(\d+)\x00/g, (_, i) => parts[i] == null ? esc("{{" + inc[i] + "}}") : `<div class="cinc" title="${esc(inc[i])}">${parts[i]}</div>`); }
 // cardLinks: ссылки [[Имя]] ведут к концепту

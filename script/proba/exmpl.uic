@@ -31,3 +31,6 @@
 [ Lexis [ "" ] ] -> []
 [ Frasis [ "Угол — прямой. Квадрат — ромб!  ;" ] ] -> [ "Угол — прямой" "Квадрат — ромб" ]
 [ Includ [ [ "{{Num}} и {{ Nun }}\n```\n{{Kod}}\n```\n{{num}} {{}} {{ }}" "{{Nul}}" ] ] ] -> [ "Num" "Nun" "Nul" ]
+[ Typog [ "# Заг *x*\nтекст [[ Num ]] и **ж** {{Nun}}" "Тест" ] ] -> "<h1>Заг <em>x</em></h1><p>текст <a href=\"#\" class=\"cref\" data-n=\"Num\">Num</a> и <strong>ж</strong> {{Nun}}</p>"
+[ Typog [ "2. c\n3. d\n\n| A | `b|c` |\n|---|---|\n| 1 | 2 |" "Тест" ] ] -> "<ol start=\"2\"><li>c</li><li>d</li></ol><table><tr><th>A</th><th><code>b|c</code></th></tr><tr><td>1</td><td>2</td></tr></table>"
+[ Typog [ "```go\nx < 1 && {a}\n```\n![al](p.png)" "Тест" ] ] -> "<p><pre><code>x &lt; 1 &amp;&amp; &#123;a}</code></pre></p><p><img src=\"/api/img?name=Тест&f=p.png\" alt=\"al\" style=\"max-width:100%\"></p>"
