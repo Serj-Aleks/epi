@@ -23,11 +23,12 @@ type SeansRow struct {
 type ask struct {
 	Text    string
 	Options []string}
-// job: интерпретация в отдельной горутине — вопросы в браузер, ответы, итог
+// job: интерпретация в отдельной горутине — вопросы в браузер, ответы, итог; rest — предикация в работе и оставшиеся в строке
 type job struct {
 	questions chan ask
 	answers   chan string // «y», «n» или выбранный вариант
-	done      chan []Turn}
+	done      chan []Turn
+	rest      []string}
 // Medium — среда интерпретатора, состояние: фреймы-интерпретаторы общие, контекст — у сеанса
 type Medium struct {
 	mu      sync.Mutex
@@ -43,6 +44,7 @@ type Medium struct {
 	pPred   string // предикация, по которой ждёт ответа вопрос
 	pQuest  string
 	pOpts   []string
+	pRest   string // прерываемое: предикация, на которой вопрос, и оставшиеся в строке — в state.uic (Pendens), чтобы перезапуск сервера их не потерял
 	choose  func(text string, opts []string) string // вопрос с выбором в текущей интерпретации
 	cidx    map[string]string // концепты темы: имя (строчными) → файл
 	core    *disp.Interp // интерпретатор ядра: только системные фреймы sdict (тема на ядро не влияет)

@@ -62,7 +62,7 @@ f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 if err != nil {return err}
 if _, err := f.WriteString(text); err != nil {f.Close(); return err}; return f.Close() }
 // start: интерпретация в отдельной горутине — вопросы диспетчера уходят в браузер, ответы возвращаются
-// на каждую предикацию строки свой ответ; непрочитанное — как нераспознанное (вопрос, не ошибка)
+// на каждую предикацию строки свой ответ, в сеанс — сразу (перезапуск сервера не теряет сделанного); непрочитанное — как нераспознанное (вопрос, не ошибка)
 // нераспознанное — в ignor.uic как есть, нечитаемое — строкой
 func (q *Medium) start(text string) *job {
 r := &job{questions: make(chan ask), answers: make(chan string), done: make(chan []Turn, 1)}
@@ -72,14 +72,18 @@ q.choose = func(text string, opts []string) string {r.questions <- ask{Text: tex
 go func() {
 	preds, err := disp.Split(text)
 	var ts []Turn
+	add := func(t Turn) {
+		ts, q.turns = append(ts, t), append(q.turns, t)
+		if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)}}
 	if err != nil {
 		q.in.Unreadable(text, err)
-		ts = append(ts, Turn{Pred: text, Answer: "@none"})}
-	for _, p := range preds {
+		add(Turn{Pred: text, Answer: "@none"})}
+	for i, p := range preds {
+		r.rest = preds[i:]
 		v, err := q.in.Run(p, q.env)
 		t := Turn{Pred: p, Answer: v.String(), Frames: append([]string(nil), q.in.Used...)}
 		if err != nil {t.Answer, t.Error = err.Error(), true}
-		ts = append(ts, t)}
+		add(t)}
 	for _, u := range q.in.Unknown[known:] {
 		line := u
 		if _, err := format.Parse(u); err != nil {line = format.Value{Kind: format.String, Text: u}.String()}
@@ -89,12 +93,18 @@ go func() {
 func (q *Medium) wait(r *job) Reply {
 select {
 case a := <-r.questions:
-	q.pending, q.pQuest, q.pOpts = r, a.Text, a.Options; return Reply{Question: a.Text, Options: a.Options}
+	q.pending, q.pQuest, q.pOpts, q.pRest = r, a.Text, a.Options, strings.Join(r.rest, " . ")
+	q.saveState(); return Reply{Question: a.Text, Options: a.Options}
 case ts := <-r.done:
-	q.pending, q.pPred, q.pQuest, q.pOpts = nil, "", "", nil
-	for _, t := range ts {
-		q.turns = append(q.turns, t)
-		if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)}}; return Reply{Turns: ts}} }
+	q.pending, q.pPred, q.pQuest, q.pOpts, q.pRest = nil, "", "", nil, ""
+	q.saveState(); return Reply{Turns: ts}} }
+// interrupted: вопрос, который ждал ответа, когда сервер остановили, — в сеанс ошибкой «прервано перезапуском»: сделанное до вопроса уже записано,
+// предикация и оставшиеся в строке не выполняются молча — их можно ввести снова (↑)
+func (q *Medium) interrupted(rest, quest string) {
+t := Turn{Pred: rest, Answer: "прервано перезапуском сервера на вопросе: " + quest, Error: true}
+if q.closed {log.Printf("сеанс %s закрыт — прерванное не записано: %s", q.cur, rest); return}
+if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return}
+q.turns = append(q.turns, t) }
 // state: темы, сеансы, диалог, ожидающий вопрос (страницу можно перезагрузить, не потеряв его) и типы спутников
 func (q *Medium) state() map[string]any {
 ss, err := q.list()

@@ -57,9 +57,11 @@ for _, s := range ss {if !s.Closed {return q.switchTo(s.Name)}}; q.saveState(); 
 func (q *Medium) startTheme() error {
 ts, err := q.themes()
 if err != nil || len(ts) == 0 {return err}
-if t, s := q.loadState(); t != "" {
+if t, s, p := q.loadState(); t != "" {
 	if cur, ok := q.themeExists(t); ok {
-		if err := q.switchTheme(cur); err == nil {if s != "" && s != q.cur && exists(q.seans(s)) {return q.switchTo(s)}; return nil} else {log.Printf("тема %s не загрузилась: %v", cur, err); q.theme = ""}}}
+		if err := q.switchTheme(cur); err == nil {
+			if s != "" && s != q.cur && exists(q.seans(s)) {if err := q.switchTo(s); err != nil {return err}}
+			if p != nil && s == q.cur {q.interrupted(p[0], p[1]); q.saveState()}; return nil} else {log.Printf("тема %s не загрузилась: %v", cur, err); q.theme = ""}}}
 best, last := ts[0], ""
 for _, t := range ts {
 	q.theme = t
@@ -70,16 +72,22 @@ for i, t := range append([]string{best}, ts...) {
 	if i > 0 && t == best {continue}
 	if err = q.switchTheme(t); err == nil {return nil}
 	log.Printf("тема %s не загрузилась: %v", t, err); q.theme = ""}; return nil }
-// statePath, saveState, loadState: state.uic — тема и сеанс, где автор остановился
+// statePath, saveState, loadState: state.uic — тема и сеанс, где автор остановился; Pendens — вопрос, ждущий ответа: [ "предикация и оставшиеся в строке" "вопрос" ]
 func (q *Medium) statePath() string {return filepath.Join(q.dir, "state.uic") }
-func (q *Medium) saveState() {writeLines(q.statePath(), []string{"Thema : " + q.theme, "Seans : " + q.cur}) }
-func (q *Medium) loadState() (string, string) {
-t, s := "", ""
+func (q *Medium) saveState() {
+ls := []string{"Thema : " + q.theme, "Seans : " + q.cur}
+if q.pRest != "" {ls = append(ls, "Pendens : "+format.Canon([]format.Value{strList([]string{q.pRest, q.pQuest})}))}
+writeLines(q.statePath(), ls) }
+func (q *Medium) loadState() (string, string, []string) {
+t, s, p := "", "", []string(nil)
 b, err := os.ReadFile(q.statePath())
-if err != nil {return "", ""}
+if err != nil {return "", "", nil}
 for _, l := range strings.Split(string(b), "\n") {
 	k, v, _ := strings.Cut(l, " : ")
-	if k == "Thema" {t = strings.TrimSpace(v)} else if k == "Seans" {s = strings.TrimSpace(v)}}; return t, s }
+	switch k {
+	case "Thema": t = strings.TrimSpace(v)
+	case "Seans": s = strings.TrimSpace(v)
+	case "Pendens": if vs, err := format.Parse(v); err == nil && len(vs) == 1 && len(vs[0].Items) == 2 {p = []string{vs[0].Items[0].Text, vs[0].Items[1].Text}}}}; return t, s, p }
 // indexConcepts: указатель концептов темы
 func (q *Medium) indexConcepts() {q.cidx = themeIndex(q.themaDir()); q.indexTranscl() }
 // themeIndex: указатель концептов темы в папке dir — имя (строчными) → файл
