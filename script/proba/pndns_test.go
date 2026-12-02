@@ -2,23 +2,24 @@
 // pndns: снимок машины на вопросе и продолжение после «перезапуска» (новая машина, контекст загружен заново) — тот же ответ, те же вопросы дальше, та же база нераспознанного
 package proba
 import ("slices"; "testing"; "epi/script/disp"; "epi/script/format")
+// TestPendens: на каждом вопросе — снимок и «перезапуск»: продолжение даёт то же, что выполнение без перерыва
+func TestPendens(t *testing.T) { pendCheck(t, 100000) }
+// TestPendensLimit: вопрос о лимите шагов — тоже на границе записи, снимок и продолжение
+func TestPendensLimit(t *testing.T) { pendCheck(t, 40) }
+// pendCheck: программа prog над фреймами defs с лимитом limit — без перерыва и с «перезапуском» на каждом вопросе
+func pendCheck(t *testing.T, limit int) {
 // halt: «перезапуск» — вопрос не получает ответа
 type halt struct{}
-// pendDefs: фреймы, у которых на каждом уровне вопрос (нераспознанный терм): сравнение для order, замена для vecsl, рекурсия с ( )-аргументом, Ex, recur, препозиция-алиас на фрейм
-var pendDefs = []string{
+// defs: фреймы, у которых на каждом уровне вопрос (нераспознанный терм): сравнение для order, замена для vecsl, рекурсия с ( )-аргументом, Ex, recur, препозиция-алиас на фрейм
+defs := []string{
 	`Lt.In : [ A B ] . Lt : [ Za . Lt.A < Lt.B ]`,
 	`Ampla.In : [ M ] . Ampla : [ Zb . ( "<" cnctn Ampla.M ) ]`,
 	`Factorialis.In : [ N ] . Factorialis : [ ( Factorialis.N <= 1 ) -> ( Zc . 1 ) . ( Factorialis.N * Factorialis [ ( Factorialis.N - 1 ) ] ) ]`,
 	`Summa.In : [ L ] . Summa.Ex : S . Summa : [ Summa.S : 0 . recur { In : Summa.L As : Summa.X Corpus : [ Zd . Summa.S : ( Summa.S + Summa.X ) ] } ]`,
 	`Plus.In : [ A B ] . Plus : [ Ze . Plus.A + Plus.B ] . pl : Plus`,
 }
-// pendProg: строка, выполнение которой проходит через все записи стека
-const pendProg = `P.R : ( reduc [ ( Factorialis [ 4 ] ) ( [ 3 1 2 ] order Lt ) ( "ab" vecsl [ ''[a-z]'' Ampla ] ) ( fixer [ Zf . mistk "x" ] ) ( Summa [ [ 1 2 3 ] ] ) ( 2 pl 3 ) ] ) . Zg . P.R`
-// TestPendens: на каждом вопросе — снимок и «перезапуск»: продолжение даёт то же, что выполнение без перерыва
-func TestPendens(t *testing.T) { pendCheck(t, pendDefs, pendProg, 100000) }
-// TestPendensLimit: вопрос о лимите шагов — тоже на границе записи, снимок и продолжение
-func TestPendensLimit(t *testing.T) { pendCheck(t, pendDefs, pendProg, 40) }
-func pendCheck(t *testing.T, defs []string, prog string, limit int) {
+// prog: строка, выполнение которой проходит через все записи стека
+prog := `P.R : ( reduc [ ( Factorialis [ 4 ] ) ( [ 3 1 2 ] order Lt ) ( "ab" vecsl [ ''[a-z]'' Ampla ] ) ( fixer [ Zf . mistk "x" ] ) ( Summa [ [ 1 2 3 ] ] ) ( 2 pl 3 ) ] ) . Zg . P.R`
 // файл темы: записи параметров фреймов верхнего уровня (OnParam) переживают перезапуск — после него они снова в контексте
 var file []string
 fresh := func(ask func(string) bool) (*disp.Interp, *disp.Env) {
