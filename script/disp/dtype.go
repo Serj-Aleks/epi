@@ -9,6 +9,7 @@ type Interp struct {
 	prepN   int                // число фреймов при построении prepIdx
 	nodi   map[blockKey]*blockNode // блоки, разобранные в узлы (nodus.go)
 	stack  []*binding // ячейки фреймов, сохранённые на время вызова (call)
+	ks     []kont         // стек выполнения (machn.go)
 	vals   []format.Value // операнды препозиции на время её интерпретатора (prepNode): указатели без выделения памяти
 	Frames []*Frame // фреймы-интерпретаторы препозиций
 	Used   []string // фреймы, интерпретировавшие последнюю Run

@@ -29,24 +29,9 @@ if in.nodi == nil || len(in.nodi) > 10000 {in.nodi = map[blockKey]*blockNode{}}
 in.nodi[k] = bn; return bn }
 // runBlock: блок узлами — как block: одно значение — сразу операнд; Forma; модель с истинным левым слотом завершает блок, с ложным — дальше; иначе — последняя
 func (in *Interp) runBlock(bn *blockNode, env *Env) (format.Value, bool, error) {
-if bn.one != nil {if err := in.step(); err != nil {return none, false, err}; v, err := bn.one.run(in, env); return v, false, err}
-res := none
-for i := range bn.preds {
-	pn := &bn.preds[i]
-	if pn.cand != nil {if v, ok, err := in.formaNode(pn, env); err != nil {return none, false, err} else if ok {res = v; continue}}
-	if err := in.step(); err != nil {return none, false, err}
-	if !pn.ok {in.unknown(pn.toks, "не распознана"+caseHint(pn.toks, env)); res = none; continue}
-	if pn.right == nil {
-		v, err := pn.left.run(in, env)
-		if err != nil {return none, false, err}
-		res = v; continue}
-	if f, err := pn.left.run(in, env); err != nil {return none, false, err} else {
-		switch f.Text {
-		case "@true":
-			v, err := pn.right.run(in, env); return v, true, err
-		case "@false":
-			res = none
-		default: return none, false, fmt.Errorf("строка %d: левый слот модели дал не флаг: %s", pn.toks[0].Line, f)}}}; return res, false, nil }
+base := len(in.ks)
+in.pushBlock(bn, env)
+v, err := in.loop(base); return v, false, err }
 // formaNode: препозиция-терм без интерпретатора — правила Forma фреймов (forma); у всех есть интерпретатор — нет, и это запомнено до смены числа фреймов (kn)
 func (in *Interp) formaNode(pn *predNode, env *Env) (format.Value, bool, error) {
 if pn.kn == len(in.Frames) {return none, false, nil}
@@ -148,9 +133,23 @@ switch v.Kind {case format.Expr, format.LitTerm, format.GetTerm, format.Term, fo
 // run: препозиция — символ (алиасы раскрыты) и его интерпретатор запомнены; алиас на объект-фрейм — вызов фрейма (viaFrame);
 // recur — цикл, rescr — переписывание, reduc — список вычисленных значений, order — сортировка, vecsl — замена по шаблону, mistk и fixer — ошибки: разбирают слот сами; Raw — операнд без вычисления
 func (n *prepNode) run(in *Interp, env *Env) (format.Value, error) {
+sym, frame := n.prep(in, env)
+if frame != nil {return in.viaFrame(n, frame, env)}
+if sym == "recur" {
+	if n.rec == nil {n.rec = in.recurOf(n.s)}; return n.rec.run(in, env)}
+if n.spec != nil {return n.spec(in, n.s, env)}
+if n.raw {return in.rawPrep(n, sym)}
+a, err := n.a.run(in, env)
+if err != nil {return none, err}
+if n.s.prefix != nil {return in.kern(n, nil, a)}
+b, err := n.b.run(in, env)
+if err != nil {return none, err}
+return in.kern(n, &a, b) }
+// prep: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; интерпретатор символа запомнен
+func (n *prepNode) prep(in *Interp, env *Env) (string, *binding) {
 sym, frame := n.sym, (*binding)(nil)
 if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame = resolve(*n.ptok(), env)}}
-if frame != nil {return in.viaFrame(n, frame, env)}
+if frame != nil {return sym, frame}
 if n.kn != len(in.Frames) || n.ksym != sym {
 	n.kf, n.kfr = in.prepOf(sym)
 	n.kn, n.ksym, n.raw = len(in.Frames), sym, in.Raw[sym] != nil
@@ -161,18 +160,11 @@ if n.kn != len(in.Frames) || n.ksym != sym {
 	case "vecsl": n.spec = (*Interp).vecsl
 	case "mistk": n.spec = (*Interp).raise
 	case "fixer": n.spec = (*Interp).fixer
-	default: n.spec = nil}}
-if sym == "recur" {
-	if n.rec == nil {n.rec = in.recurOf(n.s)}; return n.rec.run(in, env)}
-if n.spec != nil {return n.spec(in, n.s, env)}
-if n.raw {return in.rawPrep(n, sym)}
-a, err := n.a.run(in, env)
-if err != nil {return none, err}
+	default: n.spec = nil}}; return sym, nil }
+// kern: интерпретатор символа на вычисленных операндах (a — nil у препозиции в начале)
+func (in *Interp) kern(n *prepNode, a *format.Value, b format.Value) (format.Value, error) {
 k := len(in.vals)
-if n.s.prefix != nil {in.vals = append(in.vals, a)} else {
-	b, err := n.b.run(in, env)
-	if err != nil {return none, err}
-	in.vals = append(in.vals, a, b)}
+if a == nil {in.vals = append(in.vals, b)} else {in.vals = append(in.vals, *a, b)}
 if n.kf == nil {in.vals = in.vals[:k]; in.unknown(n.s.toks(), fmt.Sprintf("— нет интерпретатора препозиции «%s»", n.ptok().Text)); return none, nil}
 var v format.Value
 var ok bool

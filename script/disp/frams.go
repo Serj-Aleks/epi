@@ -1,60 +1,16 @@
 // epi/script/disp/frams.go
 // frams: фреймы — аппликация и вызов (роли In, результат Ex), параметры «Фрейм.Параметр», синонимы
 package disp
-import ("errors"; "fmt"; "slices"; "sort"; "strings"; "unicode"; "epi/script/format")
+import ("errors"; "fmt"; "sort"; "strings"; "unicode"; "epi/script/format")
 // call: экземпляр фрейма — контекст, дочерний к описанию; аргументы «Ключ : предикация» интерпретируются в контексте вызова, ( ) — сейчас (9.3, рекурсия);
 // аргумент — и имя в теле, и параметр фрейма на время вызова; у фрейма с In или Ex все его параметры живут на время вызова и в файл не пишутся; In — роли входа:
 // позиционный вызов «Фрейм [ 2 10 ]» по их порядку, неподанная роль — параметр фрейма по умолчанию; ошибка с подсказкой:
 // в In не имя роли, значений больше, чем ролей, у роли нет ни значения, ни умолчания;
 // результат — Ex: термин — значение этого параметра (функция), блок — блок параметров выхода (процедура); без Ex — последняя импликация
 func (in *Interp) call(name string, frame *binding, args format.Value, env *Env) (format.Value, error) {
-ps := frame.ps()
-inb := ps.held("In")
-roles, rkeys := ps.rolesOf(inb)
-es, pos := args.Entries(), 0
-if args.Kind == format.Array {pos = min(len(args.Items), len(roles))}
-if ps.bad {return none, fmt.Errorf("%s.In : %s — в In имена ролей с прописной, а не значения; значение подаётся при вызове: %s [ … ]", name, format.Canon(inb.pred), name)}
-if args.Kind == format.Array && len(args.Items) > len(roles) {return none, fmt.Errorf("%s: подано значений %d, ролей %d (%s.In : [ %s ])", name, len(args.Items), len(roles), name, strings.Join(roles, " "))}
-for j, r := range roles {
-	given := ps.held(rkeys[j]) != nil
-	for _, e := range es {given = given || format.SameTerm(e.Key.Text, r)}
-	for i := 0; i < pos && !given; i++ {given = rkeys[i] == rkeys[j]}
-	if !given {return none, fmt.Errorf("%s: нет значения роли %s — подайте при вызове: %s [ %s ], или задайте по умолчанию: %s.%s : …", name, r, name, strings.Join(roles, " "), name, r)}}
-inst := NewEnv(frame.env)
-for j := range roles {if pb := ps.held(rkeys[j]); pb != nil {pb.kept = true; inst.place(rkeys[j], pb)}}
-var keep []string
-var olds []*binding
-if local := inb != nil || ps.held("Ex") != nil; local {
-	mark, n := len(in.stack), len(ps.cells)
-	in.stack = append(in.stack, ps.cells...)
-	for _, c := range ps.cells {if c != nil {c.kept = true}}
-	frame.depth++
-	defer func() {ps.cells = append(ps.cells[:0], in.stack[mark:mark+n]...); in.stack = in.stack[:mark]; frame.depth--}()
-} else {
-	keep = []string{}
-	defer func() {for i, k := range keep {ps.cells[ps.idx[k]] = olds[i]}}()}
-bs := make([]binding, len(es)+pos) // связи аргументов — одним выделением памяти
-bind := func(k string, val []format.Value) error {
-	b := &bs[0]
-	bs = bs[1:]
-	b.pred, b.env, b.kept = val, env, true
-	if len(val) == 1 && val[0].Kind == format.Expr {v, err := in.evalOperand(val, env, false); if err != nil {return err}; b.one[0] = v; b.pred = b.one[:]}
-	if keep != nil && !slices.Contains(keep, k) {o := ps.held(k); if o != nil {o.kept = true}; keep, olds = append(keep, k), append(olds, o)}
-	inst.place(k, b); ps.fill(k, b); return nil}
-for _, e := range es {if err := bind(format.Key(e.Key.Text), e.Value); err != nil {return none, err}}
-for i := 0; i < pos; i++ {if err := bind(rkeys[i], args.Items[i:i+1]); err != nil {return none, err}}
-if err := in.step(); err != nil {return none, err}
-r, _, err := in.block(frame.pred[0].Items, inst)
-if err != nil {return r, err}
-if pb := ps.held("Ex"); pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Term {
-	if xb := ps.held(format.Key(pb.pred[0].Text)); xb != nil {r, _, err = in.block(xb.pred, xb.env); return r, err}; return none, nil}
-if ex := roleNames(frame, "Ex"); len(ex) > 0 {
-	v := format.Value{Kind: format.Object, Items: []format.Value{}}
-	for _, n := range ex {
-		x := none
-		if pb := ps.held(format.Key(n)); pb != nil {if x, _, err = in.block(pb.pred, pb.env); err != nil {return none, err}}
-		v.Items = append(v.Items, format.Value{Kind: format.Term, Text: n}, format.Value{Kind: format.Op, Text: ":"}, x)}; return v, nil}
-return r, nil }
+base := len(in.ks)
+in.pushCall(name, frame, args, env)
+return in.loop(base) }
 // roleNames: имена из параметра key фрейма — блок терминов или один термин (In, Ex)
 func roleNames(b *binding, key string) []string {
 pb := b.params.held(format.Key(key))
