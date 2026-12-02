@@ -96,14 +96,15 @@ add := func(k string) {if l := strings.ToLower(k); !seen[l] {seen[l] = true; out
 for _, k := range sysParams {add(k)}
 for _, p := range q.cidx {if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if isParam(l) {add(lineKey(l))}}}}
 sort.Slice(out, func(i, j int) bool {return strings.ToLower(out[i]) < strings.ToLower(out[j])}); return out }
-// paramValues: допустимые значения параметров для подбора в ⊞ — системный фрейм Spectr (параметр → варианты)
-func (q *Medium) paramValues() map[string][]string {
-out := map[string][]string{}
+// paramValues: для ⊞ — системный фрейм Spectr: допустимые значения параметров (параметр → варианты) и Plura — параметры-списки
+func (q *Medium) paramValues() map[string]any {
+vals := map[string][]string{}
 p := q.sdictFile("Spectr")
+out := map[string]any{"values": vals, "plura": settingList(p, "Plura")}
 b, err := os.ReadFile(p)
 if err != nil {return out}
 ls, _ := conceptLines(b)
-for _, l := range ls {if isParam(l) {out[lineKey(l)] = settingList(p, lineKey(l))}}; return out }
+for _, l := range ls {if k := lineKey(l); isParam(l) && !format.SameTerm(k, "Plura") {vals[k] = settingList(p, k)}}; return out }
 // corpus: тело концепта в песочнице — контекст темы заново, без записи, вопросов и протокола; строки тела по порядку; sys — системный фрейм: контекст только из sdict
 // с интерпретацией (у определения «Ф.П : …» — значение Ф.П после него) и итог — интерпретация фрейма по имени;
 // in — роли входа (In) со значениями по умолчанию; args — значения ролей из линзы (вместо умолчаний, только в песочнице);
