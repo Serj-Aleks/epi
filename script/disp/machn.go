@@ -6,8 +6,11 @@ import ("errors"; "fmt"; "epi/script/format")
 const (opBlock = iota; opPrep; opVia; opDef; opCall; opRecur; opReduc; opOrder; opVecsl; opMistk; opFixer)
 // loop: выполнять записи выше base, пока не кончатся; ошибка или нераспознанное внутри fixer (caught) — до ближайшей записи fixer выше base,
 // она даёт пару с текстом; лимит (Stopped) и всё без fixer — записи снимаются (вызовы фреймов возвращают ячейки), ошибка — вверх
-func (in *Interp) loop(base int) (format.Value, error) {
-acc := none
+func (in *Interp) loop(base int) (format.Value, error) { return in.loopAt(base, none) }
+// loopAt: loop, значение последней выполненной записи — acc (продолжение после снимка — Resume)
+func (in *Interp) loopAt(base int, acc format.Value) (format.Value, error) {
+in.nest++
+defer func() {for in.pendHere() {in.pends = in.pends[:len(in.pends)-1]}; in.nest--}()
 for {
 	err, pan := in.drive(base, &acc)
 	if err == nil && pan == nil {return acc, nil}
@@ -25,9 +28,10 @@ for {
 	in.caveo--
 	in.pop()
 	acc = format.Value{Kind: format.Array, Items: []format.Value{none, {Kind: format.String, Text: msg}}}} }
-// drive: записи по очереди; паника — в pan (loop решает, кто её примет)
+// drive: записи по очереди; после каждой — отложенные вопросы (settle), в том числе при ошибке; паника — в pan (loop решает, кто её примет)
 func (in *Interp) drive(base int, acc *format.Value) (err error, pan any) {
 defer func() {if r := recover(); r != nil {pan = r}}()
+if in.pendHere() {if err = in.settle(acc); err != nil {return err, nil}}
 for len(in.ks) > base {
 	switch in.ks[len(in.ks)-1].op {
 	case opBlock: err = in.kBlock(acc)
@@ -41,6 +45,7 @@ for len(in.ks) > base {
 	case opVecsl: err = in.kVecsl(acc)
 	case opMistk: err = in.kMistk(acc)
 	case opFixer: err = in.kFixer(acc)}
+	if in.pendHere() {if e := in.settle(acc); err == nil {err = e}}
 	if err != nil {return err, nil}}
 return nil, nil }
 // unwind: снять записи выше base; вызов фрейма, вошедший в тело, возвращает ячейки; fixer — глубина caveo
@@ -78,6 +83,7 @@ for {
 			k = &in.ks[ki]; continue}
 		k.res, k.ph = none, 1
 	case 1:
+		if in.pendHere() {return nil}
 		if k.i >= len(k.bn.preds) {in.pop(); *acc = k.res; return nil}
 		pn := &k.bn.preds[k.i]
 		if pn.cand != nil {

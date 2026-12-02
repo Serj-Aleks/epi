@@ -15,7 +15,7 @@ func (in *Interp) blockOf(vs []format.Value) *blockNode {
 if len(vs) == 0 {return &blockNode{}}
 k := blockKey{&vs[0], len(vs)}
 if bn, ok := in.nodi[k]; ok {return bn}
-bn := &blockNode{}
+bn := &blockNode{vs: vs}
 if len(vs) == 1 && vs[0].Kind != format.Op && !isPrepTok(vs[0]) {bn.one = in.operandOf(vs, false)} else {
 	for _, seg := range segments(vs) {
 		p := readPred(seg, in.Raw)

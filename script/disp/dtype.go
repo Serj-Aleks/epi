@@ -30,7 +30,18 @@ type Interp struct {
 	steps   int
 	allowed int
 	// caveo: глубина fixer — нераспознанное внутри не вопрос, а ошибка (caught)
-	caveo int}
+	caveo int
+	pends []pend          // вопросы, отложенные до границы записи (settle)
+	nest  int             // уровень машины: loop внутри Go-кода (Raw, ядро) — глубже 1
+	at    *format.Value   // на время вопроса (settle) — значение последней выполненной записи: снимок доступен (Snap)
+	atI   int             // номер задаваемого вопроса в pends
+	resume format.Value}  // значение последней выполненной записи восстановленной машины (Restore → Resume)
+// pend: отложенный вопрос — Q текст; «записать?» — предикация Text; лимит — Limit, остановка после N шагов; lvl — уровень машины
+type pend struct {
+	Q, Text string
+	Limit   bool
+	N       int
+	lvl     int}
 // caught: нераспознанное внутри fixer — прерывает вычисление до fixer, текст — ошибка в паре
 type caught struct{ msg string }
 // Stopped: пользователь не разрешил продолжать после исчерпания лимита
@@ -103,8 +114,9 @@ type blockKey struct{ first *format.Value; n int }
 type kernRef struct{ p Prep; f *Frame }
 // nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (eval, nodus.go): litNode, exprNode, failNode, getNode, applyNode, paramNode, defNode, prepNode
 type nodus = any
-// blockNode: блок — одно значение (one) или предикации по порядку
+// blockNode: блок — одно значение (one) или предикации по порядку; vs — исходные значения (снимок пишет блок текстом)
 type blockNode struct {
+	vs    []format.Value
 	one   nodus
 	preds []predNode}
 // predNode: предикация — левый и правый слоты модели; cand — препозиции-термы, у которых может не быть интерпретатора (тогда — Forma);
