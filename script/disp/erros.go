@@ -7,28 +7,31 @@ import ("errors"; "epi/script/format")
 func errosFrame() *Frame {
 stub := func(a, b *format.Value) (format.Value, bool) {return none, false}
 return &Frame{Name: "erros", Kernel: map[string]Prep{"mistk": stub, "fixer": stub}} }
-// raise: «mistk T» — ошибка с текстом T (строка)
-func (in *Interp) raise(s *slot, env *Env) (format.Value, error) {
-if s.prefix == nil || s.op != nil {in.unknown(s.toks(), "— mistk пишется в начале: mistk \"что не так и что делать\""); return none, nil}
-v, err := in.evalOperand(s.a, env, false)
-if err != nil {return none, err}
-t, ok := text(&v)
-if !ok {in.unknown(s.toks(), "— mistk: текст ошибки — строка"); return none, nil}
-if _, fr := in.prepOf("mistk"); fr != nil {in.use(fr)}; return none, errors.New(t) }
-// fixer: «fixer [ предикация ]» — пара [ значение @none ] или [ @none "текст" ]; ошибка Stopped (лимит) не перехватывается
-func (in *Interp) fixer(s *slot, env *Env) (v format.Value, err error) {
-if s.prefix == nil || s.op != nil || len(s.a) != 1 || s.a[0].Kind != format.Array {in.unknown(s.toks(), "— fixer пишется в начале с блоком: fixer [ предикация ]"); return none, nil}
+// raise: «mistk T» — запись opMistk: T вычисляется, затем ошибка с текстом T (строка)
+func (in *Interp) raise(n *prepNode, env *Env, out *format.Value) (bool, error) {
+if s := n.s; s.prefix == nil || s.op != nil {in.unknown(s.toks(), "— mistk пишется в начале: mistk \"что не так и что делать\""); *out = none; return false, nil}
+in.push(opMistk, env).pn = n; return true, nil }
+// kMistk: текст вычислен — ошибка; не строка — не распознано
+func (in *Interp) kMistk(acc *format.Value) error {
+k := &in.ks[len(in.ks)-1]
+if k.ph == 0 {k.ph = 1; if p, err := in.eval(k.pn.a, k.env, acc); err != nil || p {return err}}
+s := k.pn.s
+in.pop()
+t, ok := text(acc)
+*acc = none
+if !ok {in.unknown(s.toks(), "— mistk: текст ошибки — строка"); return nil}
+if _, fr := in.prepOf("mistk"); fr != nil {in.use(fr)}; return errors.New(t) }
+// fixer: «fixer [ предикация ]» — запись opFixer над блоком: пара [ значение @none ]; ошибка внутри — [ @none "текст" ] (loop), нераспознанное внутри — тоже ошибка (caveo);
+// ошибка Stopped (лимит) не перехватывается
+func (in *Interp) fixer(n *prepNode, env *Env, out *format.Value) (bool, error) {
+s := n.s
+if s.prefix == nil || s.op != nil || len(s.a) != 1 || s.a[0].Kind != format.Array {in.unknown(s.toks(), "— fixer пишется в начале с блоком: fixer [ предикация ]"); *out = none; return false, nil}
 if _, fr := in.prepOf("fixer"); fr != nil {in.use(fr)}
-pair := func(x, e format.Value) format.Value {return format.Value{Kind: format.Array, Items: []format.Value{x, e}}}
-fail := func(msg string) format.Value {return pair(none, format.Value{Kind: format.String, Text: msg})}
 in.caveo++
-defer func() {
-	in.caveo--
-	if r := recover(); r != nil {
-		c, ok := r.(caught)
-		if !ok {panic(r)}
-		v, err = fail(c.msg), nil}}()
-x, _, e := in.block(s.a[0].Items, env)
-var stop Stopped
-if errors.As(e, &stop) {return none, e}
-if e != nil {return fail(e.Error()), nil}; return pair(x, none), nil }
+in.push(opFixer, env).ph = 1
+_, err := in.evalVals(s.a[0].Items, env, out); return true, err }
+// kFixer: блок выполнен без ошибки — пара [ значение @none ]
+func (in *Interp) kFixer(acc *format.Value) error {
+in.caveo--
+in.pop()
+*acc = format.Value{Kind: format.Array, Items: []format.Value{*acc, none}}; return nil }

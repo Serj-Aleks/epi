@@ -2,7 +2,7 @@
 // serie: интерпретатор рядов — строка (ряд литер) и список (ряд элементов): dstnz, front, post, elmnt, cnctn, cnvrg, reduc, order;
 // строки: index (и в списке), quant, combi, clear, mutnt, divrg; число ↔ текст: nitxt (и дата, время), txnin
 package disp
-import ("sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/format")
+import ("strconv"; "strings"; "unicode/utf8"; "epi/script/format")
 // serieOf: ряд значения — литеры строки или элементы списка; str — строка
 func serieOf(v *format.Value) (items []format.Value, str bool, ok bool) {
 if v == nil {return nil, false, false}
@@ -87,39 +87,70 @@ k := map[string]Prep{
 	"cnvrg": func(a, b *format.Value) (format.Value, bool) {
 		if a != nil || b == nil || (b.Kind != format.String && b.Kind != format.LongString) {return none, false}; return format.Value{Kind: format.String, Text: strings.ToLower(b.Text)}, true},}
 return &Frame{Name: "serie", Kernel: k} }
-// reduc: «reduc [ … ]» — список из значений элементов блока, каждый вычислен в контексте вызова (как reduce в Ребол)
-func (in *Interp) reduc(s *slot, env *Env) (format.Value, error) {
-if s.prefix == nil || s.op != nil || len(s.a) != 1 || s.a[0].Kind != format.Array {in.unknown(s.toks(), "— reduc пишется «reduc [ … ]»"); return none, nil}
-out := format.Value{Kind: format.Array, Items: []format.Value{}}
-for _, it := range s.a[0].Items {
-	v, err := in.evalOperand([]format.Value{it}, env, false)
-	if err != nil {return none, err}
-	out.Items = append(out.Items, v)}
-if _, fr := in.prepOf("reduc"); fr != nil {in.use(fr)}; return out, nil }
+// reduc: «reduc [ … ]» — список из значений элементов блока, каждый вычислен в контексте вызова (как reduce в Ребол) — запись opReduc
+func (in *Interp) reduc(n *prepNode, env *Env, out *format.Value) (bool, error) {
+if s := n.s; s.prefix == nil || s.op != nil || len(s.a) != 1 || s.a[0].Kind != format.Array {in.unknown(s.toks(), "— reduc пишется «reduc [ … ]»"); *out = none; return false, nil}
+k := in.push(opReduc, env)
+k.pn, k.res = n, format.Value{Kind: format.Array, Items: []format.Value{}}; return true, nil }
+// kReduc: элементы по очереди (i); ph: 0 — очередной, 1 — он вычислен
+func (in *Interp) kReduc(acc *format.Value) error {
+ki := len(in.ks) - 1
+k := &in.ks[ki]
+its := k.pn.s.a[0].Items
+for {
+	if k.ph == 1 {k.res.Items = append(k.res.Items, *acc); k.i, k.ph = k.i+1, 0}
+	if k.i >= len(its) {break}
+	k.ph = 1
+	if p, err := in.eval(in.operandOf(its[k.i:k.i+1], false), k.env, acc); err != nil || p {return err}
+	k = &in.ks[ki]}
+if _, fr := in.prepOf("reduc"); fr != nil {in.use(fr)}
+in.pop(); *acc = k.res; return nil }
 // order: «L order Фрейм» — список L, упорядоченный фреймом сравнения с двумя ролями In: @true — первый раньше второго;
-// порядок равных сохраняется; фрейм дал не флаг — не распознано
-func (in *Interp) order(s *slot, env *Env) (format.Value, error) {
-fail := func(why string) (format.Value, error) {in.unknown(s.toks(), "— order: "+why); return none, nil}
-if s.prefix != nil || s.op == nil || len(s.b) != 1 || s.b[0].Kind != format.Term {return fail("пишется «Список order Фрейм»")}
+// порядок равных сохраняется (слияние снизу вверх, sortSt); фрейм дал не флаг — не распознано; запись opOrder
+func (in *Interp) order(n *prepNode, env *Env, out *format.Value) (bool, error) {
+s := n.s
+*out = none
+if s.prefix != nil || s.op == nil || len(s.b) != 1 || s.b[0].Kind != format.Term {in.unknown(s.toks(), "— order: пишется «Список order Фрейм»"); return false, nil}
 name := s.b[0].Text
 fb, _ := env.findFrame(name)
-if fb == nil || len(roleNames(fb, "In")) != 2 {return fail("«" + name + "» — нужен фрейм сравнения с двумя ролями In")}
-l, err := in.evalOperand(s.a, env, false)
-if err != nil {return none, err}
-if l.Kind != format.Array {return fail("слева нужен список")}
-items := append([]format.Value{}, l.Items...)
-var bad error
-notFlag := false
-sort.SliceStable(items, func(i, j int) bool {
-	if bad != nil || notFlag {return false}
-	v, err := in.call(name, fb, format.Value{Kind: format.Array, Items: []format.Value{items[i], items[j]}}, env)
-	if err != nil {bad = err; return false}
-	if v.Kind != format.Literal || (v.Text != "@true" && v.Text != "@false") {notFlag = true; return false}
-	return v.Text == "@true"})
-if bad != nil {return none, bad}
-if notFlag {return fail("«" + name + "» дал не флаг")}
-in.use(&Frame{Name: name})
-if _, fr := in.prepOf("order"); fr != nil {in.use(fr)}; return format.Value{Kind: format.Array, Items: items}, nil }
+if fb == nil || len(roleNames(fb, "In")) != 2 {in.unknown(s.toks(), "— order: «"+name+"» — нужен фрейм сравнения с двумя ролями In"); return false, nil}
+k := in.push(opOrder, env)
+k.pn, k.aux = n, &sortSt{name: name, fb: fb}; return true, nil }
+// kOrder: ph: 0 — начало, 1 — список вычислен, 2 — слияние: очередное сравнение или конец, 3 — сравнение выполнено (фрейм вызван с [ правый левый ]: @true — правый раньше)
+func (in *Interp) kOrder(acc *format.Value) error {
+ki := len(in.ks) - 1
+k := &in.ks[ki]
+st, s := k.aux.(*sortSt), k.pn.s
+fail := func(why string) error {in.pop(); in.unknown(s.toks(), "— order: "+why); *acc = none; return nil}
+switch k.ph {
+case 0:
+	k.ph = 1
+	if p, err := in.eval(k.pn.a, k.env, acc); err != nil || p {return err}
+	k = &in.ks[ki]
+	fallthrough
+case 1:
+	if acc.Kind != format.Array {return fail("слева нужен список")}
+	st.a, st.b, st.width, k.ph = append([]format.Value{}, acc.Items...), make([]format.Value, len(acc.Items)), 1, 2
+case 3:
+	if acc.Kind != format.Literal || (acc.Text != "@true" && acc.Text != "@false") {return fail("«" + st.name + "» дал не флаг")}
+	if acc.Text == "@true" {st.b[st.o] = st.a[st.j]; st.j++} else {st.b[st.o] = st.a[st.i]; st.i++}
+	st.o++}
+n := len(st.a)
+for {
+	if !st.on {
+		if st.lo >= n {st.a, st.b, st.width, st.lo = st.b, st.a, st.width*2, 0}
+		if st.width >= n {break}
+		st.mid, st.hi = min(st.lo+st.width, n), min(st.lo+2*st.width, n)
+		st.i, st.j, st.o, st.on = st.lo, st.mid, st.lo, true}
+	if st.i < st.mid && st.j < st.hi {
+		k.ph = 3
+		in.pushCall(st.name, st.fb, format.Value{Kind: format.Array, Items: []format.Value{st.a[st.j], st.a[st.i]}}, k.env); return nil}
+	st.o += copy(st.b[st.o:], st.a[st.i:st.mid])
+	copy(st.b[st.o:], st.a[st.j:st.hi])
+	st.on, st.lo = false, st.lo+2*st.width}
+in.use(&Frame{Name: st.name})
+if _, fr := in.prepOf("order"); fr != nil {in.use(fr)}
+in.pop(); *acc = format.Value{Kind: format.Array, Items: st.a}; return nil }
 // text: текст строки (обычной или длинной)
 func text(v *format.Value) (string, bool) {
 if v == nil || (v.Kind != format.String && v.Kind != format.LongString) {return "", false}; return v.Text, true }

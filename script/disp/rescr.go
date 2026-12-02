@@ -5,10 +5,12 @@ import ("fmt"; "strings"; "epi/script/format")
 // rescr: правило тела «образец -> замена» по порядку, срабатывает первое совпавшее; место образца — роль фрейма «Фрейм.Роль»:
 // роль In — одно значение, роль Conseq — последовательность (в том числе пустая), роль дважды — одно и то же;
 // терм без пометки — буквально; результат — замена блоком [ … ]; не совпало — вопрос, у фрейма с Idem : @true — предикация как есть;
-// Iterum : @true — переписывать снова до нормальной формы (ни одно правило не подошло), Agit : @true — выполнить результат в контексте вызова;
+// Iterum : @true — переписывать снова до нормальной формы (ни одно правило не подошло), Agit : @true — выполнить результат в контексте вызова (opBlock);
 // предикация из одной группы ( … ) — её содержимое
-func (in *Interp) rescr(s *slot, env *Env) (format.Value, error) {
-fail := func(why string) (format.Value, error) {in.unknown(s.toks(), "— rescr: "+strings.TrimPrefix(why, "— ")); return none, nil}
+func (in *Interp) rescr(n *prepNode, env *Env, out *format.Value) (bool, error) {
+s := n.s
+*out = none
+fail := func(why string) (bool, error) {in.unknown(s.toks(), "— rescr: "+strings.TrimPrefix(why, "— ")); return false, nil}
 if s.prefix == nil || s.op != nil || len(s.a) != 2 || s.a[0].Kind != format.Term || s.a[1].Kind != format.Array {return fail("пишется «rescr Фрейм [ предикация ]»")}
 name := s.a[0].Text
 b, _ := env.findFrame(name)
@@ -16,13 +18,13 @@ if b == nil || len(b.pred) != 1 || b.pred[0].Kind != format.Array {return fail("
 flag := func(k string) bool {pb := b.params.held(format.Key(k)); return pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Literal && pb.pred[0].Text == "@true"}
 _, fr := in.prepOf("rescr")
 cur, done, err := in.rewrite(name, b, s.a[1].Items)
-if err != nil {return none, err}
+if err != nil {return false, err}
 if !done {
 	if !flag("Idem") {return fail(fmt.Sprintf("— ни одно правило «%s» не подошло к %s", name, format.Canon([]format.Value{s.a[1]})))}
 	cur = s.a[1].Items}
 if fr != nil {in.use(fr)}
-if flag("Agit") {v, _, err := in.block(cur, env); return v, err}
-return format.Value{Kind: format.Array, Items: cur}, nil }
+if flag("Agit") {return in.evalVals(cur, env, out)}
+*out = format.Value{Kind: format.Array, Items: cur}; return false, nil }
 // unwrap: слот из одной группы ( … ) — её содержимое: скобки только группируют слот
 func unwrap(vs []format.Value) []format.Value {
 if len(vs) == 1 && vs[0].Kind == format.Expr {return vs[0].Items}; return vs }
@@ -86,9 +88,9 @@ again := pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Literal && 
 cur, done, err := once(vs)
 if err != nil || !done {return cur, done, err}
 for more := true; more && again; {if cur, more, err = once(cur); err != nil {return nil, false, err}}; return cur, true, nil }
-// forma: предикация seg с препозицией, у которой нет интерпретатора, — правила фрейма, объявившего её в Forma : [ … ],
-// результат выполняется; ok — правило подошло; препозицию объявили два фрейма — ошибка (фреймы контекста смотрятся по алфавиту)
-func (in *Interp) forma(seg []format.Value, env *Env) (format.Value, bool, error) {
+// forma: предикация seg с препозицией, у которой нет интерпретатора, — правила фрейма, объявившего её в Forma : [ … ];
+// результат (cur) выполняется (opBlock); ok — правило подошло; препозицию объявили два фрейма — ошибка (фреймы контекста смотрятся по алфавиту)
+func (in *Interp) forma(seg []format.Value, env *Env) ([]format.Value, bool, error) {
 for _, t := range seg {
 	if t.Kind != format.Term || !format.IsPrepTerm(t.Text) || in.Raw[t.Text] != nil {continue}
 	if _, f := in.prepOf(t.Text); f != nil {continue}
@@ -103,11 +105,10 @@ for _, t := range seg {
 			if pb == nil || len(pb.pred) != 1 || pb.pred[0].Kind != format.Array || len(b.pred) != 1 || b.pred[0].Kind != format.Array {continue}
 			for _, p := range pb.pred[0].Items {
 				if p.Text != t.Text {continue}
-				if fb != nil && fb != b {return none, false, fmt.Errorf("препозицию «%s» объявили в Forma два фрейма: %s и %s", t.Text, name, k)}
+				if fb != nil && fb != b {return nil, false, fmt.Errorf("препозицию «%s» объявили в Forma два фрейма: %s и %s", t.Text, name, k)}
 				name, fb = k, b}}}
 	if fb == nil {continue}
 	cur, done, err := in.rewrite(name, fb, seg)
-	if err != nil || !done {return none, false, err}
-	in.use(&Frame{Name: name})
-	v, _, err := in.block(cur, env); return v, true, err}
-return none, false, nil }
+	if err != nil || !done {return nil, false, err}
+	in.use(&Frame{Name: name}); return cur, true, nil}
+return nil, false, nil }

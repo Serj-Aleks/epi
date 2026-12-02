@@ -1,7 +1,7 @@
 // epi/script/disp/exmpl.go
 // exmpl: интерпретатор шаблонов в тексте — шаблон строкой в записи Go (RE2), удобнее длинной строкой ''…'' (без экранирования): analg, total, vecsl
 package disp
-import ("fmt"; "regexp"; "strings"; "epi/script/format")
+import ("fmt"; "regexp"; "epi/script/format")
 // pattern: шаблон из строки; ошибка записи — не распознано
 func pattern(v *format.Value) (*regexp.Regexp, bool) {
 s, ok := text(v)
@@ -33,38 +33,55 @@ return &Frame{Name: "exmpl", Kernel: k} }
 func strs(ss []string) format.Value {
 out := format.Value{Kind: format.Array, Items: []format.Value{}}
 for _, s := range ss {out.Items = append(out.Items, format.Value{Kind: format.String, Text: s})}; return out }
-// vecsl: «S vecsl [ P R ]» — все вхождения P заменить на R ($1 — группа); «S vecsl [ P Фрейм ]» — каждое вхождение заменить тем, что вернёт фрейм (роли In по порядку — вхождение и группы)
-func (in *Interp) vecsl(s *slot, env *Env) (format.Value, error) {
-fail := func(why string) (format.Value, error) {in.unknown(s.toks(), "— vecsl: "+why); return none, nil}
-if s.prefix != nil || s.op == nil {return fail("пишется «Строка vecsl [ Шаблон Замена ]»")}
-a, err := in.evalOperand(s.a, env, false)
-if err != nil {return none, err}
-var b format.Value
-if len(s.b) == 1 && s.b[0].Kind == format.Array {b = s.b[0]} else {if b, err = in.evalOperand(s.b, env, true); err != nil {return none, err}}
-str, ok := text(&a)
-if !ok {return fail("слева нужна строка")}
-if b.Kind != format.Array || len(b.Items) != 2 {return fail("справа нужна пара [ Шаблон Замена ]")}
-re, ok := pattern(&b.Items[0])
-if !ok {return fail("шаблон не читается — запись Go (RE2), удобнее ''…''")}
+// vecsl: «S vecsl [ P R ]» — все вхождения P заменить на R ($1 — группа); «S vecsl [ P Фрейм ]» — каждое вхождение заменить тем, что вернёт фрейм (роли In по порядку — вхождение и группы); запись opVecsl
+func (in *Interp) vecsl(n *prepNode, env *Env, out *format.Value) (bool, error) {
+if s := n.s; s.prefix != nil || s.op == nil {in.unknown(s.toks(), "— vecsl: пишется «Строка vecsl [ Шаблон Замена ]»"); *out = none; return false, nil}
+in.push(opVecsl, env).pn = n; return true, nil }
+// kVecsl: ph: 0 — начало, 1 — строка вычислена (va), 2 — пара [ Шаблон Замена ] вычислена, 3 — очередное вхождение (vecslSt.j), 4 — фрейм вернул замену
+func (in *Interp) kVecsl(acc *format.Value) error {
+ki := len(in.ks) - 1
+k := &in.ks[ki]
+s := k.pn.s
+fail := func(why string) error {in.pop(); in.unknown(s.toks(), "— vecsl: "+why); *acc = none; return nil}
 use := func() {if _, fr := in.prepOf("vecsl"); fr != nil {in.use(fr)}}
-if r, ok := text(&b.Items[1]); ok {use(); return format.Value{Kind: format.String, Text: re.ReplaceAllString(str, r)}, nil}
-if b.Items[1].Kind != format.Term {return fail("замена — строка или имя фрейма")}
-name := b.Items[1].Text
-fb, _ := env.findFrame(name)
-if fb == nil || len(roleNames(fb, "In")) == 0 {return fail("«" + name + "» — нужен фрейм с ролями In: вхождение и группы")}
-n := len(roleNames(fb, "In"))
-var out strings.Builder
-last := 0
-for _, ix := range re.FindAllStringSubmatchIndex(str, -1) {
+switch k.ph {
+case 0:
+	k.ph = 1
+	if p, err := in.eval(k.pn.a, k.env, acc); err != nil || p {return err}
+	k = &in.ks[ki]
+	fallthrough
+case 1:
+	k.va, k.ph = *acc, 2
+	if len(s.b) == 1 && s.b[0].Kind == format.Array {*acc = s.b[0]} else if p, err := in.eval(in.operandOf(s.b, true), k.env, acc); err != nil || p {return err} else {k = &in.ks[ki]}
+	fallthrough
+case 2:
+	b := *acc
+	str, ok := text(&k.va)
+	if !ok {return fail("слева нужна строка")}
+	if b.Kind != format.Array || len(b.Items) != 2 {return fail("справа нужна пара [ Шаблон Замена ]")}
+	re, ok := pattern(&b.Items[0])
+	if !ok {return fail("шаблон не читается — запись Go (RE2), удобнее ''…''")}
+	if r, ok := text(&b.Items[1]); ok {use(); in.pop(); *acc = format.Value{Kind: format.String, Text: re.ReplaceAllString(str, r)}; return nil}
+	if b.Items[1].Kind != format.Term {return fail("замена — строка или имя фрейма")}
+	name := b.Items[1].Text
+	fb, _ := k.env.findFrame(name)
+	if fb == nil || len(roleNames(fb, "In")) == 0 {return fail("«" + name + "» — нужен фрейм с ролями In: вхождение и группы")}
+	k.aux, k.ph = &vecslSt{str: str, name: name, fb: fb, ix: re.FindAllStringSubmatchIndex(str, -1), n: len(roleNames(fb, "In"))}, 3
+case 4:
+	st := k.aux.(*vecslSt)
+	t, ok := text(acc)
+	if !ok {return fmt.Errorf("vecsl: «%s» вернул не строку: %s — замена должна быть строкой", st.name, acc.String())}
+	ix := st.ix[st.j]
+	st.out.WriteString(st.str[st.last:ix[0]] + t)
+	st.last, st.j = ix[1], st.j+1}
+st := k.aux.(*vecslSt)
+if st.j < len(st.ix) {
+	ix := st.ix[st.j]
 	var g []string
-	for i := 0; i < len(ix); i += 2 {if ix[i] < 0 {g = append(g, "")} else {g = append(g, str[ix[i]:ix[i+1]])}}
-	if len(g) > n {g = g[:n]}
-	v, err := in.call(name, fb, strs(g), env)
-	if err != nil {return none, err}
-	t, ok := text(&v)
-	if !ok {return none, fmt.Errorf("vecsl: «%s» вернул не строку: %s — замена должна быть строкой", name, v.String())}
-	out.WriteString(str[last:ix[0]] + t)
-	last = ix[1]}
-out.WriteString(str[last:])
-in.use(&Frame{Name: name})
-use(); return format.Value{Kind: format.String, Text: out.String()}, nil }
+	for i := 0; i < len(ix); i += 2 {if ix[i] < 0 {g = append(g, "")} else {g = append(g, st.str[ix[i]:ix[i+1]])}}
+	if len(g) > st.n {g = g[:st.n]}
+	k.ph = 4
+	in.pushCall(st.name, st.fb, strs(g), k.env); return nil}
+st.out.WriteString(st.str[st.last:])
+in.use(&Frame{Name: st.name})
+use(); in.pop(); *acc = format.Value{Kind: format.String, Text: st.out.String()}; return nil }

@@ -32,11 +32,11 @@ func (in *Interp) runBlock(bn *blockNode, env *Env) (format.Value, bool, error) 
 base := len(in.ks)
 in.pushBlock(bn, env)
 v, err := in.loop(base); return v, false, err }
-// formaNode: препозиция-терм без интерпретатора — правила Forma фреймов (forma); у всех есть интерпретатор — нет, и это запомнено до смены числа фреймов (kn)
-func (in *Interp) formaNode(pn *predNode, env *Env) (format.Value, bool, error) {
-if pn.kn == len(in.Frames) {return none, false, nil}
+// formaNode: препозиция-терм без интерпретатора — правила Forma фреймов (forma): результат, который выполняется; у всех есть интерпретатор — нет, и это запомнено до смены числа фреймов (kn)
+func (in *Interp) formaNode(pn *predNode, env *Env) ([]format.Value, bool, error) {
+if pn.kn == len(in.Frames) {return nil, false, nil}
 for _, c := range pn.cand {if p, _ := in.prepOf(c); p == nil {return in.forma(pn.seg, env)}}
-pn.kn = len(in.Frames); return none, false, nil }
+pn.kn = len(in.Frames); return nil, false, nil }
 // slotOf: слот — определение, операнд или препозиция
 func (in *Interp) slotOf(s *slot, right bool) nodus {
 if s.def != nil {return in.defOf(s)}
@@ -69,48 +69,61 @@ f, p, ok := splitField(s.def.Text)
 if !ok {return d}
 d.field, d.frame, d.param, d.fk, d.pk = true, f, p, format.Key(f), format.Key(p)
 if len(s.val) == 1 && s.val[0].Kind == format.Expr {d.now = in.blockOf(s.val[0].Items)}; return d }
-// evalOperand: значение операнда узлом — для препозиций, которые разбирают слот сами (mistk, vecsl, reduc, order); узел не запоминается
-func (in *Interp) evalOperand(a []format.Value, env *Env, right bool) (format.Value, error) { return in.operandOf(a, right).run(in, env) }
-func (n litNode) run(in *Interp, env *Env) (format.Value, error) { return n.v, nil }
-func (n *exprNode) run(in *Interp, env *Env) (format.Value, error) {
-if n.arr {env = NewEnv(env)}
-r, _, err := in.runBlock(n.b, env); return r, err }
-func (n *failNode) run(in *Interp, env *Env) (format.Value, error) {
-in.unknown(n.a, n.why); return none, nil }
-func (n *getNode) run(in *Interp, env *Env) (format.Value, error) {
-b, _ := env.find(n.a[0].Text[1:])
-if b == nil || len(b.pred) != 1 {in.unknown(n.a, "— имя не определено"); return none, nil}; return b.pred[0], nil }
-// run: аппликация по имени (или синониму): фрейм с телом — вызов, в Used — его имя; фрейм без тела — блок параметров; иначе модель «имя -> предикация» интерпретируется
-func (n *applyNode) run(in *Interp, env *Env) (format.Value, error) {
-name := n.a[0].Text
-b := lookup(&n.l, n.key, env)
-if b == nil {b, _ = env.findFrame(name)}
-if b == nil {in.unknown(n.a, "— имя не определено"); return none, nil}
-if len(b.pred) == 1 && b.pred[0].Kind == format.Array {
-	in.useName(name)
-	if len(n.a) == 2 {return in.call(name, b, n.a[1], env)}; return in.call(name, b, format.Value{Kind: format.Object}, env)}
-if len(b.pred) == 0 {return frameValue(b), nil}
-if len(n.a) == 2 {in.unknown(n.a, "— «"+name+"» не фрейм"); return none, nil}
-r, _, err := in.block(b.pred, b.env); return r, err }
-// run: параметр из ячейки (фрейм — по имени или синониму); готовое значение — сразу, тем же шагом; живая формула — её узлами
-func (n *paramNode) run(in *Interp, env *Env) (format.Value, error) {
-fb := lookup(&n.l, n.fk, env)
-if fb == nil {fb, _ = env.findFrame(n.frame)}
-if fb == nil {in.unknown(n.a, fmt.Sprintf("— фрейм «%s» не определён", n.frame)); return none, nil}
-ps := fb.params
-if ps != n.ps && ps != nil {if i, ok := ps.idx[n.pk]; ok {n.ps, n.i = ps, i}}
-if ps == nil || ps != n.ps || n.i >= len(ps.cells) || ps.cells[n.i] == nil {in.unknown(n.a, fmt.Sprintf("— у фрейма «%s» нет параметра «%s»", n.frame, n.param)); return none, nil}
-pb := ps.cells[n.i]
-if len(pb.pred) == 1 && datum(pb.pred[0]) {return pb.pred[0], in.step()}
-if &pb.pred[0] != n.lp || len(pb.pred) != n.ln {n.lp, n.ln, n.lb = &pb.pred[0], len(pb.pred), in.blockOf(pb.pred)}
-r, _, err := in.runBlock(n.lb, pb.env); return r, err }
-// run: определение — параметра (store) или другое (defName)
-func (n *defNode) run(in *Interp, env *Env) (format.Value, error) {
-if !n.field {return in.defName(n.s, env)}
-if n.now == nil {return none, in.store(n, none, n.s.val, env)}
-v, _, err := in.runBlock(n.now, env)
-if err != nil {return none, err}
-return none, in.store(n, v, nil, env) }
+// eval: узел — значение сразу в out (false) или запись в ks (true; значение придёт в out, когда запись выполнится):
+// ( ) — блок сейчас, [ ] правым слотом — в своём контексте; параметр — готовое значение тем же шагом, живая формула — её узлами;
+// аппликация: фрейм с телом — вызов (в Used — имя), фрейм без тела — блок параметров, иначе модель «имя -> предикация»;
+// определение параметра — store (( ) — сейчас), другое — defCheck и defBind; препозиция — kern, фрейм-интерпретатор (opVia), своя запись (spec) или Raw
+func (in *Interp) eval(n nodus, env *Env, out *format.Value) (bool, error) {
+switch n := n.(type) {
+case litNode: *out = n.v; return false, nil
+case *exprNode:
+	if n.arr {env = NewEnv(env)}
+	in.pushBlock(n.b, env); return true, nil
+case *paramNode:
+	fb := lookup(&n.l, n.fk, env)
+	if fb == nil {fb, _ = env.findFrame(n.frame)}
+	if fb == nil {in.unknown(n.a, fmt.Sprintf("— фрейм «%s» не определён", n.frame)); *out = none; return false, nil}
+	ps := fb.params
+	if ps != n.ps && ps != nil {if i, ok := ps.idx[n.pk]; ok {n.ps, n.i = ps, i}}
+	if ps == nil || ps != n.ps || n.i >= len(ps.cells) || ps.cells[n.i] == nil {in.unknown(n.a, fmt.Sprintf("— у фрейма «%s» нет параметра «%s»", n.frame, n.param)); *out = none; return false, nil}
+	pb := ps.cells[n.i]
+	if len(pb.pred) == 1 && datum(pb.pred[0]) {*out = pb.pred[0]; return false, in.step()}
+	if &pb.pred[0] != n.lp || len(pb.pred) != n.ln {n.lp, n.ln, n.lb = &pb.pred[0], len(pb.pred), in.blockOf(pb.pred)}
+	in.pushBlock(n.lb, pb.env); return true, nil
+case *prepNode:
+	sym, frame := n.prep(in, env)
+	switch {
+	case frame != nil: return in.via(n, frame, env, out)
+	case n.spec != nil: return n.spec(in, n, env, out)
+	case n.raw: v, err := in.rawPrep(n, sym); *out = v; return false, err}
+	k := in.push(opPrep, env)
+	k.pn, k.fr = n, nil; return true, nil
+case *defNode:
+	*out = none
+	if !n.field {
+		if !in.defCheck(n.s, env) {return false, nil}
+		return false, in.defBind(n.s, n.s.val, env)}
+	if n.now == nil {return false, in.store(n, none, n.s.val, env)}
+	in.push(opDef, env).dn = n; return true, nil
+case *applyNode:
+	name := n.a[0].Text
+	b := lookup(&n.l, n.key, env)
+	if b == nil {b, _ = env.findFrame(name)}
+	if b == nil {in.unknown(n.a, "— имя не определено"); *out = none; return false, nil}
+	if len(b.pred) == 1 && b.pred[0].Kind == format.Array {
+		in.useName(name)
+		args := format.Value{Kind: format.Object}
+		if len(n.a) == 2 {args = n.a[1]}
+		in.pushCall(name, b, args, env); return true, nil}
+	if len(b.pred) == 0 {*out = frameValue(b); return false, nil}
+	if len(n.a) == 2 {in.unknown(n.a, "— «"+name+"» не фрейм"); *out = none; return false, nil}
+	return in.evalVals(b.pred, b.env, out)
+case *getNode:
+	b, _ := env.find(n.a[0].Text[1:])
+	if b == nil || len(b.pred) != 1 {in.unknown(n.a, "— имя не определено"); *out = none; return false, nil}
+	*out = b.pred[0]; return false, nil
+case *failNode: in.unknown(n.a, n.why); *out = none; return false, nil}
+panic(fmt.Sprintf("eval: узел %T", n)) }
 // store: в параметр узла n — готовое значение v (pred — nil) или живая формула pred; фрейма нет — появляется; пишется в свой фрейм, не в синоним; номер ячейки запомнен;
 // связь в ячейке переписывается на месте, если она не сохранена (kept), в ней не было значения, разбираемого в узлы (solid), и запись не идёт в файл (OnParam)
 func (in *Interp) store(n *defNode, v format.Value, pred []format.Value, env *Env) error {
@@ -130,21 +143,6 @@ if file {return in.OnParam(n.frame, n.param, c.pred)}; return nil }
 // datum: значение — данные, в узлы не разбирается (block отдаёт его сразу)
 func datum(v format.Value) bool {
 switch v.Kind {case format.Expr, format.LitTerm, format.GetTerm, format.Term, format.Field, format.Op: return false}; return true }
-// run: препозиция — символ (алиасы раскрыты) и его интерпретатор запомнены; алиас на объект-фрейм — вызов фрейма (viaFrame);
-// recur — цикл, rescr — переписывание, reduc — список вычисленных значений, order — сортировка, vecsl — замена по шаблону, mistk и fixer — ошибки: разбирают слот сами; Raw — операнд без вычисления
-func (n *prepNode) run(in *Interp, env *Env) (format.Value, error) {
-sym, frame := n.prep(in, env)
-if frame != nil {return in.viaFrame(n, frame, env)}
-if sym == "recur" {
-	if n.rec == nil {n.rec = in.recurOf(n.s)}; return n.rec.run(in, env)}
-if n.spec != nil {return n.spec(in, n.s, env)}
-if n.raw {return in.rawPrep(n, sym)}
-a, err := n.a.run(in, env)
-if err != nil {return none, err}
-if n.s.prefix != nil {return in.kern(n, nil, a)}
-b, err := n.b.run(in, env)
-if err != nil {return none, err}
-return in.kern(n, &a, b) }
 // prep: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; интерпретатор символа запомнен
 func (n *prepNode) prep(in *Interp, env *Env) (string, *binding) {
 sym, frame := n.sym, (*binding)(nil)
@@ -154,6 +152,7 @@ if n.kn != len(in.Frames) || n.ksym != sym {
 	n.kf, n.kfr = in.prepOf(sym)
 	n.kn, n.ksym, n.raw = len(in.Frames), sym, in.Raw[sym] != nil
 	switch sym {
+	case "recur": n.spec = (*Interp).recur
 	case "rescr": n.spec = (*Interp).rescr
 	case "reduc": n.spec = (*Interp).reduc
 	case "order": n.spec = (*Interp).order
@@ -184,21 +183,13 @@ v, ok := in.Raw[sym](s.a[0])
 if err := in.RawErr; !ok && err != nil {in.RawErr = nil; return none, err}
 if !ok {in.unknown(s.toks(), "— «"+sym+"» не интерпретирует такой операнд"); return none, nil}
 if n.kfr != nil {in.use(n.kfr)}; return v, nil }
-// viaFrame: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей; в Used — имя объект-фрейма
-func (in *Interp) viaFrame(n *prepNode, frame *binding, env *Env) (format.Value, error) {
+// via: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia); в Used — имя объект-фрейма
+func (in *Interp) via(n *prepNode, frame *binding, env *Env, out *format.Value) (bool, error) {
 s, ptok := n.s, n.ptok()
-if s.prefix != nil && s.op == nil && len(s.a) == 1 && s.a[0].Kind == format.Object {return in.call(ptok.Text, frame, s.a[0], env)}
-if roleNames(frame, "In") == nil || (s.prefix != nil && s.op != nil) {in.unknown(s.toks(), fmt.Sprintf("— «%s» интерпретирует «%s { … }»; запись «A %s B» и «%s A» — у фрейма с ролями In", ptok.Text, ptok.Text, ptok.Text, ptok.Text)); return none, nil}
-args := format.Value{Kind: format.Array}
-for _, side := range []nodus{n.a, n.b} {
-	if side == nil {continue}
-	v, err := side.run(in, env)
-	if err != nil {return none, err}
-	args.Items = append(args.Items, v)}
-t := *ptok
-for depth := 0; depth < 16; depth++ {b, _ := env.find(t.Text); if b == nil || len(b.pred) != 1 || b.pred[0].Kind != format.Term {break}; t = b.pred[0]}
-if !format.IsPrepTerm(t.Text) {in.useName(t.Text)}
-return in.call(ptok.Text, frame, args, env) }
+if s.prefix != nil && s.op == nil && len(s.a) == 1 && s.a[0].Kind == format.Object {in.pushCall(ptok.Text, frame, s.a[0], env); return true, nil}
+if roleNames(frame, "In") == nil || (s.prefix != nil && s.op != nil) {in.unknown(s.toks(), fmt.Sprintf("— «%s» интерпретирует «%s { … }»; запись «A %s B» и «%s A» — у фрейма с ролями In", ptok.Text, ptok.Text, ptok.Text, ptok.Text)); *out = none; return false, nil}
+k := in.push(opVia, env)
+k.pn, k.fr, k.res = n, frame, format.Value{Kind: format.Array}; return true, nil }
 // useName: фрейм с телом — в списке интерпретировавших
 func (in *Interp) useName(name string) {
 for _, n := range in.Used {if n == name {return}}

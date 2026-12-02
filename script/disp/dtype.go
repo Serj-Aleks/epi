@@ -1,6 +1,6 @@
 // epi/script/disp/dtype.go
 package disp
-import ("sync"; "sync/atomic"; "time"; "epi/script/format")
+import ("strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
 // Prep: интерпретатор препозиции; ok=false — для таких аргументов интерпретации нет (в базу нераспознанных)
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
@@ -101,8 +101,8 @@ const aliasParam = "Alias"
 type blockKey struct{ first *format.Value; n int }
 // kernRef: интерпретатор препозиции и его фрейм (Interp.prepIdx)
 type kernRef struct{ p Prep; f *Frame }
-// nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (nodus.go)
-type nodus interface{ run(in *Interp, env *Env) (format.Value, error) }
+// nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (eval, nodus.go): litNode, exprNode, failNode, getNode, applyNode, paramNode, defNode, prepNode
+type nodus = any
 // blockNode: блок — одно значение (one) или предикации по порядку
 type blockNode struct {
 	one   nodus
@@ -167,8 +167,47 @@ type prepNode struct {
 	ksym  string
 	kf    Prep
 	kfr   *Frame
-	spec  func(*Interp, *slot, *Env) (format.Value, error)
+	spec  func(*Interp, *prepNode, *Env, *format.Value) (bool, error)
 	raw   bool}
+// kont: запись стека выполнения (machn.go) — узел, его контекст и место (ph), где продолжить; значение ребёнка приходит в acc записи-родителя;
+// res, va, i, cnt — состояние записи; вызов фрейма: name, fr, ячейки на время вызова (local, mark, cnt) или прежние связи (keep, olds), контекст тела inst, связи аргументов bs, аргументы es;
+// aux — состояние order и vecsl
+type kont struct {
+	op, ph uint8
+	local  bool
+	i, cnt int
+	mark   int
+	env    *Env
+	inst   *Env
+	bn     *blockNode
+	pn     *prepNode
+	dn     *defNode
+	rn     *recurNode
+	fr     *binding
+	name   string
+	keep   []string
+	olds   []*binding
+	bs     []binding
+	es     []format.Entry
+	aux    any
+	res    format.Value
+	va     format.Value}
+// sortSt: состояние order — слияние снизу вверх: a — текущий порядок, b — следующий; отрезки длины width, сливаются [lo,mid) и [mid,hi): i, j — откуда, o — куда; on — слияние идёт
+type sortSt struct {
+	name           string
+	fb             *binding
+	a, b           []format.Value
+	width, lo, mid int
+	hi, i, j, o    int
+	on             bool}
+// vecslSt: состояние vecsl с фреймом — строка, вхождения (ix), сколько групп подаётся (n), собранное (out) до last, очередное вхождение j
+type vecslSt struct {
+	str, name string
+	fb        *binding
+	ix        [][]int
+	n, last   int
+	j         int
+	out       strings.Builder}
 // recurNode: recur { In : … As : Фрейм.Параметр Corpus : [ … ] }; zf — фрейм zycle (для Used) при числе фреймов zn
 type recurNode struct {
 	s    *slot

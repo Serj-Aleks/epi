@@ -87,22 +87,20 @@ for depth := 0; depth < 16; depth++ {
 	case w.Kind == format.Term:
 		if fb, _ := env.findFrame(w.Text); fb != nil && len(fb.pred) == 1 && fb.pred[0].Kind == format.Array {return "", fb}; return "", nil
 	default: return "", nil}}; return "", nil }
-// defName: определение не параметра — алиас препозиции (plus : +), фрейм (Count : [ … ]), препозиция-фрейм (dupla : [ … ]); ( ) — вычислить сейчас; алиас, ведущий к самому себе (цикл), — ошибка;
-// параметры фрейма при новом теле сохраняются; ошибочная запись — вопрос «записать?»
-func (in *Interp) defName(s *slot, env *Env) (format.Value, error) {
+// defCheck: определение не параметра — алиас препозиции (plus : +), фрейм (Count : [ … ]), препозиция-фрейм (dupla : [ … ]) — читается; иначе — вопрос «записать?»
+func (in *Interp) defCheck(s *slot, env *Env) bool {
 toks := s.val
-if format.IsPrepTerm(s.def.Text) && !s.alias && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, она определяется алиасом или фреймом; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return none, nil}
-if s.def.Kind == format.Field {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return none, nil}
-if !format.IsPrepTerm(s.def.Text) && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» с прописной буквы — фрейм; значение получает параметр фрейма: «%s.A : …»", s.def.Text, s.def.Text)); return none, nil}
-if len(toks) == 1 && toks[0].Kind == format.Expr {
-	v, _, err := in.block(toks[0].Items, env)
-	if err != nil {return none, err}
-	toks = []format.Value{v}}
+if format.IsPrepTerm(s.def.Text) && !s.alias && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, она определяется алиасом или фреймом; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return false}
+if s.def.Kind == format.Field {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return false}
+if !format.IsPrepTerm(s.def.Text) && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» с прописной буквы — фрейм; значение получает параметр фрейма: «%s.A : …»", s.def.Text, s.def.Text)); return false}
+return true }
+// defBind: имя s.def связывается с toks; алиас, ведущий к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
+func (in *Interp) defBind(s *slot, toks []format.Value, env *Env) error {
 if s.alias {
 	chain, t := []string{s.def.Text}, toks[0]
 	for depth := 0; depth < 64; depth++ {
 		chain = append(chain, t.Text)
-		if t.Text == s.def.Text || (!format.IsPrepTerm(t.Text) && format.SameTerm(t.Text, s.def.Text)) {return none, fmt.Errorf("цикл алиасов: %s — алиас не может вести к самому себе", strings.Join(chain, " → "))}
+		if t.Text == s.def.Text || (!format.IsPrepTerm(t.Text) && format.SameTerm(t.Text, s.def.Text)) {return fmt.Errorf("цикл алиасов: %s — алиас не может вести к самому себе", strings.Join(chain, " → "))}
 		b, _ := env.find(t.Text)
 		if b == nil || len(b.pred) != 1 || (b.pred[0].Kind != format.Term && b.pred[0].Kind != format.Op) {break}
 		t = b.pred[0]}}
@@ -110,4 +108,4 @@ nb := &binding{pred: toks, env: env}
 if old, _ := env.find(s.def.Text); old != nil && !format.IsPrepTerm(s.def.Text) {nb.params = old.params}
 env.set(s.def.Text, nb)
 if in.OnFrame != nil && !format.IsPrepTerm(s.def.Text) && len(toks) == 1 && toks[0].Kind == format.Array {in.OnFrame(s.def.Text, toks[0].Items)}
-if s.alias && in.OnAlias != nil {in.OnAlias(s.def.Text, format.Canon(toks))}; return none, nil }
+if s.alias && in.OnAlias != nil {in.OnAlias(s.def.Text, format.Canon(toks))}; return nil }
