@@ -98,12 +98,6 @@ for _, u := range q.in.Unknown[min(r.known, len(q.in.Unknown)):] {
 	if e := appendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
 q.dropPendens()
 r.done <- r.turns }
-// pendens: pendens.json — вопрос, ждущий ответа, со снимком машины: тема, сеанс, предикация с вопросом и оставшиеся в строке (Rest), сколько нераспознанного было до задания (Known)
-type pendens struct {
-	Thema, Seans string
-	Rest         []string
-	Known        int
-	Machine      json.RawMessage}
 // savePendens: снимок машины перед вопросом — в pendens.json; вопрос не на границе записи — снимка нет, файл убирается
 func (q *Medium) savePendens(r *job) {
 m, ok := q.in.Snap(q.env)

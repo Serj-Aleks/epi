@@ -204,6 +204,8 @@ type kont struct {
 	aux    any
 	res    format.Value
 	va     format.Value}
+// opBlock…opFixer: виды записей стека (kont.op, machn.go)
+const (opBlock = iota; opPrep; opVia; opDef; opCall; opRecur; opReduc; opOrder; opVecsl; opMistk; opFixer)
 // sortSt: состояние order — слияние снизу вверх: a — текущий порядок, b — следующий; отрезки длины width, сливаются [lo,mid) и [mid,hi): i, j — откуда, o — куда; on — слияние идёт
 type sortSt struct {
 	name           string
@@ -228,3 +230,63 @@ type recurNode struct {
 	body *blockNode
 	zn   int
 	zf   *Frame}
+// snapshot: снимок; Envs, Binds, Psets — по номерам; ссылка на контекст: номер, -1 — нет, -2-r — корневой r (r-й предок корня)
+type snapshot struct {
+	Steps, Allowed, Caveo int
+	Used, Unknown        []string
+	Pends                []pend
+	Acc                  string
+	Stack                []int
+	Envs                 []snapEnv
+	Binds                []snapBind
+	Psets                []snapPset
+	Ks                   []snapKont}
+type snapEnv struct {
+	Parent int
+	Keys   []string
+	Binds  []int}
+// snapBind: связь; Root ≥ 0 — связь корневого контекста Root по имени Key (после перезапуска — та, что загружена, или новая)
+type snapBind struct {
+	Pred         string
+	One          bool
+	Env, Params  int
+	Depth        int
+	Kept, Solid  bool
+	Root         int
+	Key          string}
+type snapPset struct {
+	Idx   map[string]int
+	Cells []int}
+// snapKont: запись стека; узел записи не пишется — он в слоте предикации записи-блока под ней (Block — текст блока)
+type snapKont struct {
+	Op, Ph          uint8
+	I, Cnt, Mark    int
+	Local           bool
+	Env, Inst, Fr   int
+	Block, Name     string
+	Keep            []string
+	Olds            []int
+	NBs             int
+	Res, Va         string
+	Sort            *snapSort
+	Vecsl           *snapVecsl}
+type snapSort struct {
+	Name                   string
+	Fb                     int
+	A, B                   string
+	Width, Lo, Mid, Hi     int
+	I, J, O                int
+	On                     bool}
+type snapVecsl struct {
+	Str, Name, Out string
+	Fb             int
+	Ix             [][]int
+	N, Last, J     int}
+// snapper: обход графа — номера контекстов, связей и наборов параметров
+type snapper struct {
+	roots  []*Env
+	rootOf map[*binding]struct{ r int; k string }
+	envs   map[*Env]int
+	binds  map[*binding]int
+	psets  map[*pset]int
+	s      *snapshot}

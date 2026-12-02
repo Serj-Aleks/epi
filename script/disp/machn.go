@@ -3,7 +3,6 @@
 // узел (nodEval, nodus.go) даёт значение сразу или кладёт запись; запись выполняется по частям (ph), значение ребёнка приходит в acc
 package disp
 import ("errors"; "fmt"; "epi/script/format")
-const (opBlock = iota; opPrep; opVia; opDef; opCall; opRecur; opReduc; opOrder; opVecsl; opMistk; opFixer)
 // loop: выполнять записи выше base, пока не кончатся; ошибка или нераспознанное внутри fixer (caught) — до ближайшей записи fixer выше base,
 // она даёт пару с текстом; лимит (Stopped) и всё без fixer — записи снимаются (вызовы фреймов возвращают ячейки), ошибка — вверх
 func (in *Interp) loop(base int) (format.Value, error) { return in.loopAt(base, none) }
