@@ -39,8 +39,8 @@ const parts = await Promise.all(inc.map(n => vis.has(n.toLowerCase()) ? null : c
 return html.replace(/\x00I(\d+)\x00/g, (_, i) => parts[i] == null ? esc("{{" + inc[i] + "}}") : `<div class="cinc" title="${esc(inc[i])}">${parts[i]}</div>`); }
 // cardLinks: ссылки [[Имя]] ведут к концепту
 function cardLinks(box) { box.querySelectorAll("a.cref").forEach(a => a.onclick = e => { e.preventDefault(); nxGo(a.dataset.n); }); }
-// cardSet: значение параметра концепта без скобок
-function cardSet(c, k) { for (const l of c.lines || []) { if (l.startsWith(k + " : ")) return l.slice(k.length + 3).replace(/^\[\s*|\s*\]$/g, "").trim(); } return ""; }
+// cardSet: значение параметра концепта без скобок и кавычек (Tabs : "hrznt" — как Tabs : hrznt)
+function cardSet(c, k) { for (const l of c.lines || []) { if (l.startsWith(k + " : ")) return l.slice(k.length + 3).replace(/^\[\s*|\s*\]$/g, "").trim().replace(/^"(.*)"$/, "$1"); } return ""; }
 // cardRank: Rank концепта, без него 0
 function cardRank(c) { for (const l of c.lines || []) { const m = l.match(/^Rank : (\d+)/); if (m) return +m[1]; } return 0; }
 // cardOpen: собрать карточку отдельно и поставить целиком (правки подряд не дублируют линзы); имя сверяется без учёта регистра (NewSeans — карточка Newseans)

@@ -205,7 +205,7 @@ for _, r := range roots {
 	if r == q.themaDir() {dir = filepath.Dir(q.conceptFile(name))}
 	if p := filepath.Join(dir, base+".svg"); exists(p) {return p}
 	for _, ext := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", base+"."+ext); exists(p) {return p}}}; return "" }
-// settingList: имена в настройке-блоке концепта (Graph : [ nr ], List : [ Taxon ])
+// settingList: имена в настройке-блоке концепта (Graph : [ nr ], List : [ Taxon ]); одно значение строкой — тоже (Graph : "nr")
 func settingList(path, key string) []string {
 b, err := os.ReadFile(path)
 if err != nil {return nil}
@@ -213,7 +213,9 @@ lines, _ := conceptLines(b)
 for _, l := range lines {
 	if !isParam(l) || !format.SameTerm(lineKey(l), key) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
-	if err == nil {return names(vs)}}; return nil }
+	if err != nil {continue}
+	if len(vs) == 1 && vs[0].Kind == format.String {return []string{vs[0].Text}}
+	return names(vs)}; return nil }
 // exists: файл есть
 func exists(path string) bool {_, err := os.Stat(path); return err == nil }
 // capital: имя объекта с прописной

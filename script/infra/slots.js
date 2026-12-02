@@ -4,7 +4,7 @@
 async function lensSlots(box, c) {
 if (c.system) { box.append(el("cbodyline", "системный фрейм sdict — только чтение, правка через репозиторий")); for (const l of c.lines || []) box.append(el("cbodyline", l)); return; }
 if (!pvals) pvals = await api("/api/pvalues").catch(() => ({}));
-for (const [n, vs] of Object.entries(pvals)) if (!document.getElementById("pv-" + n)) { const d = document.createElement("datalist"); d.id = "pv-" + n; vs.forEach(x => { const o = document.createElement("option"); o.value = x; d.append(o); }); document.body.append(d); }
+for (const [n, vs] of Object.entries(pvals)) if (!document.getElementById("pv-" + n)) { const d = document.createElement("datalist"); d.id = "pv-" + n; vs.forEach(x => { const o = document.createElement("option"); o.value = /^\p{Ll}/u.test(x) ? `"${x}"` : x; d.append(o); }); document.body.append(d); }
 const send = (k, v) => { k = k.trim(); v = v.trim(); if (!k) return; inp.value = c.name + "." + k + " :" + (v ? " " + v : linkKeys.includes(k) ? " []" : ""); document.getElementById("f").requestSubmit(); };
 const pvList = key => { const n = Object.keys(pvals).find(x => x.toLowerCase() === (key || "").trim().toLowerCase()); return n ? "pv-" + n : ""; };
 const row = (key, val, inv) => { const r = el("crow");
