@@ -1,6 +1,6 @@
 // epi/script/infra/thema.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
 // темы автора: тема — папка thema/<Имя> с протоколом prtcl и концептами (путь из букв имени, строки «Параметр : предикация»)
 // активная тема одна, системный лексикон lexic — общий
 // themaRoot, themaDir: папка тем и папка активной темы
@@ -14,26 +14,23 @@ if err != nil {return nil, err}
 var ts []string
 for _, e := range es {if e.IsDir() {ts = append(ts, e.Name())}}
 sort.Slice(ts, func(i, j int) bool {return q.aLess(ts[i], ts[j])}); return ts, nil }
-// checkName: имя темы — с прописной буквы, любой алфавит, без пробелов и разделителей пути
-func checkName(name string) error {
-r, _ := utf8.DecodeRuneInString(name)
-switch {
-case name == "": return fmt.Errorf("имя темы пусто")
-case !unicode.IsUpper(r): return fmt.Errorf("имя темы пишется с прописной буквы (объект)")
-case utf8.RuneCountInString(name) > 64: return fmt.Errorf("имя темы длиннее 64 знаков")
-case strings.ContainsAny(name, "/\\:*?\"<>|") || strings.IndexFunc(name, unicode.IsSpace) >= 0: return fmt.Errorf("в имени темы — пробел или недопустимый знак")}; return nil }
+// checkName: имя темы или концепта — правило допустимого имени (с прописной, до 64 знаков, без пробелов и разделителей пути) — системный фрейм Prob; ошибка — его текст
+func (q *Medium) checkName(name string) error {
+v, err := q.core.Invoke("Prob", []format.Value{{Kind: format.String, Text: name}}, q.cenv)
+if err != nil {return err}
+if v.Kind == format.String {return errors.New(v.Text)}; return nil }
 // themeExists: имя занято (без учёта регистра)
 func (q *Medium) themeExists(name string) (string, bool) {
 ts, _ := q.themes()
 for _, t := range ts {if format.SameTerm(t, name) {return t, true}}; return "", false }
 // createTheme: новая тема с протоколом prtcl
 func (q *Medium) createTheme(name string) error {
-if err := checkName(name); err != nil {return err}
+if err := q.checkName(name); err != nil {return err}
 if t, ok := q.themeExists(name); ok {return fmt.Errorf("тема %s уже есть", t)}
 if err := os.MkdirAll(filepath.Join(q.themaRoot(), name, "prtcl"), 0755); err != nil {return err}; return q.switchTheme(name) }
 // renameTheme: переименование папки темы; ссылок на имя темы внутри нет
 func (q *Medium) renameTheme(old, name string) error {
-if err := checkName(name); err != nil {return err}
+if err := q.checkName(name); err != nil {return err}
 cur, ok := q.themeExists(old)
 if !ok {return fmt.Errorf("темы %s нет", old)}
 if t, ok := q.themeExists(name); ok && t != cur {return fmt.Errorf("тема %s уже есть", t)}

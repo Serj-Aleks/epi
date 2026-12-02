@@ -52,7 +52,7 @@ if p := q.dictFile("numer", w); exists(p) {if l, err := os.ReadFile(p); err == n
 if n, ok := d.obj[w]; ok {return "thema", n}; return "", "" }
 // learnName: слово w — концепт name в папке root: совпало с именем — новый концепт, иначе синоним (Alias)
 func (q *Medium) learnName(root, w, name string, idx map[string]string) bool {
-if checkName(name) != nil {return false}
+if q.checkName(name) != nil {return false}
 path := q.letterPath(root, name)
 if strings.EqualFold(name, w) {
 	if !exists(path) {if err := writeLines(path, nil); err != nil {return false}}
