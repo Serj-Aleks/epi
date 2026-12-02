@@ -1,6 +1,6 @@
 // epi/script/infra/prtcl.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
 func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.uic") }
@@ -63,32 +63,68 @@ if err != nil {return err}
 if _, err := f.WriteString(text); err != nil {f.Close(); return err}; return f.Close() }
 // start: интерпретация в отдельной горутине — вопросы диспетчера уходят в браузер, ответы возвращаются
 // на каждую предикацию строки свой ответ, в сеанс — сразу (перезапуск сервера не теряет сделанного); непрочитанное — как нераспознанное (вопрос, не ошибка)
-// нераспознанное — в ignor.uic как есть, нечитаемое — строкой
 func (q *Medium) start(text string) *job {
-r := &job{questions: make(chan ask), answers: make(chan string), done: make(chan []Turn, 1)}
-known := len(q.in.Unknown)
-q.in.Ask = func(question string) bool {r.questions <- ask{Text: question}; return <-r.answers == "y"}
-q.choose = func(text string, opts []string) string {r.questions <- ask{Text: text, Options: opts}; return <-r.answers}
+r := q.newJob(len(q.in.Unknown))
 go func() {
 	preds, err := disp.Split(text)
-	var ts []Turn
-	add := func(t Turn) {
-		ts, q.turns = append(ts, t), append(q.turns, t)
-		if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)}}
 	if err != nil {
 		q.in.Unreadable(text, err)
-		add(Turn{Pred: text, Answer: "@none"})}
-	for i, p := range preds {
-		r.rest = preds[i:]
-		v, err := q.in.Run(p, q.env)
-		t := Turn{Pred: p, Answer: v.String(), Frames: append([]string(nil), q.in.Used...)}
-		if err != nil {t.Answer, t.Error = err.Error(), true}
-		add(t)}
-	for _, u := range q.in.Unknown[known:] {
-		line := u
-		if _, err := format.Parse(u); err != nil {line = format.Value{Kind: format.String, Text: u}.String()}
-		if e := appendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
-	r.done <- ts}(); return r }
+		r.add(q, Turn{Pred: text, Answer: "@none"})}
+	q.runPreds(r, preds, nil)}(); return r }
+// newJob: задание — вопросы диспетчера (Ask, choose) уходят в браузер; перед вопросом на границе записи — снимок машины в pendens.json (savePendens),
+// вопрос из Go-кода (выбор, нечитаемое) — снимка нет; known — сколько нераспознанного было до задания
+func (q *Medium) newJob(known int) *job {
+r := &job{questions: make(chan ask), answers: make(chan string), done: make(chan []Turn, 1), known: known}
+q.in.Ask = func(question string) bool {q.savePendens(r); r.questions <- ask{Text: question}; return <-r.answers == "y"}
+q.choose = func(text string, opts []string) string {q.dropPendens(); r.questions <- ask{Text: text, Options: opts}; return <-r.answers}; return r }
+// add: ход — в задание, в диалог и сразу в сеанс
+func (r *job) add(q *Medium, t Turn) {
+r.turns, q.turns = append(r.turns, t), append(q.turns, t)
+if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)} }
+// runPreds: предикации строки по очереди, на каждую — ход; first — значение первой уже идёт (продолжение снимка, Resume);
+// в конце нераспознанное — в ignor.uic как есть, нечитаемое — строкой; снимка больше нет
+func (q *Medium) runPreds(r *job, preds []string, first func() (format.Value, error)) {
+for i, p := range preds {
+	r.rest = preds[i:]
+	var v format.Value
+	var err error
+	if i == 0 && first != nil {v, err = first()} else {v, err = q.in.Run(p, q.env)}
+	t := Turn{Pred: p, Answer: v.String(), Frames: append([]string(nil), q.in.Used...)}
+	if err != nil {t.Answer, t.Error = err.Error(), true}
+	r.add(q, t)}
+for _, u := range q.in.Unknown[min(r.known, len(q.in.Unknown)):] {
+	line := u
+	if _, err := format.Parse(u); err != nil {line = format.Value{Kind: format.String, Text: u}.String()}
+	if e := appendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
+q.dropPendens()
+r.done <- r.turns }
+// pendens: pendens.json — вопрос, ждущий ответа, со снимком машины: тема, сеанс, предикация с вопросом и оставшиеся в строке (Rest), сколько нераспознанного было до задания (Known)
+type pendens struct {
+	Thema, Seans string
+	Rest         []string
+	Known        int
+	Machine      json.RawMessage}
+// savePendens: снимок машины перед вопросом — в pendens.json; вопрос не на границе записи — снимка нет, файл убирается
+func (q *Medium) savePendens(r *job) {
+m, ok := q.in.Snap(q.env)
+if !ok {q.dropPendens(); return}
+b, err := json.Marshal(pendens{Thema: q.theme, Seans: q.cur, Rest: r.rest, Known: r.known, Machine: m})
+if err == nil {err = os.WriteFile(q.pendensPath(), b, 0644)}
+if err != nil {log.Printf("pendens.json: %v", err)} }
+// dropPendens: снимка нет
+func (q *Medium) dropPendens() {
+if err := os.Remove(q.pendensPath()); err != nil && !os.IsNotExist(err) {log.Print(err)} }
+// resumePendens: при запуске — снимок той же темы и сеанса: машина восстанавливается, вопрос задаётся снова, строка выполняется дальше; нет или не восстановился — false
+func (q *Medium) resumePendens() bool {
+b, err := os.ReadFile(q.pendensPath())
+if err != nil {return false}
+var p pendens
+if err := json.Unmarshal(b, &p); err != nil || !format.SameTerm(p.Thema, q.theme) || p.Seans != q.cur || len(p.Rest) == 0 || q.closed {log.Printf("pendens.json не к этому сеансу или не читается: %v", err); q.dropPendens(); return false}
+if err := q.in.Restore(p.Machine, q.env); err != nil {log.Printf("pendens.json: %v", err); q.dropPendens(); return false}
+r := q.newJob(p.Known)
+q.pPred = strings.Join(p.Rest, " . ")
+go q.runPreds(r, p.Rest, q.in.Resume)
+q.wait(r); return true }
 // wait: следующий вопрос или результат
 func (q *Medium) wait(r *job) Reply {
 select {

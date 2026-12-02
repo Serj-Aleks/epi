@@ -28,7 +28,9 @@ type job struct {
 	questions chan ask
 	answers   chan string // «y», «n» или выбранный вариант
 	done      chan []Turn
-	rest      []string}
+	rest      []string // предикация, на которой задание, и оставшиеся в строке
+	turns     []Turn
+	known     int}     // сколько нераспознанного было до задания
 // Medium — среда интерпретатора, состояние: фреймы-интерпретаторы общие, контекст — у сеанса
 type Medium struct {
 	mu      sync.Mutex

@@ -61,7 +61,7 @@ if t, s, p := q.loadState(); t != "" {
 	if cur, ok := q.themeExists(t); ok {
 		if err := q.switchTheme(cur); err == nil {
 			if s != "" && s != q.cur && exists(q.seans(s)) {if err := q.switchTo(s); err != nil {return err}}
-			if p != nil && s == q.cur {q.interrupted(p[0], p[1]); q.saveState()}; return nil} else {log.Printf("тема %s не загрузилась: %v", cur, err); q.theme = ""}}}
+			if s == q.cur && !q.resumePendens() && p != nil {q.interrupted(p[0], p[1]); q.saveState()}; return nil} else {log.Printf("тема %s не загрузилась: %v", cur, err); q.theme = ""}}}
 best, last := ts[0], ""
 for _, t := range ts {
 	q.theme = t
@@ -74,6 +74,8 @@ for i, t := range append([]string{best}, ts...) {
 	log.Printf("тема %s не загрузилась: %v", t, err); q.theme = ""}; return nil }
 // statePath, saveState, loadState: state.uic — тема и сеанс, где автор остановился; Pendens — вопрос, ждущий ответа: [ "предикация и оставшиеся в строке" "вопрос" ]
 func (q *Medium) statePath() string {return filepath.Join(q.dir, "state.uic") }
+// pendensPath: pendens.json — рядом со state.uic (savePendens)
+func (q *Medium) pendensPath() string {return filepath.Join(q.dir, "pendens.json") }
 func (q *Medium) saveState() {
 ls := []string{"Thema : " + q.theme, "Seans : " + q.cur}
 if q.pRest != "" {ls = append(ls, "Pendens : "+format.Canon([]format.Value{strList([]string{q.pRest, q.pQuest})}))}
