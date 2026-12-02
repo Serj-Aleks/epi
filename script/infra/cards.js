@@ -32,9 +32,9 @@ const sat = await api("/api/sat?name=" + encodeURIComponent(name) + "&ext=" + ex
 const raw = sat.text || "";
 if (!raw.trim()) return "";
 const inc = [], vis = new Set(seen).add(c.name.toLowerCase());
-const mark = s => s.replace(/\{\{([^{}]+)\}\}/g, (_, n) => { inc.push(n.trim()); return `\x00I${inc.length - 1}\x00`; });
-const marked = () => raw.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((p, i) => i % 2 ? p : mark(p)).join("");
-const html = ext === "md" ? mark(sat.html || "") : ext === "html" ? refLinks(marked()) : ext === "svg" ? marked() : "<pre>" + esc(marked()) + "</pre>";
+const hold = s => s.replace(/\{\{([^{}]+)\}\}/g, (_, n) => { inc.push(n.trim()); return `\x00I${inc.length - 1}\x00`; });
+const marked = () => raw.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((p, i) => i % 2 ? p : hold(p)).join("");
+const html = ext === "md" ? hold(sat.html || "") : ext === "html" ? refLinks(marked()) : ext === "svg" ? marked() : "<pre>" + esc(marked()) + "</pre>";
 const parts = await Promise.all(inc.map(n => vis.has(n.toLowerCase()) ? null : cardRender(n, "", vis).catch(() => null)));
 return html.replace(/\x00I(\d+)\x00/g, (_, i) => parts[i] == null ? esc("{{" + inc[i] + "}}") : `<div class="cinc" title="${esc(inc[i])}">${parts[i]}</div>`); }
 // cardLinks: ссылки [[Имя]] ведут к концепту
