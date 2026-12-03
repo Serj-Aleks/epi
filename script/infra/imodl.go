@@ -1,5 +1,5 @@
-// epi/script/infra/model.go
-// model: запись моделей в файл концепта (модели — disp/model.go): индексы новых моделей (Gindx), параметры строками «Имя : значение»
+// epi/script/infra/imodl.go
+// imodl: запись моделей в файл концепта (модели — disp/dmodl.go): индексы новых моделей (Gindx), параметры строками «Имя : значение»
 package main
 import ("fmt"; "log"; "os"; "strings"; "epi/script/disp"; "epi/script/format")
 // (q) indexModels: модели без индекса — следующие свободные после наибольшего (Gindx)

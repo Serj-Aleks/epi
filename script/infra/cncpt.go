@@ -21,7 +21,7 @@ if err := os.WriteFile(tmp, []byte(strings.Join(lines, "\n")+"\n"), 0644); err !
 // conceptFile: файл концепта темы — по указателю (клон лежит по пути другого концепта), иначе по буквам имени
 func (q *Medium) conceptFile(name string) string {
 if p, ok := q.cidx[strings.ToLower(name)]; ok {return p}; return q.letterPath(q.themaDir(), name) }
-// conceptLines: параметры концепта строками «Параметр : значение» (модели вне тела, model.go) и строки тела прежней записи
+// conceptLines: параметры концепта строками «Параметр : значение» (модели вне тела, dmodl.go) и строки тела прежней записи
 func conceptLines(b []byte) ([]string, error) {
 ms, legacy, err := disp.ReadModels(b)
 if err != nil {return nil, err}; return append(disp.ParamLines(ms), legacy...), nil }
