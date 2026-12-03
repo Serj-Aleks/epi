@@ -46,7 +46,22 @@ var out []*Model
 for i := range ms {
 	m := &ms[i]
 	if _, ok := body[m.G]; (ok && m.G != "") || m == cm {continue}
+	if l, _, err := m.slots(); err != nil || !isName(l) {continue}
 	out = append(out, m)}; return out }
+// ModelSlot: ключ «l-OOT» / «r-OOT» — слот модели по индексу: сторона (l, r) и индекс
+func ModelSlot(k string) (string, string, bool) {
+m := slotKey.FindStringSubmatch(k)
+if m == nil {return "", "", false}; return m[1], m[2], true }
+// SlotRows: модели тела для линзы — по Corpus, затем модели с индексом не по Corpus и не параметры (слева не имя), последней — сама Corpus
+func SlotRows(ms []Model) []Model {
+body, cm := CorpusOf(ms)
+out := make([]Model, len(body))
+var rest []Model
+for _, m := range ms {
+	if j, ok := body[m.G]; ok && m.G != "" {out[j] = m; continue}
+	if l, _, err := m.slots(); m.G != "" && (err != nil || !isName(l)) {rest = append(rest, m)}}
+out = append(out, rest...)
+if cm != nil {out = append(out, *cm)}; return out }
 // ParamLines: модели вне тела строками «Имя : значение»; в слоте несколько имён без препозиции — список [ … ]
 func ParamLines(ms []Model) []string {
 var out []string

@@ -129,10 +129,10 @@ if len(r) > 0 {r[0] = unicode.ToUpper(r[0])}; return string(r) }
 // caseHint: подсказка — неопределённый терм со строчной читается как препозиция, а имелся в виду, вероятно, объект
 func caseHint(toks []format.Value, env *Env) string {
 for _, t := range toks {if t.Kind == format.Term && format.IsPrepTerm(t.Text) {if b, _ := env.find(t.Text); b == nil {return fmt.Sprintf(" («%s» со строчной буквы — препозиция; объект пишется с прописной: «%s»)", t.Text, upperFirst(t.Text))}}}; return "" }
-// splitField: «Фрейм.Параметр» → фрейм и параметр, оба с прописной
+// splitField: «Фрейм.Параметр» → фрейм и параметр, оба с прописной; параметр «l-OOT» / «r-OOT» — слот модели по индексу (ModelSlot)
 func splitField(t string) (frame, param string, ok bool) {
 f, p, ok := strings.Cut(t, ".")
-if !ok || strings.Contains(p, ".") || format.IsPrepTerm(f) || format.IsPrepTerm(p) {return "", "", false}; return f, p, true }
+if !ok || strings.Contains(p, ".") || format.IsPrepTerm(f) || format.IsPrepTerm(p) && !slotKey.MatchString(p) {return "", "", false}; return f, p, true }
 // frameValue: фрейм как значение — объектный блок его параметров
 func frameValue(b *binding) format.Value {
 var keys []string

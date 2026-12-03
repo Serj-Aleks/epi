@@ -89,6 +89,7 @@ for i, p := range preds {
 	var v format.Value
 	var err error
 	if i == 0 && first != nil {v, err = first()} else {v, err = q.in.Run(p, q.env)}
+	if len(q.reload) > 0 {q.reloadFrames()}
 	t := Turn{Pred: p, Answer: v.String(), Frames: append([]string(nil), q.in.Used...)}
 	if err != nil {t.Answer, t.Error = err.Error(), true}
 	r.addTurn(q, t)}

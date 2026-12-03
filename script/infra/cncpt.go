@@ -25,9 +25,10 @@ if p, ok := q.cidx[strings.ToLower(name)]; ok {return p}; return q.letterPath(q.
 func conceptLines(b []byte) ([]string, error) {
 ms, legacy, err := disp.ReadModels(b)
 if err != nil {return nil, err}; return append(disp.ParamLines(ms), legacy...), nil }
-// writeConcept: параметр фрейма автора строкой в файле концепта (темы или корня lexic/radix) — у системного фрейма (sdict) в концепт темы, повторное определение заменяет строку; синонимы — группа
+// writeConcept: «Фрейм.l-OOT : …» / «Фрейм.r-OOT : …» — слот модели (writeSlot); иначе параметр фрейма автора строкой в файле концепта (темы или корня lexic/radix) — у системного фрейма (sdict) в концепт темы, повторное определение заменяет строку; синонимы — группа
 func (q *Medium) writeConcept(frame, param string, pred []format.Value) error {
 if q.theme == "" {return nil}
+if side, g, ok := disp.ModelSlot(param); ok {return q.writeSlot(frame, side, g, pred)}
 if root, ok := q.linkRoot(param); ok {return q.writeLink(frame, param, pred, root, false)}
 if format.SameTerm(param, "Rank") {return q.writeRank(frame, pred)}
 if format.SameTerm(param, "Locus") {return q.writeLocus(frame, pred)}

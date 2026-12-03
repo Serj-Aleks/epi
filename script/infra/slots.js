@@ -1,8 +1,11 @@
-// script/infra/slots.js — линза ⊞ слоты: строки концепта с правкой, подбор имени и значения параметра
+// script/infra/slots.js — линза ⊞ слоты: строки концепта с правкой, подбор имени и значения параметра; модели тела — левый и правый слот
 // lensSlots: ⊞ строки концепта — значение без служебных знаков (bare), ✓ собирает запись (value: список Plura — в [ ], слово — строкой) и отправляет «Концепт.Параметр : значение» в строку ввода; пустое — «Концепт.Параметр :», у списка — [] (Rank : — не таксон)
 // системный фрейм (sdict) — строки без правки; у связи правится только прямой список, обратный ведёт script; первая строка — имя (rename), вторая — место (Locus), последняя — новый параметр с подбором имени (системные и уже есть в теме); у параметра из Spectr — подбор значения
 async function lensSlots(box, c) {
-if (c.system) { box.append(el("cbodyline", "системный фрейм sdict — только чтение, правка через репозиторий")); for (const l of c.lines || []) box.append(el("cbodyline", l)); return; }
+if (c.system) { box.append(el("cbodyline", "системный фрейм sdict — только чтение, правка через репозиторий"));
+  for (const l of c.lines || []) { const m = l.match(/^(\S+) :(?: (.*))?$/u), r = el("crow"); if (!m) { box.append(el("cbodyline", l)); continue; } r.append(el("ckey", m[1]), el("cval", m[2] || "")); box.append(r); }
+  for (const m of c.models || []) { const r = el("crow"); r.title = m.g; const k = el("ckey", m.l); k.title = m.l; r.append(k, el("cval", m.r)); box.append(r); }
+  return; }
 if (!pvals) pvals = await api("/api/pvalues").catch(() => ({}));
 const vals = pvals.values || {}, plura = new Set((pvals.plura || []).map(x => x.toLowerCase())), isList = k => plura.has((k || "").trim().toLowerCase());
 for (const [n, vs] of Object.entries(vals)) if (!document.getElementById("pv-" + n)) { const d = document.createElement("datalist"); d.id = "pv-" + n; vs.forEach(x => { const o = document.createElement("option"); o.value = x; d.append(o); }); document.body.append(d); }
@@ -32,5 +35,18 @@ for (const l of c.lines || []) {
   if (linkKeys.includes(m[1]) && m[2].startsWith("[")) { const j = m[2].indexOf("]"); row(m[1], m[2].slice(0, j + 1), m[2].slice(j + 1).trim()); }
   else row(m[1], m[2]); }
 row(null, "");
+// модели тела: левый и правый слот с правкой, ✓ — «Концепт.l-OOT : [ … ]», «Концепт.r-OOT : [ … ]» (что изменилось); у Corpus левый слот не правится; последняя строка — новая модель (индекс next, в конец Corpus)
+const mrow = (g, l, r, fresh) => { const w = el("crow"); w.title = g;
+  const kl = l === "Corpus" ? el("ckey", l) : document.createElement("input"); if (kl.tagName === "INPUT") { kl.className = "ckey"; kl.value = l; kl.title = l; kl.spellcheck = false; if (fresh) kl.placeholder = "l-" + g; }
+  const kr = document.createElement("textarea"); kr.className = "cval"; kr.value = r; kr.spellcheck = false; kr.rows = 1; if (fresh) kr.placeholder = "r-" + g;
+  const fit = () => { kr.style.height = "auto"; kr.style.height = kr.scrollHeight + "px"; }; kr.oninput = () => { kr.value = kr.value.replace(/\n/g, " "); fit(); }; requestAnimationFrame(fit);
+  const ok = document.createElement("button"); ok.textContent = "✓"; ok.title = "record";
+  ok.onclick = async () => { const nl = kl.tagName === "INPUT" ? kl.value.trim() : l, nr = kr.value.trim(); if (fresh && (!nl || !nr)) return;
+    if (nl && nl !== l && !await runPred(c.name + ".l-" + g + " : [ " + nl + " ]")) return;
+    if (nr && nr !== r) await runPred(c.name + ".r-" + g + " : [ " + nr + " ]"); };
+  kr.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } };
+  w.append(kl, kr, ok); box.append(w); };
+for (const m of c.models || []) mrow(m.g, m.l, m.r, false);
+if (c.next) mrow(c.next, "", "", true);
 const dl = document.createElement("datalist"), have = new Set((c.lines || []).map(l => l.split(" ")[0].toLowerCase()).concat("locus")); dl.id = "pnames"; box.append(dl);
 api("/api/params").then(ps => ps.filter(p => !have.has(p.toLowerCase())).forEach(p => { const o = document.createElement("option"); o.value = p; dl.append(o); })).catch(() => {}); }
