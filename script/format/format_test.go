@@ -37,10 +37,10 @@ for _, src := range append(authorExamples, epiExamples...) {
 	v, err := Parse(src)
 	if err != nil {t.Errorf("%q: %v", src, err); continue}
 	canon := Canon(v)
-	v2, err := Parse(canon)
+	rv, err := Parse(canon)
 	if err != nil {t.Errorf("канонический текст не читается: %q: %v", canon, err); continue}
-	if !same(v, v2) {t.Errorf("обход меняет дерево: %q → %q", src, canon)}
-	if Canon(v2) != canon {t.Errorf("канонический текст меняется при повторном обходе: %q", canon)}} }
+	if !same(v, rv) {t.Errorf("обход меняет дерево: %q → %q", src, canon)}
+	if Canon(rv) != canon {t.Errorf("канонический текст меняется при повторном обходе: %q", canon)}} }
 func same(a, b []Value) bool {
 if len(a) != len(b) {return false}
 for i := range a {if a[i].Kind != b[i].Kind || a[i].Text != b[i].Text || !same(a[i].Items, b[i].Items) {return false}}; return true }
@@ -124,5 +124,5 @@ if err != nil {t.Fatal(err)}
 got := Canon(v)
 want := "A : 1\nB : [ X : 2\nY : 3 ] C\nD"
 if got != want {t.Fatalf("канонический текст:\n%q\nожидалось\n%q", got, want)}
-v2, _ := Parse(got)
-if Canon(v2) != got {t.Fatal("повторный обход меняет текст")} }
+rv, _ := Parse(got)
+if Canon(rv) != got {t.Fatal("повторный обход меняет текст")} }

@@ -35,26 +35,26 @@ if werr != nil {t.Fatalf("без перерыва: %v", werr)}
 if len(qs) < 8 {t.Fatalf("вопросов %d — программа не задевает записи: %v", len(qs), qs)}
 t.Logf("ответ %s, вопросов %d", want, len(qs))
 for n := range qs {
-	var in1 *disp.Interp
-	var env1 *disp.Env
+	var inq *disp.Interp
+	var envq *disp.Env
 	var snap []byte
 	k := 0
 	file = nil
-	in1, env1 = fresh(func(q string) bool {
+	inq, envq = fresh(func(q string) bool {
 		if k == n {
-			b, ok := in1.Snap(env1)
+			b, ok := inq.Snap(envq)
 			if !ok {t.Fatalf("вопрос %d «%s»: снимка нет", n, q)}
 			snap = b
 			panic(halt{})}
 		k++; return true})
 	func() {
 		defer func() {if r := recover(); r != nil {if _, ok := r.(halt); !ok {panic(r)}}}()
-		in1.Run(prog, env1)}()
+		inq.Run(prog, envq)}()
 	if snap == nil {t.Fatalf("вопрос %d не задан", n)}
 	var asked []string
-	in2, env2 := fresh(func(q string) bool {asked = append(asked, q); return true})
-	if err := in2.Restit(snap, env2); err != nil {t.Fatalf("вопрос %d: %v", n, err)}
-	got, err := in2.Contin()
+	inr, envr := fresh(func(q string) bool {asked = append(asked, q); return true})
+	if err := inr.Restit(snap, envr); err != nil {t.Fatalf("вопрос %d: %v", n, err)}
+	got, err := inr.Contin()
 	if err != nil || got.String() != want.String() {t.Errorf("вопрос %d «%s»: %s %v, ожидалось %s", n, qs[n], got, err, want)}
 	if !slices.Equal(asked, qs[n:]) {t.Errorf("вопрос %d: после продолжения вопросы\n%v\nожидались\n%v", n, asked, qs[n:])}
-	if !slices.Equal(in2.Unknown, in.Unknown) {t.Errorf("вопрос %d: база нераспознанного %v, ожидалась %v", n, in2.Unknown, in.Unknown)}} }
+	if !slices.Equal(inr.Unknown, in.Unknown) {t.Errorf("вопрос %d: база нераспознанного %v, ожидалась %v", n, inr.Unknown, in.Unknown)}} }

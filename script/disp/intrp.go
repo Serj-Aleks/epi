@@ -22,36 +22,36 @@ if b {return vtrue}; return vfals }
 // recur, trans, nexus, qwest, qwizt, clone, rename, import, union — ядро задаёт среда (Interp.recur, Interp.Raw, словари)
 func baseFrames() []*Frame {
 arith := func(op func(x, y float64) (float64, bool)) Prep {return func(a, b *format.Value) (format.Value, bool) {
-		x, xi, ok1 := num(a)
-		y, yi, ok2 := num(b)
-		if a == nil {x, xi, ok1 = 0, true, true}
-		if !ok1 || !ok2 {return none, false}
+		x, xi, oka := num(a)
+		y, yi, okb := num(b)
+		if a == nil {x, xi, oka = 0, true, true}
+		if !oka || !okb {return none, false}
 		r, ok := op(x, y)
 		if !ok {return none, false}; return number(r, xi && yi), true}}
 cmp := func(op func(x, y float64) bool) Prep {return func(a, b *format.Value) (format.Value, bool) {
-		if s, ok1 := text(a); ok1 {if t, ok2 := text(b); ok2 {return flag(op(float64(strings.Compare(s, t)), 0)), true}}
-		x, _, ok1 := num(a)
-		y, _, ok2 := num(b)
-		if !ok1 || !ok2 {return none, false}; return flag(op(x, y)), true}}
+		if s, oka := text(a); oka {if t, okb := text(b); okb {return flag(op(float64(strings.Compare(s, t)), 0)), true}}
+		x, _, oka := num(a)
+		y, _, okb := num(b)
+		if !oka || !okb {return none, false}; return flag(op(x, y)), true}}
 eq := func(neg bool) Prep {return func(a, b *format.Value) (format.Value, bool) {
 		if a == nil {return none, false}
-		x, _, ok1 := num(a)
-		y, _, ok2 := num(b)
-		e := ok1 && ok2 && x == y || !(ok1 && ok2) && congr(*a, *b); return flag(e != neg), true}}
+		x, _, oka := num(a)
+		y, _, okb := num(b)
+		e := oka && okb && x == y || !(oka && okb) && congr(*a, *b); return flag(e != neg), true}}
 whole := func(op func(x, y int64) int64) Prep {return func(a, b *format.Value) (format.Value, bool) {
 		if a == nil || b == nil || a.Kind != format.Integer || b.Kind != format.Integer {return none, false}
-		x, err1 := strconv.ParseInt(a.Text, 10, 64)
-		y, err2 := strconv.ParseInt(b.Text, 10, 64)
-		if err1 != nil || err2 != nil || y == 0 {return none, false}; return format.Value{Kind: format.Integer, Text: strconv.FormatInt(op(x, y), 10)}, true}}
+		x, erra := strconv.ParseInt(a.Text, 10, 64)
+		y, errb := strconv.ParseInt(b.Text, 10, 64)
+		if erra != nil || errb != nil || y == 0 {return none, false}; return format.Value{Kind: format.Integer, Text: strconv.FormatInt(op(x, y), 10)}, true}}
 plusOnlyInfix := func(p Prep) Prep {return func(a, b *format.Value) (format.Value, bool) {if a == nil {return none, false}; return p(a, b)}}
 arifm := map[string]Prep{
 	"+": plusOnlyInfix(arith(func(x, y float64) (float64, bool) { return x + y, true })),
 	"-": arith(func(x, y float64) (float64, bool) { return x - y, true }),
 	"*": plusOnlyInfix(arith(func(x, y float64) (float64, bool) { return x * y, true })),
 	"/": plusOnlyInfix(func(a, b *format.Value) (format.Value, bool) {
-		x, _, ok1 := num(a)
-		y, _, ok2 := num(b)
-		if !ok1 || !ok2 || y == 0 {return none, false}; return number(x/y, false), true}),
+		x, _, oka := num(a)
+		y, _, okb := num(b)
+		if !oka || !okb || y == 0 {return none, false}; return number(x/y, false), true}),
 	"//": plusOnlyInfix(whole(func(x, y int64) int64 {return x / y})),
 	"%": plusOnlyInfix(whole(func(x, y int64) int64 {return x % y})),}
 logic := map[string]Prep{
@@ -62,9 +62,9 @@ logic := map[string]Prep{
 	"=":  eq(false),
 	"<>": eq(true),}
 boolean := func(op func(x, y bool) bool) Prep {return func(a, b *format.Value) (format.Value, bool) {
-		x, ok1 := flagOf(a)
-		y, ok2 := flagOf(b)
-		if !ok1 || !ok2 {return none, false}; return flag(op(x, y)), true}}
+		x, oka := flagOf(a)
+		y, okb := flagOf(b)
+		if !oka || !okb {return none, false}; return flag(op(x, y)), true}}
 logic["&"] = boolean(func(x, y bool) bool { return x && y })
 logic["|"] = boolean(func(x, y bool) bool { return x || y })
 logic["non"] = func(a, b *format.Value) (format.Value, bool) {x, ok := flagOf(b); if a != nil || !ok {return none, false}; return flag(!x), true}

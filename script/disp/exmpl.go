@@ -17,14 +17,14 @@ func exmplFrame() *Frame {
 k := map[string]Prep{
 	"analg": func(a, b *format.Value) (format.Value, bool) {
 		s, ok := text(a)
-		p, ok2 := text(b)
-		if !ok || !ok2 {return none, false}
-		whole, ok3 := compiled(`^(?:` + p + `)$`)
-		if !ok3 {return none, false}; return flag(whole.MatchString(s)), true},
+		p, okb := text(b)
+		if !ok || !okb {return none, false}
+		whole, okw := compiled(`^(?:` + p + `)$`)
+		if !okw {return none, false}; return flag(whole.MatchString(s)), true},
 	"total": func(a, b *format.Value) (format.Value, bool) {
 		s, ok := text(a)
-		re, ok2 := pattern(b)
-		if !ok || !ok2 {return none, false}
+		re, okb := pattern(b)
+		if !ok || !okb {return none, false}
 		out := format.Value{Kind: format.Array, Items: []format.Value{}}
 		for _, m := range re.FindAllStringSubmatch(s, -1) {out.Items = append(out.Items, strs(m))}; return out, true},
 	"vecsl": func(a, b *format.Value) (format.Value, bool) {return none, false},}
