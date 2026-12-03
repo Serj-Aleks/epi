@@ -138,7 +138,7 @@ defer func() {q.in.OnParam, q.in.OnFrame, q.in.Ask = on, of, ak}()
 if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict")); err != nil {return err}
 if t, ok := q.themeExists(sysTheme); ok && !format.SameTerm(t, q.theme) {if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.themaRoot(), t)); err != nil {return err}}; return q.loadConceptsIn(q.in, q.env, q.themaDir()) }
 // loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — модели по Corpus (bodyLines);
-// тело прежней записи (Corpus в json, строки файла) в теме один раз переносится в модели (убрать, когда темы переведены)
+// тело прежней записи (Corpus в json, строки файла) в теме один раз переносится в модели, строки «Имя : значение» получают индексы (убрать, когда темы переведены)
 func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {return filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 	if os.IsNotExist(err) && path == root {return nil}
 	if err != nil {return err}
@@ -155,8 +155,13 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 		if len(old) > 0 {
 			if err := q.setBody(path, name, old); err != nil {return fmt.Errorf("%s: %w", path, err)}
 			if ms, _, err = readModelsAt(path); err != nil {return err}}}
+	if !q.inSdict(path) && q.theme != "" && unindexed(ms) {
+		if err := q.writeModels(path, ms, legacy); err != nil {return fmt.Errorf("%s: %w", path, err)}}
 	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}
 	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
+// unindexed: есть модель без индекса — файл прежней записи (убрать вместе с переносом в loadConceptsIn)
+func unindexed(ms []disp.Model) bool {
+for _, m := range ms {if m.G == "" {return true}}; return false }
 // conceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
 func conceptName(path, root string) string { return capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }
 // known: файл концепта темы в указатель (новый концепт виден сразу, ссылки на него из контента — в его обратный Links), файлы лексикона — нет
