@@ -1,9 +1,0 @@
-{
-  "Corpus": [
-    "Lemma.R : []",
-    "Lemma.D : []",
-    "recur { In : Lemma.L As : Lemma.E Corpus : [ Lemma.T : ( lecfl ( Lemma.E elmnt 1 ) ) . ( Lemma.T = @none ) -> @none . Lemma.J : ( fixer [ jsnin Lemma.T ] ) . ( ( Lemma.J elmnt 2 ) <> @none ) -> @none . Lemma.M : ( Lemma.J elmnt 1 ) . ( ( ( inuic Lemma.M ) front 1 ) <> \"{\" ) -> @none . recur { In : ( lkeis Lemma.M ) As : Lemma.K Corpus : [ ( ( clear Lemma.K ) = \"\" ) -> @none . ( Lemma.K = \"Corpus\" ) -> @none . Lemma.V : ( Lemma.M valut Lemma.K ) . Lemma.F : ( ( inuic Lemma.V ) front 1 ) . Lemma.W : [] . recur { In : 1 As : Lemma.Z Corpus : [ ( Lemma.F = \"[\" ) -> [ Lemma.W : ( Lemma.V ) ] . ( Lemma.F = \"\\\"\" ) -> [ Lemma.W : ( reduc [ Lemma.V ] ) ] ] } . recur { In : Lemma.W As : Lemma.X Corpus : [ ( ( ( inuic Lemma.X ) front 1 ) <> \"\\\"\" ) -> @none . Lemma.R : ( Lemma.R cnctn ( reduc [ ( reduc [ Lemma.K Lemma.X ( Lemma.E elmnt 2 ) ] ) ] ) ) . Lemma.N : ( dstnz Lemma.K ) . ( ( Lemma.D index Lemma.N ) = 0 ) -> [ Lemma.D : ( Lemma.D cnctn Lemma.N ) ] ] } ] } ] }",
-    "Lemma.Lemma : []",
-    "recur { In : ( Lemma.D order Gt ) As : Lemma.N Corpus : [ recur { In : Lemma.R As : Lemma.X Corpus : [ ( ( dstnz ( Lemma.X elmnt 1 ) ) = Lemma.N ) -> [ Lemma.Lemma : ( Lemma.Lemma cnctn ( reduc [ Lemma.X ] ) ) ] ] } ] }"
-  ]
-}

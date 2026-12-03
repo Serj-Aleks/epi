@@ -1,2 +1,10 @@
-In : [ A B D ]
-Ex : Concord
+l-OOO In
+r-OOO A B D
+l-OOI Ex
+r-OOI Concord
+l-OOZ Concord
+r-OOZ @false
+l-OOT Z
+r-OOT recur { In : A As : X Corpus : [ recur { In : B As : Y Corpus : [ recur { In : X As : S Corpus : [ recur { In : Y As : T Corpus : [ ( Analog [ S T D ] ) -> [ Concord : @true ] ] } ] } ] } ] }
+l-OOY Corpus
+r-OOY OOZ OOT

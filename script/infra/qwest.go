@@ -1,6 +1,6 @@
 // epi/script/infra/qwest.go
 package main
-import ("os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/format")
+import ("os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
 // поиск qwest: qwest слово, qwest "слово & слово" — концепты, у которых каждое слово есть в имени,
 // синонимах или тексте спутников md, html, json, xml, txt; qwest "" — все; ответ — число, список — в панели
 // qtext: текст спутника без разметки
@@ -45,7 +45,7 @@ for k, p := range idx {
 	r := map[string]string{"name": name, "key": k, "excerpt": hit, "type": typ, "theme": theme}
 	if rk := setting(p, "Rank"); rk != "" {r["taxon"], r["rank"] = "1", rk}
 	np, sats := 0, []string{}
-	if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if isParam(l) {np++}}}
+	if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
 	for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r["params"], r["sats"] = strconv.Itoa(np), strings.Join(sats, " ")
 	if theme == q.theme && q.iconFile(name, false) != "" {r["icon"] = "/api/icon?name=" + name} else if theme != q.theme {r["icon"] = "/api/icon?name=" + name + "&theme=" + theme}

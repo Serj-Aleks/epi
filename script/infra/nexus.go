@@ -1,6 +1,6 @@
 // epi/script/infra/nexus.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // связи концептов — Taxon, Links, Attrib, Preposit, Radix; в файле два списка «[ прямой ] [ обратный ]»
 // автор пишет прямой (Жёлтый.Taxon : [ Цвет ]), обратный script ведёт сам (Цвет: Taxon : [ ] [ Жёлтый ])
 // linkRoot: где цели связи — Taxon, Links, Attrib, Preposit в теме; Radix — в теме, если есть, иначе в lexic
@@ -23,14 +23,14 @@ if err != nil {return nil, nil}
 lines, err := conceptLines(b)
 if err != nil {return nil, nil}
 for _, l := range lines {
-	if !isParam(l) || !format.SameTerm(lineKey(l), param) {continue}
+	if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), param) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 	if err != nil {return nil, nil}
 	var d, i []string
 	if len(vs) > 0 {d = names(vs[:1])}
 	if len(vs) > 1 {i = names(vs[1:2])}; return d, i}; return nil, nil }
 // writeLists: строка связи «Param : [ прямой ] [ обратный ]»
-func writeLists(path, param string, d, i []string) error {return writeParam(path, param, []format.Value{listBlock(d), listBlock(i)}) }
+func (q *Medium) writeLists(path, param string, d, i []string) error {return q.writeParam(path, param, []format.Value{listBlock(d), listBlock(i)}) }
 // has, without: имя в списке; список без имени
 func has(ns []string, n string) bool {for _, x := range ns {if format.SameTerm(x, n) {return true}}; return false }
 func without(ns []string, n string) []string {
@@ -44,25 +44,25 @@ path := q.conceptPath(frame)
 if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
 old, inv := readLink(path, param)
 d := names(pred)
-if err := writeLists(path, param, d, inv); err != nil {return err}
+if err := q.writeLists(path, param, d, inv); err != nil {return err}
 for _, t := range old {
 	if has(d, t) {continue}
 	tp := q.targetPath(root, t)
 	if strict && !exists(tp) {continue}
 	q.known(tp)
 	td, ti := readLink(tp, param)
-	if err := writeLists(tp, param, td, without(ti, frame)); err != nil {return err}}
+	if err := q.writeLists(tp, param, td, without(ti, frame)); err != nil {return err}}
 for _, t := range d {
 	tp := q.targetPath(root, t)
 	if strict && !exists(tp) {continue}
 	q.known(tp)
 	td, ti := readLink(tp, param)
 	if has(ti, frame) {continue}
-	if err := writeLists(tp, param, td, append(ti, frame)); err != nil {return err}}; return nil }
+	if err := q.writeLists(tp, param, td, append(ti, frame)); err != nil {return err}}; return nil }
 // directOnly: строка связи без обратного списка (для контекста фрейма)
 func directOnly(l string) string {
 vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
-if err != nil || len(vs) < 2 {return l}; return lineKey(l) + " : " + format.Canon(vs[:1]) }
+if err != nil || len(vs) < 2 {return l}; return disp.LineKey(l) + " : " + format.Canon(vs[:1]) }
 // nexusData: синонимы и связи концепта name (прямой и обратный списки) по файлам темы и лексикона; найден ли концепт
 func (q *Medium) nexusData(name string) ([]string, map[string][2][]string, bool) {
 paths := []string{q.conceptFile(name), q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name)}
@@ -148,7 +148,7 @@ v, err := q.core.Invoke("Synom", []format.Value{{Kind: format.String, Text: f}, 
 if err != nil {return err}
 put := func(n string, as []string) error {
 	v := listBlock(as)
-	if err := writeParam(exist(n), "Alias", []format.Value{v}); err != nil || format.SameTerm(n, frame) {return err}
+	if err := q.writeParam(exist(n), "Alias", []format.Value{v}); err != nil || format.SameTerm(n, frame) {return err}
 	on := q.in.OnParam
 	q.in.OnParam = nil
 	defer func() {q.in.OnParam = on}()

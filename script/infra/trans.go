@@ -1,6 +1,6 @@
 // epi/script/infra/trans.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
 // транслятор trans "текст": слова по словарям — preposit, xdict (шум), defnt (определение), numer (числительные: слово : число),
 // объекты — концепты темы (формы слова — Alias); результат — блок предикации; нераспознанное в одном предложении — вопрос с выбором,
 // в нескольких — отметка ?слово в результате и запись в словарь нераспознанных incog темы
@@ -20,8 +20,8 @@ path := filepath.Join(q.themaDir(), "prtcl", "incog.uic")
 n, s := 0, sentence
 if b, err := os.ReadFile(path); err == nil {
 	ls, _ := conceptLines(b)
-	for _, l := range ls {if isParam(l) && format.SameTerm(lineKey(l), capital(w)) {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil && len(vs) == 1 && len(vs[0].Items) == 2 {n, _ = strconv.Atoi(vs[0].Items[0].Text); s = vs[0].Items[1].Text}}}}
-return writeParam(path, capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
+	for _, l := range ls {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), capital(w)) {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil && len(vs) == 1 && len(vs[0].Items) == 2 {n, _ = strconv.Atoi(vs[0].Items[0].Text); s = vs[0].Items[1].Text}}}}
+return q.writeParam(path, capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
 // dictFile: слово в словаре класса lexic/<класс> — путь из букв, как у концептов
 func (q *Medium) dictFile(class, word string) string { return q.letterPath(filepath.Join(q.dir, "lexic", class), word) }
 // conceptIndex: слово → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
@@ -36,7 +36,7 @@ filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 	b, err := os.ReadFile(path)
 	if err != nil {return nil}
 	for _, l := range strings.Split(string(b), "\n") {
-		if !isParam(l) || !format.SameTerm(lineKey(l), "Alias") {continue}
+		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Alias") {continue}
 		vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 		if err != nil {continue}
 		for _, v := range vs {
@@ -60,7 +60,7 @@ if strings.EqualFold(name, w) {
 var al []format.Value
 for k, n := range idx {if n == name && !strings.EqualFold(k, name) {al = append(al, format.Value{Kind: format.Term, Text: k})}}
 al = append(al, format.Value{Kind: format.Term, Text: w})
-if err := writeParam(path, "Alias", []format.Value{{Kind: format.Array, Items: al}}); err != nil {return false}
+if err := q.writeParam(path, "Alias", []format.Value{{Kind: format.Array, Items: al}}); err != nil {return false}
 idx[w], idx[strings.ToLower(name)] = name, name; return true }
 // learn: ответ пополняет словарь — preposit, xdict, defnt: слово в словарь; preposit:п — синоним препозиции п (слово : п),
 // само слово — новая препозиция, тире — знак определения (defnt); thema:Имя — объект; numer:N — числительное (слово : N)

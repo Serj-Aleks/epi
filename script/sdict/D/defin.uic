@@ -1,1 +1,20 @@
-In : [ P N R ]
+l-OOO In
+r-OOO P N R
+l-OOI J
+r-OOI fixer [ Leg [ ( lecfl P ) ] ]
+l-OOZ ( J elmnt 2 ) <> @none
+r-OOZ mistk ( P cnctn ": json не читается" )
+l-OOT M
+r-OOT J elmnt 1
+l-OOY V
+r-OOY M valut N
+l-OOV L
+r-OOV []
+l-OOS Z
+r-OOS recur { In : 1 As : Z Corpus : [ K : ( ( inuic V ) front 1 ) . ( K = "[" ) -> [ L : ( V ) ] . ( K = "\"" ) -> [ L : ( reduc [ V ] ) ] ] }
+l-OOL ( L index R ) > 0
+r-OOL @false
+l-OOA Defin
+r-OOA P notfl ( injsn ( M parad ( reduc [ N ( L cnctn R ) ] ) ) )
+l-OON Corpus
+r-OON OOI OOZ OOT OOY OOV OOS OOL OOA

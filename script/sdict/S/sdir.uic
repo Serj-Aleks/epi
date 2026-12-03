@@ -1,2 +1,8 @@
-In : [ S ]
-Ex : Sdir
+l-OOO In
+r-OOO [ S ]
+l-OOI Ex
+r-OOI Sdir
+l-OOZ Sdir
+r-OOZ ( ( divrg S ) quant "" ) combi "/"
+l-OOT Corpus
+r-OOT OOZ

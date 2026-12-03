@@ -1,6 +1,0 @@
-{
-  "Corpus": [
-    "( Phon.P = [] ) -> ( Phon.M annul \"Corpus\" )",
-    "Phon.M parad ( reduc [ \"Corpus\" Phon.P ] )"
-  ]
-}

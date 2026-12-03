@@ -1,2 +1,8 @@
-In : [ N ]
-Ex : Novus
+l-OOO In
+r-OOO [ N ]
+l-OOI Ex
+r-OOI Novus
+l-OOZ Novus
+r-OOZ ( "seans-" cnctn ( ( nitxt ( nun N ) ) front 10 ) ) cnctn ".uic"
+l-OOT Corpus
+r-OOT OOZ

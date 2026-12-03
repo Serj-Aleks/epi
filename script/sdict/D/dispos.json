@@ -1,7 +1,0 @@
-{
-  "Corpus": [
-    "Dispos.Dispos : []",
-    "recur { In : Dispos.O As : Dispos.X Corpus : [ recur { In : Dispos.L As : Dispos.N Corpus : [ ( ( Dispos.N = Dispos.X ) & ( ( Dispos.Dispos index Dispos.N ) = 0 ) ) -> [ Dispos.Dispos : ( Dispos.Dispos cnctn Dispos.N ) ] ] } ] }",
-    "recur { In : Dispos.L As : Dispos.N Corpus : [ ( ( Dispos.Dispos index Dispos.N ) = 0 ) -> [ Dispos.Dispos : ( Dispos.Dispos cnctn Dispos.N ) ] ] }"
-  ]
-}

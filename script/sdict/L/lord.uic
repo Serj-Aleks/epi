@@ -1,2 +1,12 @@
-In : [ T ]
-Ex : Lord
+l-OOO In
+r-OOO [ T ]
+l-OOI Ex
+r-OOI Lord
+l-OOZ Lord
+r-OOZ []
+l-OOT X
+r-OOT cnvrg T
+l-OOY Z
+r-OOY recur { In : ( dstnz X ) As : I Corpus : [ Lord : ( Lord cnctn ( Ordinal [ ( X elmnt I ) ] ) ) ] }
+l-OOV Corpus
+r-OOV OOZ OOT OOY

@@ -16,21 +16,17 @@ for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
 for _, f := range files {if err := copyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
 if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.adopt(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
-// swapBody: у активного фрейма (есть Corpus) имя old в теле и параметрах — новое: Old.X → New.X, Old → New (вызов, Ex); строки не меняются; clone — у клона, rename — у всех фреймов темы (swapBodies)
+// swapBody: у фрейма имя old в моделях (тело и параметры) — новое: Old.X → New.X, Old → New (вызов, Ex, значение фрейма); clone — у клона, rename — у всех фреймов темы (swapBodies)
 func (q *Medium) swapBody(path, old, name string) error {
-body, ok := readCorpus(path)
-if !ok {return nil}
-for i, l := range body {if vs, err := format.Parse(l); err == nil {body[i] = format.Canon(swapName(vs, old, name))}}
-if err := q.writeCorpus(path, body); err != nil {return err}
-b, err := os.ReadFile(path)
-if err != nil {return err}
-lines, err := conceptLines(b)
-if err != nil {return err}
-for _, l := range lines {
-	if !isParam(l) {continue}
-	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
-	if err != nil {continue}
-	if nv := swapName(vs, old, name); format.Canon(nv) != format.Canon(vs) {if err := writeParam(path, lineKey(l), nv); err != nil {return err}}}; return nil }
+ms, legacy, err := readModelsAt(path)
+if err != nil || ms == nil {return err}
+changed := false
+for i := range ms {
+	for _, sl := range []*string{&ms[i].L, &ms[i].R} {
+		vs, err := format.Parse(*sl)
+		if err != nil {continue}
+		if nv := format.Canon(swapName(vs, old, name)); nv != *sl {*sl, changed = nv, true}}}
+if !changed {return nil}; return q.writeModels(path, ms, legacy) }
 // swapName: значения с именем old заменой на name — терм целиком и каждая часть поля (Old.Old → New.New); вглубь блоков
 func swapName(vs []format.Value, old, name string) []format.Value {
 out := make([]format.Value, len(vs))
@@ -64,10 +60,10 @@ for _, r := range roots {
 		if err != nil {return nil}
 		changed := false
 		for i, l := range lines {
-			if !isParam(l) || !has(refKeys, lineKey(l)) {continue}
+			if !disp.IsParam(l) || !has(refKeys, disp.LineKey(l)) {continue}
 			k := strings.Index(l, ":")
 			if v := l[:k] + swap(l[k:]); v != l {lines[i], changed = dedupe(v), true}}
-		if changed {if err := writeLines(path, lines); err != nil {return err}}
+		if changed {if err := q.writeParamLines(path, lines); err != nil {return err}}
 		for _, t := range qwestTypes {
 			sp := strings.TrimSuffix(path, ".uic") + "." + t
 			sb, err := os.ReadFile(sp)
@@ -139,28 +135,28 @@ for _, k := range got {
 	for _, f := range files {if exists(f[1]) {continue}; os.MkdirAll(filepath.Dir(f[1]), 0755); if err := copyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
 	q.cidx[k] = dst
 	done = append(done, [2]string{conceptName(dst, ""), dst})}
-for _, d := range done {clearInverse(d[1])}
+for _, d := range done {q.clearInverse(d[1])}
 for _, d := range done {q.relink(d[0], d[1])}; return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(done))}, true }
 // adopt: скопированный концепт name (файл dst) — в указатель и контекст, обратные списки пусты, у целей — в обратных
-func (q *Medium) adopt(name, dst string) {clearInverse(dst); q.relink(name, dst) }
+func (q *Medium) adopt(name, dst string) {q.clearInverse(dst); q.relink(name, dst) }
 // clearInverse: обратные списки связей концепта — пусты (на скопированный никто не ссылается)
-func clearInverse(dst string) {
+func (q *Medium) clearInverse(dst string) {
 b, _ := os.ReadFile(dst)
 lines, _ := conceptLines(b)
-for _, l := range lines {if _, ok := (&Medium{}).linkRoot(lineKey(l)); ok {d, _ := readLink(dst, lineKey(l)); writeLists(dst, lineKey(l), d, nil)}} }
+for _, l := range lines {if _, ok := (&Medium{}).linkRoot(disp.LineKey(l)); ok {d, _ := readLink(dst, disp.LineKey(l)); q.writeLists(dst, disp.LineKey(l), d, nil)}} }
 // relink: у целей прямых списков концепт в обратных (свой обратный — как есть, прямой — заново); трансклюзии, контекст
 func (q *Medium) relink(name, dst string) {
 q.cidx[strings.ToLower(name)] = dst
 b, _ := os.ReadFile(dst)
 lines, _ := conceptLines(b)
 for _, l := range lines {
-	root, ok := q.linkRoot(lineKey(l))
+	root, ok := q.linkRoot(disp.LineKey(l))
 	if !ok {continue}
-	d, inv := readLink(dst, lineKey(l))
-	writeLists(dst, lineKey(l), nil, inv)
+	d, inv := readLink(dst, disp.LineKey(l))
+	q.writeLists(dst, disp.LineKey(l), nil, inv)
 	var pred []format.Value
 	for _, n := range d {pred = append(pred, format.Value{Kind: format.Term, Text: n})}
-	q.writeLink(name, lineKey(l), pred, root, true)}
+	q.writeLink(name, disp.LineKey(l), pred, root, true)}
 if ns := q.transcl(dst); len(ns) > 0 {q.tidx[strings.ToLower(name)] = ns}
 on, of := q.in.OnParam, q.in.OnFrame
 q.in.OnParam, q.in.OnFrame = nil, nil
@@ -210,7 +206,7 @@ for i, v := range vs {
 		dup := false
 		for _, y := range items {if x.Kind == format.Term && y.Kind == format.Term && format.SameTerm(x.Text, y.Text) {dup = true}}
 		if !dup {items = append(items, x)}}
-	vs[i].Items = items}; return lineKey(l) + " : " + format.Canon(vs) }
+	vs[i].Items = items}; return disp.LineKey(l) + " : " + format.Canon(vs) }
 // renameRoot: корень lexic/radix old → name: файл по буквам нового имени, имя заменяется в связях и контенте всех тем; ответ — новое имя
 func (q *Medium) renameRoot(old, name string) (format.Value, bool) {
 rad := filepath.Join(q.dir, "lexic", "radix")

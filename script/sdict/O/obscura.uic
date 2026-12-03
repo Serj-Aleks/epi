@@ -1,2 +1,14 @@
-In : [ T ]
-Ex : Obscura
+l-OOO In
+r-OOO [ T ]
+l-OOI Ex
+r-OOI Obscura
+l-OOZ Obscura
+r-OOZ []
+l-OOT F
+r-OOT lecfl ( ( "thema/" cnctn T ) cnctn "/prtcl/ignor.uic" )
+l-OOY F = @none
+r-OOY []
+l-OOV Z
+r-OOV recur { In : ( F quant "\n" ) As : L Corpus : [ S : ( clear L ) . ( S = "" ) -> @none . V : ( uicin S ) . ( V = @none ) -> [ Obscura : ( Obscura cnctn S ) ] . ( ( dstnz V ) <> 1 ) -> [ Obscura : ( Obscura cnctn S ) ] . ( ( ( inuic ( V elmnt 1 ) ) front 1 ) <> "\"" ) -> [ Obscura : ( Obscura cnctn S ) ] . Obscura : ( Obscura cnctn ( V elmnt 1 ) ) ] }
+l-OOS Corpus
+r-OOS OOZ OOT OOY OOV

@@ -1,2 +1,22 @@
-In : [ T ]
-Ex : Seans
+l-OOO In
+r-OOO [ T ]
+l-OOI Ex
+r-OOI Seans
+l-OOZ Seans
+r-OOZ []
+l-OOT P
+r-OOT ( "thema/" cnctn T ) cnctn "/prtcl"
+l-OOY L
+r-OOY ctlog P
+l-OOV L = @none
+r-OOV []
+l-OOS M
+r-OOS []
+l-OOL Z
+r-OOL recur { In : L As : N Corpus : [ ( ( ( N front 6 ) = "seans-" ) & ( ( N post ( ( dstnz N ) - 4 ) ) = ".uic" ) ) -> [ M : ( M cnctn N ) ] ] }
+l-OOA M
+r-OOA M order Gt
+l-OON Z
+r-OON recur { In : M As : N Corpus : [ Seans : ( Seans cnctn ( reduc [ ( reduc [ N ( clsfl ( ( P cnctn "/" ) cnctn N ) ) ] ) ] ) ) ] }
+l-OOX Corpus
+r-OOX OOZ OOT OOY OOV OOS OOL OOA OON

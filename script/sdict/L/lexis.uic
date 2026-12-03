@@ -1,2 +1,10 @@
-In : [ T ]
-Ex : Lexis
+l-OOO In
+r-OOO [ T ]
+l-OOI Ex
+r-OOI Lexis
+l-OOZ Lexis
+r-OOZ []
+l-OOT Z
+r-OOT recur { In : ( T total ''[\pL\p{Nd}][\pL\p{Nd}-]*|[—–-]|[.!?;]'' ) As : M Corpus : [ W : ( M elmnt 1 ) . ( W analg ''[—–-]'' ) -> [ Lexis : ( Lexis cnctn "—" ) ] . ( W analg ''[.!?;]'' ) -> [ Lexis : ( Lexis cnctn "." ) ] . Lexis : ( Lexis cnctn ( ( cnvrg W ) vecsl [ ''-+$'' "" ] ) ) ] }
+l-OOY Corpus
+r-OOY OOZ OOT

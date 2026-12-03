@@ -40,7 +40,7 @@ for _, src := range []string{`ln 0`, `ln -1`, `asin 2`, `1 & 2`, `2 sin 3`} {
 	in := disp.New(100, func(string) bool { return true })
 	in.Run(src, disp.NewEnv(nil))
 	if len(in.Unknown) != 1 {t.Errorf("%s: ожидалось «не распознано»", src)}} }
-// TestPrepos: у каждого интерпретатора ядра описание в системном словаре — sdict/<Буква>/<имя>.uic, строка «Prepos : [ … ]» — его препозиции по порядку литер; лишних описаний нет
+// TestPrepos: у каждого интерпретатора ядра описание в системном словаре — sdict/<Буква>/<имя>.uic, одна модель Prepos — его препозиции по порядку литер; лишних описаний нет
 func TestPrepos(t *testing.T) {
 in := disp.New(10, nil)
 names := map[string]bool{}
@@ -51,7 +51,9 @@ for _, f := range in.Frames {
 	sort.Strings(ps)
 	p := filepath.Join("../sdict", strings.ToUpper(f.Name[:1]), f.Name+".uic")
 	b, err := os.ReadFile(p)
-	if want := "Prepos : [ " + strings.Join(ps, " ") + " ]\n"; err != nil || string(b) != want {t.Errorf("%s: %q, нужно %q", p, b, want)}}
+	var got []string
+	if err == nil {ms, _, e := disp.ReadModels(b); err = e; got = disp.ParamLines(ms)}
+	if want := "Prepos : [ " + strings.Join(ps, " ") + " ]"; err != nil || len(got) != 1 || got[0] != want && got[0] != "Prepos : "+strings.Join(ps, " ") {t.Errorf("%s: %q, нужно %q", p, got, want)}}
 filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return err}
 	if b, _ := os.ReadFile(p); strings.HasPrefix(string(b), "Prepos :") && !names[strings.TrimSuffix(filepath.Base(p), ".uic")] {t.Errorf("%s: такого интерпретатора в ядре нет", p)}; return nil}) }

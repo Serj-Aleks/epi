@@ -1,2 +1,20 @@
-In : [ P A E ]
-Ex : Versus
+l-OOO In
+r-OOO P A E
+l-OOI Ex
+r-OOI Versus
+l-OOZ Q
+r-OOZ "[ " cnctn ( P cnctn " ]" )
+l-OOT Z
+r-OOT recur { In : 1 As : Z Corpus : [ ( ( uicin P ) = @none ) -> [ Q : ( inuic P ) ] ] }
+l-OOY R
+r-OOY A
+l-OOV B
+r-OOV uicin A
+l-OOS Z
+r-OOS recur { In : 1 As : Z Corpus : [ ( B = @none ) -> [ R : ( inuic A ) ] . ( ( dstnz B ) <> 1 ) -> [ R : ( inuic A ) ] ] }
+l-OOL E = @true
+r-OOL Versus : ( ( Q cnctn " -> ! " ) cnctn ( ( inuic A ) cnctn "\n" ) )
+l-OOA Versus
+r-OOA ( Q cnctn " -> " ) cnctn ( R cnctn "\n" )
+l-OON Corpus
+r-OON OOZ OOT OOY OOV OOS OOL OOA

@@ -1,6 +1,0 @@
-{
-  "Corpus": [
-    "Lexis.Lexis : []",
-    "recur { In : ( Lexis.T total ''[\\pL\\p{Nd}][\\pL\\p{Nd}-]*|[—–-]|[.!?;]'' ) As : Lexis.M Corpus : [ Lexis.W : ( Lexis.M elmnt 1 ) . ( Lexis.W analg ''[—–-]'' ) -> [ Lexis.Lexis : ( Lexis.Lexis cnctn \"—\" ) ] . ( Lexis.W analg ''[.!?;]'' ) -> [ Lexis.Lexis : ( Lexis.Lexis cnctn \".\" ) ] . Lexis.Lexis : ( Lexis.Lexis cnctn ( ( cnvrg Lexis.W ) vecsl [ ''-+$'' \"\" ] ) ) ] }"
-  ]
-}

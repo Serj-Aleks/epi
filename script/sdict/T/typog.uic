@@ -1,2 +1,34 @@
-In : [ T N ]
-Ex : Typog
+l-OOO In
+r-OOO T N
+l-OOI Ex
+r-OOI Typog
+l-OOZ J
+r-OOZ ( ( ( ( ( ( ( S vecsl [ ''\[\[(?:\s*([^\]\s][^\]]*?)\s*|\s+)\]\]'' "<a href=\"#\" class=\"cref\" data-n=\"$1\">$1</a>" ] ) vecsl [ ''!\[([^\]]*)\]\(/img/([^/)]+)\)'' "<img src=\"/api/img?f=$2\" alt=\"$1\" style=\"max-width:100%\">" ] ) vecsl [ ''!\[([^\]]*)\]\(((?:https?:/)?/[^)]*)\)'' "<img src=\"$2\" alt=\"$1\" style=\"max-width:100%\">" ] ) vecsl ( reduc [ ''!\[([^\]]*)\]\(([^)]+)\)'' Q ] ) ) vecsl [ ''\[([^\]]+)\]\((https?://[^)]+)\)'' "<a href=\"$2\" target=\"_blank\" rel=\"noopener\">$1</a>" ] ) vecsl [ ''\*\*([^\r\n\x{2028}\x{2029}]+?)\*\*'' "<strong>$1</strong>" ] ) vecsl [ ''\*([^\r\n\x{2028}\x{2029}]+?)\*'' "<em>$1</em>" ] ) vecsl [ ''`([^\r\n\x{2028}\x{2029}]+?)`'' "<code>$1</code>" ]
+l-OOT Q
+r-OOT ( "<img src=\"/api/img?name=" cnctn N ) cnctn "&f=$2\" alt=\"$1\" style=\"max-width:100%\">"
+l-OOY C
+r-OOY T total ''(?m)^```[^\n]*\n([\s\S]*?)^```[ \t]*$''
+l-OOV L
+r-OOV ( T vecsl [ ''(?m)^```[^\n]*\n([\s\S]*?)^```[ \t]*$'' "⟦C⟧" ] ) quant "\n"
+l-OOS H
+r-OOS ""
+l-OOL K
+r-OOL ""
+l-OOA B
+r-OOA @false
+l-OON D
+r-OON @false
+l-OOX Z
+r-OOX recur { In : L As : X Corpus : [ ( X analg ''\|[^\r\n\x{2028}\x{2029}]+\|'' ) -> [ recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] } . recur { In : 1 As : Z Corpus : [ ( non B ) -> [ H : ( H cnctn "<table>" ) . B : @true . D : @true ] ] } . recur { In : 1 As : Z Corpus : [ ( X analg ''\|[-| :]+\|'' ) -> @none . P : ( ( ( X post 1 ) front ( ( dstnz X ) - 2 ) ) quant "|" ) . E : [] . U : @none . recur { In : P As : Y Corpus : [ recur { In : 1 As : Z Corpus : [ ( U = @none ) -> [ U : ( Y ) ] . U : ( ( U cnctn "|" ) cnctn Y ) ] } . ( ( ( dstnz ( U total ''`'' ) ) % 2 ) = 0 ) -> [ E : ( E cnctn U ) . U : @none ] ] } . recur { In : 1 As : Z Corpus : [ ( U <> @none ) -> [ E : ( E cnctn U ) ] ] } . W : ( "td" ) . recur { In : 1 As : Z Corpus : [ D -> [ W : ( "th" ) ] ] } . H : ( H cnctn "<tr>" ) . recur { In : E As : Y Corpus : [ S : ( clear Y ) . H : ( ( ( ( ( ( H cnctn "<" ) cnctn W ) cnctn ">" ) cnctn J ) cnctn ( ( "</" cnctn W ) cnctn ">" ) ) ) ] } . H : ( H cnctn "</tr>" ) . D : @false ] } ] . recur { In : 1 As : Z Corpus : [ B -> [ H : ( H cnctn "</table>" ) . B : @false ] ] } . ( X analg ''#{1,3} [^\r\n\x{2028}\x{2029}]+'' ) -> [ recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] } . V : ( ( X index " " ) - 1 ) . S : ( X post ( V + 1 ) ) . H : ( ( ( ( ( H cnctn "<h" ) cnctn ( nitxt V ) ) cnctn ">" ) cnctn J ) cnctn ( ( "</h" cnctn ( nitxt V ) ) cnctn ">" ) ) ] . ( X analg ''[-*] [^\r\n\x{2028}\x{2029}]+|\d+\. [^\r\n\x{2028}\x{2029}]+'' ) -> [ R : "ul" . recur { In : 1 As : Z Corpus : [ ( X analg ''\d.*'' ) -> [ R : "ol" ] ] } . recur { In : 1 As : Z Corpus : [ ( K <> R ) -> [ recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] } . V : 1 . recur { In : 1 As : Z Corpus : [ ( R = "ol" ) -> [ V : ( ( txnin ( ( ( X total ''^\d+'' ) elmnt 1 ) elmnt 1 ) ) + 0 ) ] ] } . recur { In : 1 As : Z Corpus : [ ( V > 1 ) -> [ H : ( ( ( H cnctn "<ol start=\"" ) cnctn ( nitxt V ) ) cnctn "\">" ) ] . H : ( ( ( H cnctn "<" ) cnctn R ) cnctn ">" ) ] } . K : ( R ) ] ] } . S : ( ( ( X total ''^(?:[-*]|\d+\.) (.+)$'' ) elmnt 1 ) elmnt 2 ) . H : ( ( ( H cnctn "<li>" ) cnctn J ) cnctn "</li>" ) ] . ( ( clear X ) analg ''---+'' ) -> [ recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] } . H : ( H cnctn "<hr>" ) ] . ( ( clear X ) = "" ) -> [ recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] } ] . recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] } . S : ( X ) . H : ( ( ( H cnctn "<p>" ) cnctn J ) cnctn "</p>" ) ] }
+l-OOE Z
+r-OOE recur { In : 1 As : Z Corpus : [ ( K <> "" ) -> [ H : ( H cnctn ( ( "</" cnctn K ) cnctn ">" ) ) . K : "" ] ] }
+l-OOD Z
+r-OOD recur { In : 1 As : Z Corpus : [ B -> [ H : ( H cnctn "</table>" ) . B : @false ] ] }
+l-OOB F
+r-OOB H quant "⟦C⟧"
+l-OOH Typog
+r-OOH F elmnt 1
+l-OOF Z
+r-OOF recur { In : ( ( dstnz F ) - 1 ) As : I Corpus : [ G : ( ( ( C elmnt I ) elmnt 2 ) vecsl [ ''\n$'' "" ] ) . G : ( ( ( ( G mutnt [ "&" "&amp;" ] ) mutnt [ "\"" "&quot;" ] ) mutnt [ "<" "&lt;" ] ) mutnt [ "{" "&#123;" ] ) . Typog : ( ( ( ( Typog cnctn "<pre><code>" ) cnctn G ) cnctn "</code></pre>" ) cnctn ( F elmnt ( I + 1 ) ) ) ] }
+l-OOM Corpus
+r-OOM OOT OOY OOV OOS OOL OOA OON OOX OOE OOD OOB OOH OOF

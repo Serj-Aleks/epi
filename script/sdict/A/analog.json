@@ -1,6 +1,0 @@
-{
-  "Corpus": [
-    "( ( ( dstnz Analog.A ) \u003c Analog.D ) | ( ( dstnz Analog.B ) \u003c Analog.D ) ) -\u003e ( Analog.A = Analog.B )",
-    "( Analog.A front Analog.D ) = ( Analog.B front Analog.D )"
-  ]
-}

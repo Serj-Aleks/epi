@@ -1,1 +1,14 @@
-In : [ N ]
+l-OOO In
+r-OOO [ N ]
+l-OOI N = ""
+r-OOI "имя темы пусто"
+l-OOZ non ( N analg ''(?s)\p{Lu}.*'' )
+r-OOZ "имя темы пишется с прописной буквы (объект)"
+l-OOT ( dstnz N ) > 64
+r-OOT "имя темы длиннее 64 знаков"
+l-OOY N analg ''(?s).*[/\\:*?"<>|\s\v\x{85}\p{Z}].*''
+r-OOY "в имени темы — пробел или недопустимый знак"
+l-OOV Prob
+r-OOV @none
+l-OOS Corpus
+r-OOS OOI OOZ OOT OOY OOV

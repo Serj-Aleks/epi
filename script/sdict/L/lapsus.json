@@ -1,9 +1,0 @@
-{
-  "Corpus": [
-    "Lapsus.L : ( Lapsus.T quant \"\\n\" )",
-    "Lapsus.N : []",
-    "Lapsus.I : 0",
-    "recur { In : Lapsus.L As : Lapsus.S Corpus : [ Lapsus.I : ( Lapsus.I + 1 ) . ( Lapsus.S analg ''.*-> ! .*'' ) -> [ Lapsus.N : ( Lapsus.N cnctn Lapsus.I ) ] ] }",
-    "Lapsus.Lapsus : ( reduc [ ( Lapsus.T vecsl [ ''(?m)^(.*)-> ! '' \"$1-> \" ] ) Lapsus.N ] )"
-  ]
-}

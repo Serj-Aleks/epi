@@ -1,2 +1,16 @@
-In : [ L ]
-Ex : Lemma
+l-OOO In
+r-OOO [ L ]
+l-OOI Ex
+r-OOI Lemma
+l-OOZ R
+r-OOZ []
+l-OOT D
+r-OOT []
+l-OOY Z
+r-OOY recur { In : L As : E Corpus : [ T : ( lecfl ( E elmnt 1 ) ) . ( T = @none ) -> @none . J : ( fixer [ jsnin T ] ) . ( ( J elmnt 2 ) <> @none ) -> @none . M : ( J elmnt 1 ) . ( ( ( inuic M ) front 1 ) <> "{" ) -> @none . recur { In : ( lkeis M ) As : K Corpus : [ ( ( clear K ) = "" ) -> @none . ( K = "Corpus" ) -> @none . V : ( M valut K ) . F : ( ( inuic V ) front 1 ) . W : [] . recur { In : 1 As : Z Corpus : [ ( F = "[" ) -> [ W : ( V ) ] . ( F = "\"" ) -> [ W : ( reduc [ V ] ) ] ] } . recur { In : W As : X Corpus : [ ( ( ( inuic X ) front 1 ) <> "\"" ) -> @none . R : ( R cnctn ( reduc [ ( reduc [ K X ( E elmnt 2 ) ] ) ] ) ) . N : ( dstnz K ) . ( ( D index N ) = 0 ) -> [ D : ( D cnctn N ) ] ] } ] } ] }
+l-OOV Lemma
+r-OOV []
+l-OOS Z
+r-OOS recur { In : ( D order Gt ) As : N Corpus : [ recur { In : R As : X Corpus : [ ( ( dstnz ( X elmnt 1 ) ) = N ) -> [ Lemma : ( Lemma cnctn ( reduc [ X ] ) ) ] ] } ] }
+l-OOL Corpus
+r-OOL OOZ OOT OOY OOV OOS

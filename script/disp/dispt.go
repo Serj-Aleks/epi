@@ -57,6 +57,11 @@ in.steps, in.allowed = 0, in.Limit
 vs, err := format.Parse(text)
 if err != nil {return none, err}
 v, _, err := in.block(vs, env); return v, err }
+// RunVals: Run уже разобранных значений (загрузка фреймов из моделей — без текста)
+func (in *Interp) RunVals(vs []format.Value, env *Env) (format.Value, error) {
+in.Used = nil
+in.steps, in.allowed = 0, in.Limit
+v, _, err := in.block(vs, env); return v, err }
 // block: блок узлами (nodus.go); значение-данные — сразу, одним шагом
 func (in *Interp) block(vs []format.Value, env *Env) (format.Value, bool, error) {
 if len(vs) == 1 && datum(vs[0]) {

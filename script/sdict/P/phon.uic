@@ -1,1 +1,8 @@
-In : [ M P ]
+l-OOO In
+r-OOO M P
+l-OOI P = []
+r-OOI M annul "Corpus"
+l-OOZ Phon
+r-OOZ M parad ( reduc [ "Corpus" P ] )
+l-OOT Corpus
+r-OOT OOI OOZ

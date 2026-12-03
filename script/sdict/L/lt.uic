@@ -1,1 +1,6 @@
-In : [ A B ]
+l-OOO In
+r-OOO A B
+l-OOI Lt
+r-OOI A < B
+l-OOZ Corpus
+r-OOZ OOI

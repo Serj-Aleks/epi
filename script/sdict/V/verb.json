@@ -1,9 +1,0 @@
-{
-  "Corpus": [
-    "Verb.Verb : []",
-    "Verb.W : \"\"",
-    "Verb.T : ( cnvrg Verb.S )",
-    "recur { In : ( dstnz Verb.T ) As : Verb.I Corpus : [ Verb.C : ( Verb.T elmnt Verb.I ) . ( ( ( Verb.C = \" \" ) | ( Verb.C = \"-\" ) ) | ( Verb.C = \"_\" ) ) -\u003e [ ( Verb.W \u003c\u003e \"\" ) -\u003e [ Verb.Verb : ( Verb.Verb cnctn Verb.W ) . Verb.W : \"\" ] ] . Verb.W : ( Verb.W cnctn Verb.C ) ] }",
-    "( Verb.W \u003c\u003e \"\" ) -\u003e [ Verb.Verb : ( Verb.Verb cnctn Verb.W ) ]"
-  ]
-}

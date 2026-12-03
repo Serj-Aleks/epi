@@ -1,2 +1,12 @@
-In : [ T ]
-Ex : Nomin
+l-OOO In
+r-OOO [ T ]
+l-OOI Ex
+r-OOI Nomin
+l-OOZ Nomin
+r-OOZ []
+l-OOT Z
+r-OOT recur { In : ( ( T vecsl [ ''(?ms)^```[^\n]*\n.*?^```[ \t]*$'' "" ] ) total ''\[\[([^\]]+)\]\]'' ) As : M Corpus : [ N : ( clear ( M elmnt 2 ) ) . ( ( N <> "" ) & ( non ( N analg ''\pL[\pL\pN_?!*+~&|-]*'' ) ) ) -> mistk ( "ссылка «" cnctn ( ( M elmnt 1 ) cnctn "» — не имя концепта: в [[ ]] только имя, проверьте скобки" ) ) . ( ( N <> "" ) & ( ( Nomin index N ) = 0 ) ) -> [ Nomin : ( Nomin cnctn N ) ] ] }
+l-OOY Nomin
+r-OOY Nomin order Lt
+l-OOV Corpus
+r-OOV OOZ OOT OOY

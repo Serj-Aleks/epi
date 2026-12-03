@@ -290,3 +290,9 @@ type snapper struct {
 	binds  map[*binding]int
 	psets  map[*pset]int
 	s      *snapshot}
+// Model: модель фрейма в файле концепта — гаусс-индекс G (пустой — индекс дадут при записи), левый L и правый R слот текстом; разобранные слоты — по первому обращению (model.go)
+type Model struct {
+	G, L, R string
+	lv, rv  []format.Value} // слоты разобранными (slots); текст L, R — для записи
+// CorpusKey: модель тела фрейма — индексы моделей тела по порядку выполнения (model.go)
+const CorpusKey = "Corpus"

@@ -1,9 +1,18 @@
-Tabs : [ hrznt vrtcl ]
-Content : [ md json svg css xml html txt ]
-N-west : [ Taxon Links Attrib Preposit Radix Transcl ]
-West : [ Taxon Links Attrib Preposit Radix Transcl ]
-S-west : [ Taxon Links Attrib Preposit Radix Transcl ]
-Nord : [ Taxon Links Attrib Preposit Radix Transcl Themes ]
-List : [ Taxon Links Attrib Preposit Radix Transcl Alias Themes ]
-Graph : [ nw ne wt et sw se nr st ]
-Plura : [ Taxon Links Attrib Preposit Radix Alias Defs I-process I-sort List Graph ]
+l-OOO Tabs
+r-OOO hrznt vrtcl
+l-OOI Content
+r-OOI md json svg css xml html txt
+l-OOZ N-west
+r-OOZ Taxon Links Attrib Preposit Radix Transcl
+l-OOT West
+r-OOT Taxon Links Attrib Preposit Radix Transcl
+l-OOY S-west
+r-OOY Taxon Links Attrib Preposit Radix Transcl
+l-OOV Nord
+r-OOV Taxon Links Attrib Preposit Radix Transcl Themes
+l-OOS List
+r-OOS Taxon Links Attrib Preposit Radix Transcl Alias Themes
+l-OOL Graph
+r-OOL nw ne wt et sw se nr st
+l-OOA Plura
+r-OOA Taxon Links Attrib Preposit Radix Alias Defs I-process I-sort List Graph

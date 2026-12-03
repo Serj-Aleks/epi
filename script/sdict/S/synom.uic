@@ -1,2 +1,18 @@
-In : [ F O N R ]
-Ex : Synom
+l-OOO In
+r-OOO F O N R
+l-OOI Ex
+r-OOI Synom
+l-OOZ G
+r-OOZ reduc [ F ]
+l-OOT Z
+r-OOT recur { In : N As : X Corpus : [ C : @none . A : [] . recur { In : R As : Q Corpus : [ ( ( Q elmnt 1 ) = X ) -> [ C : ( Q elmnt 2 ) . A : ( Q elmnt 3 ) ] ] } . ( ( C <> @none ) & ( ( G index C ) = 0 ) ) -> [ G : ( G cnctn C ) ] ] }
+l-OOY Z
+r-OOY recur { In : N As : X Corpus : [ C : @none . A : [] . recur { In : R As : Q Corpus : [ ( ( Q elmnt 1 ) = X ) -> [ C : ( Q elmnt 2 ) . A : ( Q elmnt 3 ) ] ] } . ( C = @none ) -> @none . ( ( O index X ) > 0 ) -> @none . B : ( A ) . recur { In : B As : Y Corpus : [ C : @none . A : [] . recur { In : R As : Q Corpus : [ ( ( Q elmnt 1 ) = Y ) -> [ C : ( Q elmnt 2 ) . A : ( Q elmnt 3 ) ] ] } . ( ( C <> @none ) & ( ( G index C ) = 0 ) ) -> [ G : ( G cnctn C ) ] ] } ] }
+l-OOV Synom
+r-OOV []
+l-OOS Z
+r-OOS recur { In : O As : X Corpus : [ C : @none . A : [] . recur { In : R As : Q Corpus : [ ( ( Q elmnt 1 ) = X ) -> [ C : ( Q elmnt 2 ) . A : ( Q elmnt 3 ) ] ] } . ( C = @none ) -> @none . ( ( G index X ) > 0 ) -> @none . S : [] . B : ( A ) . recur { In : B As : Y Corpus : [ ( ( G index Y ) = 0 ) -> [ S : ( S cnctn Y ) ] ] } . Synom : ( Synom cnctn ( reduc [ ( reduc [ C S ] ) ] ) ) ] }
+l-OOL Z
+r-OOL recur { In : G As : M Corpus : [ X : ( M ) . C : @none . A : [] . recur { In : R As : Q Corpus : [ ( ( Q elmnt 1 ) = X ) -> [ C : ( Q elmnt 2 ) . A : ( Q elmnt 3 ) ] ] } . U : ( A ) . recur { In : 1 As : Z Corpus : [ ( M = F ) -> [ U : ( N ) ] ] } . S : [] . recur { In : G As : Y Corpus : [ ( Y <> M ) -> [ S : ( S cnctn Y ) ] ] } . recur { In : U As : K Corpus : [ X : ( K ) . C : @none . A : [] . recur { In : R As : Q Corpus : [ ( ( Q elmnt 1 ) = X ) -> [ C : ( Q elmnt 2 ) . A : ( Q elmnt 3 ) ] ] } . ( ( C = @none ) & ( ( S index K ) = 0 ) ) -> [ S : ( S cnctn K ) ] ] } . Synom : ( Synom cnctn ( reduc [ ( reduc [ M S ] ) ] ) ) ] }
+l-OOA Corpus
+r-OOA OOZ OOT OOY OOV OOS OOL

@@ -1,1 +1,16 @@
-In : [ V P ]
+l-OOO In
+r-OOO V P
+l-OOI T
+r-OOI lecfl V
+l-OOZ R
+r-OOZ fixer [ Leg [ T ] ]
+l-OOT ( R elmnt 2 ) <> @none
+r-OOT mistk ( V cnctn ": json не читается" )
+l-OOY M
+r-OOY Phon [ ( R elmnt 1 ) P ]
+l-OOV ( M = {} ) & ( T = @none )
+r-OOV @false
+l-OOS Scrib
+r-OOS V notfl ( injsn M )
+l-OOL Corpus
+r-OOL OOI OOZ OOT OOY OOV OOS

@@ -1,1 +1,8 @@
-In : [ A B D ]
+l-OOO In
+r-OOO A B D
+l-OOI ( ( dstnz A ) < D ) | ( ( dstnz B ) < D )
+r-OOI A = B
+l-OOZ Analog
+r-OOZ ( A front D ) = ( B front D )
+l-OOT Corpus
+r-OOT OOI OOZ

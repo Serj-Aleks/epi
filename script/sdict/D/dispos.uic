@@ -1,2 +1,12 @@
-In : [ L O ]
-Ex : Dispos
+l-OOO In
+r-OOO L O
+l-OOI Ex
+r-OOI Dispos
+l-OOZ Dispos
+r-OOZ []
+l-OOT Z
+r-OOT recur { In : O As : X Corpus : [ recur { In : L As : N Corpus : [ ( ( N = X ) & ( ( Dispos index N ) = 0 ) ) -> [ Dispos : ( Dispos cnctn N ) ] ] } ] }
+l-OOY Z
+r-OOY recur { In : L As : N Corpus : [ ( ( Dispos index N ) = 0 ) -> [ Dispos : ( Dispos cnctn N ) ] ] }
+l-OOV Corpus
+r-OOV OOZ OOT OOY

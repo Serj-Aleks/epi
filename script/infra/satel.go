@@ -21,9 +21,9 @@ ct := strings.ToLower(setting(p, "Content"))
 if ct == "" {ct = "md"}
 lines := []string{}
 if b, err := os.ReadFile(p); err == nil {lines, _ = conceptLines(b)}
-body, hasBody := readCorpus(p)
+body, _ := bodyLines(p, conceptName(p, ""))
 lines = append(lines, body...)
-c := map[string]any{"found": true, "name": q.sdictName(p), "content": ct, "sats": sats, "lines": lines, "color": setting(p, "Color"), "locus": q.locus(p), "corpus": hasBody && len(body) > 0, "system": q.inSdict(p)}
+c := map[string]any{"found": true, "name": q.sdictName(p), "content": ct, "sats": sats, "lines": lines, "color": setting(p, "Color"), "locus": q.locus(p), "corpus": len(body) > 0, "system": q.inSdict(p)}
 if q.iconFile(name, sys) != "" {c["icon"] = "/api/icon?name=" + name; if sys {c["icon"] = "/api/icon?sys=1&name=" + name}}; return c }
 // writeSat: записать спутник; прямой список Links — ссылки [[ ]] спутников md и html вместе (в ссылке не имя концепта — ошибка, Links не меняются), обратные у целей ведёт writeLink; json проверяется на читаемость и перечитывает контекст темы (тело Corpus)
 func (q *Medium) writeSat(name, ext, text string) error {

@@ -1,7 +1,7 @@
 // epi/script/proba/proba_test.go
 // proba: общие помощники тестов ядра и тест заскриптованных функций — файлы *.uic, строка «[ предикация ] -> ответ»
 package proba
-import ("encoding/json"; "io/fs"; "os"; "path/filepath"; "strings"; "testing"; "unicode/utf8"; "epi/script/disp")
+import ("fmt"; "io/fs"; "os"; "path/filepath"; "strings"; "testing"; "unicode/utf8"; "epi/script/disp")
 // runText: интерпретировать текст; ответы на вопросы системы — по очереди из answers
 func runText(t *testing.T, text string, limit int, answers ...bool) (string, *disp.Interp, []string, error) {
 t.Helper()
@@ -59,7 +59,7 @@ for i, c := range line {
 	case c == '[' || c == '(' || c == '{': depth++
 	case c == ']' || c == ')' || c == '}': depth--
 		if depth == 0 {rest := strings.TrimSpace(line[i+1:]); if !strings.HasPrefix(rest, "->") {return "", "", false}; return strings.TrimSpace(line[1:i]), strings.TrimSpace(rest[2:]), true}}}; return "", "", false }
-// sdictLoad: системные фреймы ../sdict в контекст — параметры из .uic, тело Corpus из .json (как загрузка тем в infra; копий фреймов в тестах нет)
+// sdictLoad: системные фреймы ../sdict в контекст — модели файла: параметры и тело (LoadFrame), как загрузка тем в infra; копий фреймов в тестах нет
 func sdictLoad(t testing.TB, in *disp.Interp, env *disp.Env) {
 err := filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return err}
@@ -68,13 +68,9 @@ err := filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) err
 	name := strings.ToUpper(string(r)) + base[n:]
 	b, err := os.ReadFile(p)
 	if err != nil {return err}
-	for _, l := range strings.Split(string(b), "\n") {if strings.TrimSpace(l) != "" {if _, err := in.Run(name+"."+l, env); err != nil {return err}}}
-	var j map[string]any
-	if b, err := os.ReadFile(strings.TrimSuffix(p, ".uic") + ".json"); err == nil && json.Unmarshal(b, &j) == nil {
-		if c, ok := j["Corpus"].([]any); ok {
-			var ls []string
-			for _, x := range c {if s, ok := x.(string); ok {ls = append(ls, s)}}
-			if _, err := in.Run(name+" : [ "+strings.Join(ls, " . ")+" ]", env); err != nil {return err}}}; return nil})
+	ms, _, err := disp.ReadModels(b)
+	if err != nil {return fmt.Errorf("%s: %w", p, err)}
+	if err := in.LoadFrame(env, name, ms, nil); err != nil {return fmt.Errorf("%s: %w", p, err)}; return nil})
 if err != nil {t.Fatal(err)} }
 // BenchmarkConcord: скорость интерпретатора — Verb и Concord из sdict на одном сравнении имён (как темы на графе); go test ./proba -bench Concord
 func BenchmarkConcord(b *testing.B) {

@@ -1,2 +1,16 @@
-In : [ S ]
-Ex : Verb
+l-OOO In
+r-OOO [ S ]
+l-OOI Ex
+r-OOI Verb
+l-OOZ Verb
+r-OOZ []
+l-OOT W
+r-OOT ""
+l-OOY T
+r-OOY cnvrg S
+l-OOV Z
+r-OOV recur { In : ( dstnz T ) As : I Corpus : [ C : ( T elmnt I ) . ( ( ( C = " " ) | ( C = "-" ) ) | ( C = "_" ) ) -> [ ( W <> "" ) -> [ Verb : ( Verb cnctn W ) . W : "" ] ] . W : ( W cnctn C ) ] }
+l-OOS W <> ""
+r-OOS Verb : ( Verb cnctn W )
+l-OOL Corpus
+r-OOL OOZ OOT OOY OOV OOS

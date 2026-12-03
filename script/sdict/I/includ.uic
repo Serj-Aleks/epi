@@ -1,2 +1,10 @@
-In : [ L ]
-Ex : Includ
+l-OOO In
+r-OOO [ L ]
+l-OOI Ex
+r-OOI Includ
+l-OOZ Includ
+r-OOZ []
+l-OOT Z
+r-OOT recur { In : L As : T Corpus : [ recur { In : ( ( T vecsl [ ''(?ms)^```[^\n]*\n.*?^```[ \t]*$'' "" ] ) total ''\{\{([^{}]+)\}\}'' ) As : M Corpus : [ N : ( clear ( M elmnt 2 ) ) . ( ( N <> "" ) & ( ( Includ index N ) = 0 ) ) -> [ Includ : ( Includ cnctn N ) ] ] } ] }
+l-OOY Corpus
+r-OOY OOZ OOT

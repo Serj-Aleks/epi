@@ -1,2 +1,14 @@
-In : [ C ]
-Ex : Ordinal
+l-OOO In
+r-OOO [ C ]
+l-OOI Ex
+r-OOI Ordinal
+l-OOZ ( ( C = " " ) | ( C = "-" ) ) | ( C = "," )
+r-OOZ Ordinal : -1
+l-OOT V
+r-OOT Alphabetum.S index C
+l-OOY V = 0
+r-OOY Ordinal : 10000
+l-OOV Ordinal
+r-OOV V - 1
+l-OOS Corpus
+r-OOS OOZ OOT OOY OOV

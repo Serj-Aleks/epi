@@ -1,8 +1,0 @@
-{
-  "Corpus": [
-    "Obscura.Obscura : []",
-    "Obscura.F : ( lecfl ( ( \"thema/\" cnctn Obscura.T ) cnctn \"/prtcl/ignor.uic\" ) )",
-    "( Obscura.F = @none ) -> []",
-    "recur { In : ( Obscura.F quant \"\\n\" ) As : Obscura.L Corpus : [ Obscura.S : ( clear Obscura.L ) . ( Obscura.S = \"\" ) -> @none . Obscura.V : ( uicin Obscura.S ) . ( Obscura.V = @none ) -> [ Obscura.Obscura : ( Obscura.Obscura cnctn Obscura.S ) ] . ( ( dstnz Obscura.V ) <> 1 ) -> [ Obscura.Obscura : ( Obscura.Obscura cnctn Obscura.S ) ] . ( ( ( inuic ( Obscura.V elmnt 1 ) ) front 1 ) <> \"\\\"\" ) -> [ Obscura.Obscura : ( Obscura.Obscura cnctn Obscura.S ) ] . Obscura.Obscura : ( Obscura.Obscura cnctn ( Obscura.V elmnt 1 ) ) ] }"
-  ]
-}

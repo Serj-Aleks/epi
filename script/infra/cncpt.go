@@ -21,11 +21,10 @@ if err := os.WriteFile(tmp, []byte(strings.Join(lines, "\n")+"\n"), 0644); err !
 // conceptFile: файл концепта темы — по указателю (клон лежит по пути другого концепта), иначе по буквам имени
 func (q *Medium) conceptFile(name string) string {
 if p, ok := q.cidx[strings.ToLower(name)]; ok {return p}; return q.letterPath(q.themaDir(), name) }
-// conceptLines: строки концепта «Параметр : предикация»
-func conceptLines(b []byte) ([]string, error) {return disp.Split(string(b)) }
-// lineKey: параметр строки «Параметр : …»
-func lineKey(line string) string {
-k, _, _ := strings.Cut(line, " "); return k }
+// conceptLines: параметры концепта строками «Параметр : значение» (модели вне тела, model.go) и строки тела прежней записи
+func conceptLines(b []byte) ([]string, error) {
+ms, legacy, err := disp.ReadModels(b)
+if err != nil {return nil, err}; return append(disp.ParamLines(ms), legacy...), nil }
 // writeConcept: параметр фрейма автора строкой в файле концепта (темы или корня lexic/radix) — у системного фрейма (sdict) в концепт темы, повторное определение заменяет строку; синонимы — группа
 func (q *Medium) writeConcept(frame, param string, pred []format.Value) error {
 if q.theme == "" {return nil}
@@ -34,15 +33,15 @@ if format.SameTerm(param, "Rank") {return q.writeRank(frame, pred)}
 if format.SameTerm(param, "Locus") {return q.writeLocus(frame, pred)}
 path := q.conceptPath(frame)
 if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
-if !format.SameTerm(param, "Alias") {q.known(path); return writeParam(path, param, pred)}
+if !format.SameTerm(param, "Alias") {q.known(path); return q.writeParam(path, param, pred)}
 old, _ := readLink(path, "Alias")
-if err := writeParam(path, "Alias", pred); err != nil {return err}
+if err := q.writeParam(path, "Alias", pred); err != nil {return err}
 q.known(path); return q.syncAlias(frame, old, names(pred)) }
 // writeRank: ранг концепта; пустой ранг (Rank :) — концепт больше не таксон, он убирается из Taxon всех дочерних
 func (q *Medium) writeRank(frame string, pred []format.Value) error {
 path := q.conceptFile(frame); q.known(path)
 was := setting(path, "Rank") != ""
-if err := writeParam(path, "Rank", pred); err != nil || !was || setting(path, "Rank") != "" {return err}
+if err := q.writeParam(path, "Rank", pred); err != nil || !was || setting(path, "Rank") != "" {return err}
 _, kids := readLink(path, "Taxon")
 root, _ := q.linkRoot("Taxon")
 for _, k := range kids {
@@ -51,58 +50,80 @@ for _, k := range kids {
 	var ns []format.Value
 	for _, n := range d {if !format.SameTerm(n, frame) {ns = append(ns, format.Value{Kind: format.Term, Text: n})}}
 	if err := q.writeLink(conceptName(kp, ""), "Taxon", ns, root, false); err != nil {return err}}; return nil }
-// writeParam: строка «Параметр : предикация» в файле концепта path (пустое значение — «Параметр :»); новый параметр — перед телом фрейма; повтор строки параметра убирается
-func writeParam(path, param string, pred []format.Value) error {
+// writeParam: параметр концепта path — модель «Параметр : предикация» (пустое значение — «Параметр :»); есть — меняется на месте с прежним индексом, нет — новая в конце; повтор параметра убирается
+func (q *Medium) writeParam(path, param string, pred []format.Value) error {
 var lines []string
 if b, err := os.ReadFile(path); err == nil {if lines, err = conceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
 text := strings.TrimRight(param + " : " + strings.ReplaceAll(format.Canon(pred), "\n", " . "), " ")
 found := false
 out := lines[:0]
-for _, l := range lines {if isParam(l) && format.SameTerm(lineKey(l), param) {if found {continue}; l, found = text, true}; out = append(out, l)}
-lines = out
-if !found {lines = append(lines, "")
-	k := len(lines) - 1
-	for k > 0 && !isParam(lines[k-1]) {lines[k] = lines[k-1]; k--}
-	lines[k] = text}; return writeLines(path, lines) }
-// isParam: строка концепта — параметр «Имя : значение» или «Имя :» (имя с прописной, без точки), иначе тело фрейма
-func isParam(l string) bool {
-f := strings.Fields(l)
-if len(f) < 2 || f[1] != ":" || strings.Contains(f[0], ".") {return false}
-r, _ := utf8.DecodeRuneInString(f[0]); return unicode.IsUpper(r) }
-// writeBody: тело фрейма «Фрейм : [ … ]» — в json концепта ключом Corpus (строка — предикация, порядок — порядок импликаций); в файле концепта — только параметры
+for _, l := range lines {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), param) {if found {continue}; l, found = text, true}; out = append(out, l)}
+if !found {out = append(out, text)}; return q.writeParamLines(path, out) }
+// writeBody: тело фрейма «Фрейм : [ … ]» — моделями в файле концепта (toModels) и модель Corpus со списком их индексов; прежнее тело (модели по Corpus) убирается
 func (q *Medium) writeBody(frame string, body []format.Value) error {
 if q.theme == "" {return nil}
-path := q.conceptFile(frame)
-var lines []string
-if b, err := os.ReadFile(path); err == nil {if lines, err = conceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
-var out []string
-for _, l := range lines {if isParam(l) {out = append(out, l)}}
 preds, err := disp.Split(format.Canon(body))
 if err != nil {return err}
-if err := writeLines(path, out); err != nil {return err}
-if err := q.writeCorpus(path, preds); err != nil {return err}; q.known(path); return nil }
-// readCorpus: тело концепта path из json (ключ Corpus); ok — ключ есть
+path := q.conceptFile(frame)
+if err := q.setBody(path, frame, preds); err != nil {return err}; q.known(path); return nil }
+// setBody: тело концепта path — предикации preds моделями (ToModels; живые формулы — параметрами), модель Corpus — их индексы; прежние модели тела и тело прежней записи (строки, Corpus в json) убираются
+func (q *Medium) setBody(path, frame string, preds []string) error {
+ms, _, err := readModelsAt(path)
+if err != nil {return err}
+bm, live, err := disp.ToModels(frame, exOf(ms), preds)
+if err != nil {return err}
+body, _ := disp.CorpusOf(ms)
+var out []disp.Model
+for _, m := range ms {if _, ok := body[m.G]; !format.SameTerm(m.L, disp.CorpusKey) && !(ok && m.G != "") {out = append(out, m)}}
+out = withParams(out, live)
+if err := q.indexModels(out); err != nil {return err}
+out = append(out, bm...)
+if err := q.indexModels(out); err != nil {return err}
+var gs []string
+for _, m := range out[len(out)-len(bm):] {gs = append(gs, m.G)}
+if len(gs) > 0 {out = append(out, disp.Model{L: disp.CorpusKey, R: strings.Join(gs, " ")})}
+if err := q.writeModels(path, out, nil); err != nil {return err}
+if _, ok := readCorpus(path); ok {return q.writeCorpus(path, nil)}; return nil }
+// withParams: параметры ps в модели ms — модель того же имени заменяется на месте (индекс прежний), новая — в конце
+func withParams(ms, ps []disp.Model) []disp.Model {
+for _, p := range ps {
+	found := false
+	for i := range ms {if format.SameTerm(ms[i].L, p.L) {ms[i].R, found = p.R, true; break}}
+	if !found {ms = append(ms, p)}}; return ms }
+// exOf: значение Ex фрейма (модели ms); нет — пусто
+func exOf(ms []disp.Model) string {
+for _, m := range ms {if format.SameTerm(m.L, "Ex") {return m.R}}; return "" }
+// readCorpus: тело прежней записи — json концепта path (ключ Corpus); ok — ключ есть (переносится в модели при загрузке — loadConceptsIn; убрать, когда темы переведены)
 func readCorpus(path string) ([]string, bool) {
 b, err := os.ReadFile(strings.TrimSuffix(path, ".uic") + ".json")
 if err != nil {return nil, false}
 var m map[string]any
 if json.Unmarshal(b, &m) != nil {return nil, false}
-l, ok := m[corpusKey].([]any)
+l, ok := m[disp.CorpusKey].([]any)
 if !ok {return nil, false}
 var out []string
 for _, x := range l {if s, ok := x.(string); ok {out = append(out, s)}}; return out, true }
-// writeCorpus: тело в json концепта path ключом Corpus — системный фрейм Scrib (с Leg, Phon); пустое тело убирает ключ, json без ключей не заводится; писать — только в темах
+// writeCorpus: тело в json концепта path ключом Corpus — системный фрейм Scrib (с Leg, Phon); пустое тело убирает ключ, json без ключей не заводится
 func (q *Medium) writeCorpus(path string, preds []string) error {
 _, err := q.core.Invoke("Scrib", []format.Value{{Kind: format.String, Text: q.satJson(path)}, strList(preds)}, q.cenv); return err }
 // strList: список строк значением
 func strList(ss []string) format.Value {
 v := format.Value{Kind: format.Array, Items: []format.Value{}}
 for _, s := range ss {v.Items = append(v.Items, format.Value{Kind: format.String, Text: s})}; return v }
-// bodyLines: тело концепта — Corpus из json, иначе строки файла концепта после параметров
-func bodyLines(path string, lines []string) []string {
-if c, ok := readCorpus(path); ok {return c}
-var body []string
-for _, l := range lines {if !isParam(l) {body = append(body, l)}}; return body }
+// bodyLines: тело концепта path предикациями для интерпретатора — модели по Corpus (bodyPreds), иначе прежняя запись (Corpus в json, строки после параметров)
+func bodyLines(path string, frame string) ([]string, error) {
+ms, legacy, err := readModelsAt(path)
+if err != nil {return nil, err}
+if _, cm := disp.CorpusOf(ms); cm != nil {return disp.BodyPreds(frame, ms)}
+old, ok := readCorpus(path)
+if !ok {old = legacy}
+if len(old) == 0 {return nil, nil}
+bm, live, err := disp.ToModels(frame, exOf(ms), old)
+if err != nil {return nil, err}
+ms = withParams(ms, live)
+var gs []string
+for i := range bm {bm[i].G = fmt.Sprintf("~%d", i); gs = append(gs, bm[i].G)}
+return disp.BodyPreds(frame, append(append(ms, bm...), disp.Model{L: disp.CorpusKey, R: strings.Join(gs, " ")})) }
 // loadConcepts: системные фреймы (sdict), концепты системной темы (ACTUS) и концепты текущей темы в контекст;
 // концепт темы дополняет и переопределяет системный; вопросов при загрузке нет
 func (q *Medium) loadConcepts() error {
@@ -111,8 +132,8 @@ q.in.OnParam, q.in.OnFrame, q.in.Ask = nil, nil, nil
 defer func() {q.in.OnParam, q.in.OnFrame, q.in.Ask = on, of, ak}()
 if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict")); err != nil {return err}
 if t, ok := q.themeExists(sysTheme); ok && !format.SameTerm(t, q.theme) {if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.themaRoot(), t)); err != nil {return err}}; return q.loadConceptsIn(q.in, q.env, q.themaDir()) }
-// loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — Corpus json,
-// тело строками файла концепта (прежняя запись) один раз переносится в Corpus
+// loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — модели по Corpus (bodyLines);
+// тело прежней записи (Corpus в json, строки файла) в теме один раз переносится в модели (убрать, когда темы переведены)
 func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {return filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 	if os.IsNotExist(err) && path == root {return nil}
 	if err != nil {return err}
@@ -121,17 +142,16 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 	b, err := os.ReadFile(path)
 	if err != nil {return err}
 	name := conceptName(path, root)
-	lines, err := conceptLines(b)
+	ms, legacy, err := disp.ReadModels(b)
 	if err != nil {return fmt.Errorf("%s: %w", path, err)}
-	var params []string
-	for _, l := range lines {
-		if !isParam(l) {continue}
-		params = append(params, l)
-		if _, ok := q.linkRoot(lineKey(l)); ok {l = directOnly(l)}
-		if _, err := in.Run(name+"."+l, env); err != nil {return fmt.Errorf("%s: %w", path, err)}}
-	body := bodyLines(path, lines)
-	if _, ok := readCorpus(path); !ok && len(body) > 0 && len(params) < len(lines) {if err := q.writeCorpus(path, body); err == nil {writeLines(path, params)}}
-	if len(body) > 0 {if _, err := in.Run(name+" : [ "+strings.Join(body, " . ")+" ]", env); err != nil {return fmt.Errorf("%s: %w", path, err)}}; return nil}) }
+	if _, cm := disp.CorpusOf(ms); cm == nil && !q.inSdict(path) && q.theme != "" {
+		old, ok := readCorpus(path)
+		if !ok {old = legacy}
+		if len(old) > 0 {
+			if err := q.setBody(path, name, old); err != nil {return fmt.Errorf("%s: %w", path, err)}
+			if ms, _, err = readModelsAt(path); err != nil {return err}}}
+	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}
+	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
 // conceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
 func conceptName(path, root string) string { return capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }
 // known: файл концепта темы в указатель (новый концепт виден сразу, ссылки на него из контента — в его обратный Links), файлы лексикона — нет
@@ -147,7 +167,7 @@ for _, p := range q.cidx {if p == path {continue}; d, _ := readLink(p, "Links");
 if len(add) == 0 {return}
 d, i := readLink(path, "Links")
 for _, n := range add {if !has(i, n) {i = append(i, n)}}
-sort.Strings(i); writeLists(path, "Links", d, i) }
+sort.Strings(i); q.writeLists(path, "Links", d, i) }
 // locus: место концепта темы — папка его файла от папки темы (N/U/M); у концепта лексикона — пусто
 func (q *Medium) locus(p string) string {
 rel, err := filepath.Rel(q.themaDir(), filepath.Dir(p))
@@ -183,7 +203,7 @@ b, err := os.ReadFile(path)
 if err != nil {return ""}
 lines, _ := conceptLines(b)
 for _, l := range lines {
-	if !isParam(l) || !format.SameTerm(lineKey(l), key) {continue}
+	if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), key) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 	if err == nil && len(vs) == 1 {return vs[0].Text}}; return "" }
 // conceptPath: файл существующего концепта в теме, в лексиконе (radix) или системный фрейм (sdict); "" — концепта нет
@@ -211,7 +231,7 @@ b, err := os.ReadFile(path)
 if err != nil {return nil}
 lines, _ := conceptLines(b)
 for _, l := range lines {
-	if !isParam(l) || !format.SameTerm(lineKey(l), key) {continue}
+	if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), key) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 	if err != nil {continue}
 	if len(vs) == 1 && vs[0].Kind == format.String {return []string{vs[0].Text}}
