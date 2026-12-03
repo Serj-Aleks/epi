@@ -159,6 +159,12 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 		if err := q.writeModels(path, ms, legacy); err != nil {return fmt.Errorf("%s: %w", path, err)}}
 	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}
 	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
+// indexLexic: файлы лексикона (lexic: корни radix, алиасы preposit) — строки «Имя : значение» получают индексы, как концепты тем при открытии (убрать, когда переведены)
+func (q *Medium) indexLexic() error {return filepath.WalkDir(filepath.Join(q.dir, "lexic"), func(path string, d os.DirEntry, err error) error {
+	if os.IsNotExist(err) {return nil}
+	if err != nil || d.IsDir() || !strings.HasSuffix(path, ".uic") {return err}
+	ms, legacy, err := readModelsAt(path)
+	if err != nil || !unindexed(ms) {return err}; return q.writeModels(path, ms, legacy)}) }
 // unindexed: есть модель без индекса — файл прежней записи (убрать вместе с переносом в loadConceptsIn)
 func unindexed(ms []disp.Model) bool {
 for _, m := range ms {if m.G == "" {return true}}; return false }
