@@ -1,0 +1,11 @@
+{
+  "Corpus": [
+    "( Gindx.G = @none ) -> [ ( ( Gindx.N < 0 ) | ( Gindx.N > 5831 ) ) -> mistk \"Gindx: номер — от 0 до 5831 (три знака)\" . Gindx.Gindx : ( ( ( Gindx.A elmnt ( ( Gindx.N // 324 ) + 1 ) ) cnctn ( Gindx.A elmnt ( ( ( Gindx.N // 18 ) % 18 ) + 1 ) ) ) cnctn ( Gindx.A elmnt ( ( Gindx.N % 18 ) + 1 ) ) ) ]",
+    "( ( dstnz Gindx.G ) <> 3 ) -> mistk ( \"Gindx: индекс — три знака из \" cnctn Gindx.A )",
+    "Gindx.I : ( Gindx.A index ( Gindx.G elmnt 1 ) )",
+    "Gindx.J : ( Gindx.A index ( Gindx.G elmnt 2 ) )",
+    "Gindx.K : ( Gindx.A index ( Gindx.G elmnt 3 ) )",
+    "( ( ( Gindx.I = 0 ) | ( Gindx.J = 0 ) ) | ( Gindx.K = 0 ) ) -> mistk ( \"Gindx: индекс — три знака из \" cnctn Gindx.A )",
+    "Gindx.Gindx : ( ( ( ( Gindx.I - 1 ) * 324 ) + ( ( Gindx.J - 1 ) * 18 ) ) + ( Gindx.K - 1 ) )"
+  ]
+}

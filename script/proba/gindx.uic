@@ -1,0 +1,14 @@
+[ Gindx { N : 0 } ] -> "OOO"
+[ Gindx { N : 1 } ] -> "OOI"
+[ Gindx { N : 17 } ] -> "OOG"
+[ Gindx { N : 18 } ] -> "OIO"
+[ Gindx { N : 25 } ] -> "OIL"
+[ Gindx { N : 5831 } ] -> "GGG"
+[ Gindx { G : "OOO" } ] -> 0
+[ Gindx { G : "OIL" } ] -> 25
+[ Gindx { G : "GGG" } ] -> 5831
+[ Gindx { G : ( Gindx { N : 1234 } ) } ] -> 1234
+[ Gindx { N : 5832 } ] -> ! "Gindx: номер — от 0 до 5831 (три знака)"
+[ Gindx { N : -1 } ] -> ! "Gindx: номер — от 0 до 5831 (три знака)"
+[ Gindx { G : "OI" } ] -> ! "Gindx: индекс — три знака из OIZTYVSLANXEDBHFMG"
+[ Gindx { G : "OIW" } ] -> ! "Gindx: индекс — три знака из OIZTYVSLANXEDBHFMG"
