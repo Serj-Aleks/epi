@@ -39,8 +39,8 @@ for i := range ms {
 	if format.SameTerm(ms[i].L, CorpusKey) {
 		at := map[string]int{}
 		for j, g := range strings.Fields(strings.Trim(ms[i].R, "[ ]")) {at[g] = j}; return at, &ms[i]}}; return nil, nil }
-// params: модели вне тела (не Corpus и не модели по его списку)
-func params(ms []Model) []*Model {
+// outerModels: модели вне тела (не Corpus и не модели по его списку)
+func outerModels(ms []Model) []*Model {
 body, cm := CorpusOf(ms)
 var out []*Model
 for i := range ms {
@@ -65,7 +65,7 @@ if cm != nil {out = append(out, *cm)}; return out }
 // ParamLines: модели вне тела строками «Имя : значение»; в слоте несколько имён без препозиции — список [ … ]
 func ParamLines(ms []Model) []string {
 var out []string
-for _, m := range params(ms) {_, r, _ := m.slots(); out = append(out, strings.TrimRight(m.L+" : "+listSlot(m.R, r), " "))}; return out }
+for _, m := range outerModels(ms) {_, r, _ := m.slots(); out = append(out, strings.TrimRight(m.L+" : "+listSlot(m.R, r), " "))}; return out }
 // FrameVals: фрейм для интерпретатора значениями, без текста: параметры — ключ и значение (несколько имён — список; у фрейма с телом в живой формуле — formula — короткие имена своего фрейма полные),
 // тело — предикации по Corpus (bodyVals); строки файла не склеиваются: у верхних значений строки нет
 func FrameVals(frame string, ms []Model) ([]string, [][]format.Value, [][]format.Value, error) {
@@ -74,7 +74,7 @@ var own map[string]bool
 if cm != nil {own = ownNames(ms)}
 var keys []string
 var vals [][]format.Value
-for _, m := range params(ms) {
+for _, m := range outerModels(ms) {
 	_, r, err := m.slots()
 	if err != nil {return nil, nil, nil, err}
 	switch {
