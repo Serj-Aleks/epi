@@ -35,7 +35,7 @@ for (const l of c.lines || []) {
   if (linkKeys.includes(m[1]) && m[2].startsWith("[")) { const j = m[2].indexOf("]"); row(m[1], m[2].slice(0, j + 1), m[2].slice(j + 1).trim()); }
   else row(m[1], m[2]); }
 row(null, "");
-// модели тела: левый и правый слот с правкой, ✓ — «Концепт.l-OOT : [ … ]», «Концепт.r-OOT : [ … ]» (что изменилось); у Corpus левый слот не правится; последняя строка — новая модель (индекс next, в конец Corpus)
+// модели тела: левый и правый слот с правкой, ✓ — «Концепт.l-OOT : [ … ]», «Концепт.r-OOT : [ … ]» (что изменилось); у Corpus левый слот не правится; последняя строка — новая модель (индекс next, в конец Corpus) — только у фрейма с телом
 const mrow = (g, l, r, fresh) => { const w = el("crow"); w.title = g;
   const kl = l === "Corpus" ? el("ckey", l) : document.createElement("input"); if (kl.tagName === "INPUT") { kl.className = "ckey"; kl.value = l; kl.title = l; kl.spellcheck = false; if (fresh) kl.placeholder = "l-" + g; }
   const kr = document.createElement("textarea"); kr.className = "cval"; kr.value = r; kr.spellcheck = false; kr.rows = 1; if (fresh) kr.placeholder = "r-" + g;
@@ -47,6 +47,6 @@ const mrow = (g, l, r, fresh) => { const w = el("crow"); w.title = g;
   kr.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } };
   w.append(kl, kr, ok); box.append(w); };
 for (const m of c.models || []) mrow(m.g, m.l, m.r, false);
-if (c.next) mrow(c.next, "", "", true);
+if (c.next && (c.models || []).length) mrow(c.next, "", "", true);
 const dl = document.createElement("datalist"), have = new Set((c.lines || []).map(l => l.split(" ")[0].toLowerCase()).concat("locus")); dl.id = "pnames"; box.append(dl);
 api("/api/params").then(ps => ps.filter(p => !have.has(p.toLowerCase())).forEach(p => { const o = document.createElement("option"); o.value = p; dl.append(o); })).catch(() => {}); }
