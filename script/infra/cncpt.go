@@ -83,7 +83,11 @@ var gs []string
 for _, m := range out[len(out)-len(bm):] {gs = append(gs, m.G)}
 if len(gs) > 0 {out = append(out, disp.Model{L: disp.CorpusKey, R: strings.Join(gs, " ")})}
 if err := q.writeModels(path, out, nil); err != nil {return err}
-if _, ok := readCorpus(path); ok {return q.writeCorpus(path, nil)}; return nil }
+if _, ok := readCorpus(path); !ok {return nil}
+if err := q.writeCorpus(path, nil); err != nil {return err}
+// json, где было только тело, после переноса пуст — убирается (убрать вместе с readCorpus)
+jp := strings.TrimSuffix(path, ".uic") + ".json"
+if b, err := os.ReadFile(jp); err == nil && strings.TrimSpace(string(b)) == "{}" {return os.Remove(jp)}; return nil }
 // withParams: параметры ps в модели ms — модель того же имени заменяется на месте (индекс прежний), новая — в конце
 func withParams(ms, ps []disp.Model) []disp.Model {
 for _, p := range ps {
