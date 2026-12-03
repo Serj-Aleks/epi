@@ -1,6 +1,6 @@
 // epi/script/infra/cncpt.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
 // файлы концептов: модель — одна строка, ключей и индексов нет; путь — из букв имени: <тема>/<буквы>/<имя>.uic
 //
 //	интерпретатор  lexic/preposit/A/R/I/F/M/arifm.uic
@@ -120,8 +120,27 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 	name := conceptName(path, root)
 	ms, _, err := disp.ReadModels(b)
 	if err != nil {return fmt.Errorf("%s: %w", path, err)}
+	if !q.inSdict(path) && q.theme != "" {if err := q.situsFromJson(path); err != nil {return fmt.Errorf("%s: %w", path, err)}}
 	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}
 	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
+// situsFromJson: ситуации прежней записи — json концепта «"7": "Кошка на Коврик"» (номер, три слова) — в модели «l- 7» / «r- Кошка на Коврик»; json без них — без этих ключей, пустой — убирается (убрать, когда темы переведены)
+func (q *Medium) situsFromJson(path string) error {
+jp := strings.TrimSuffix(path, ".uic") + ".json"
+b, err := os.ReadFile(jp)
+if err != nil {return nil}
+var m map[string]any
+if json.Unmarshal(b, &m) != nil {return nil}
+var keys []int
+for k, v := range m {if s, ok := v.(string); ok && len(strings.Fields(s)) == 3 {if vs, err := format.Parse(s); err == nil && len(vs) == 3 {if n, err := strconv.Atoi(k); err == nil {keys = append(keys, n)}}}}
+if len(keys) == 0 {return nil}
+sort.Ints(keys)
+ms, legacy, err := readModelsAt(path)
+if err != nil {return err}
+for _, n := range keys {k := strconv.Itoa(n); ms = append(ms, disp.Model{L: k, R: strings.Join(strings.Fields(m[k].(string)), " ")}); delete(m, k)}
+if err := q.writeModels(path, ms, legacy); err != nil {return err}
+if len(m) == 0 {return os.Remove(jp)}
+out, err := json.MarshalIndent(m, "", "  ")
+if err != nil {return err}; return os.WriteFile(jp, out, 0644) }
 // conceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
 func conceptName(path, root string) string { return capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }
 // known: файл концепта темы в указатель (новый концепт виден сразу, ссылки на него из контента — в его обратный Links), файлы лексикона — нет

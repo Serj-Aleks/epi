@@ -2,19 +2,13 @@ l-OOO In
 r-OOO [ L ]
 l-OOI Ex
 r-OOI Prcdnt
-l-OOZ N
+l-OOZ Q
 r-OOZ []
-l-OOT Q
-r-OOT []
-l-OOY S
+l-OOT Z
+r-OOT recur { In : L As : R Corpus : [ X : ( txnin ( R elmnt 1 ) ) . ( ( Q index X ) = 0 ) -> [ Q : ( Q cnctn X ) ] ] }
+l-OOY Prcdnt
 r-OOY []
 l-OOV Z
-r-OOV recur { In : L As : P Corpus : [ T : ( lecfl P ) . ( T = @none ) -> @none . J : ( fixer [ jsnin T ] ) . ( ( J elmnt 2 ) <> @none ) -> @none . M : ( J elmnt 1 ) . ( ( ( inuic M ) front 1 ) <> "{" ) -> @none . recur { In : ( ( lkeis M ) order Lt ) As : K Corpus : [ V : ( M valut K ) . ( ( ( inuic V ) front 1 ) <> "\"" ) -> @none . W : ( V total ''\S+'' ) . ( ( dstnz W ) <> 3 ) -> @none . R : ( reduc [ K ( ( W elmnt 1 ) elmnt 1 ) ( ( W elmnt 2 ) elmnt 1 ) ( ( W elmnt 3 ) elmnt 1 ) ] ) . ( non ( K analg ''[+-]?[0-9]+'' ) ) -> [ S : ( S cnctn ( reduc [ R ] ) ) ] . N : ( N cnctn ( reduc [ R ] ) ) . X : ( txnin K ) . ( ( Q index X ) = 0 ) -> [ Q : ( Q cnctn X ) ] ] } ] }
-l-OOS Prcdnt
-r-OOS []
-l-OOL Z
-r-OOL recur { In : ( Q order Lt ) As : X Corpus : [ recur { In : N As : R Corpus : [ ( ( txnin ( R elmnt 1 ) ) = X ) -> [ Prcdnt : ( Prcdnt cnctn ( reduc [ R ] ) ) ] ] } ] }
-l-OOA Prcdnt
-r-OOA Prcdnt cnctn S
-l-OON Corpus
-r-OON OOZ OOT OOY OOV OOS OOL OOA
+r-OOV recur { In : ( Q order Lt ) As : X Corpus : [ recur { In : L As : R Corpus : [ ( ( txnin ( R elmnt 1 ) ) = X ) -> [ Prcdnt : ( Prcdnt cnctn ( reduc [ R ] ) ) ] ] } ] }
+l-OOS Corpus
+r-OOS OOZ OOT OOY OOV

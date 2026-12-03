@@ -63,7 +63,7 @@ os.RemoveAll(old)
 q.core, q.cenv, q.env, q.lords = core, cenv, disp.NewEnv(nil), nil
 if err := q.loadAliases(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }
-// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Seans (список сеансов), Lapsus (ошибки в сеансе), Versus (строка сеанса), Obscura (база нераспознанных), Lexis и Frasis (транслятор: слова, предложения), Prcdnt (ситуации процесса), Lemma (термины словарей), Dispos (порядок вкладок), Includ (трансклюзии), Synom (группа синонимов), Prob (допустимое имя), Typog (md в html), Novus (имя сеанса), Spectr (значения параметров совпадают с кодом: типы спутников, связи графа; в Plura — все связи); Scrib, Defin, Situs пишут файл — не вызываются
+// sdictCheck: системные фреймы, которые вызывает ядро, отвечают: Sdir (путь концепта), Verb и Concord (темы на графе), Nomin (Links), Lord (литеральный порядок), Seans (список сеансов), Lapsus (ошибки в сеансе), Versus (строка сеанса), Obscura (база нераспознанных), Lexis и Frasis (транслятор: слова, предложения), Prcdnt (ситуации процесса), Lemma (термины словарей), Dispos (порядок вкладок), Includ (трансклюзии), Synom (группа синонимов), Prob (допустимое имя), Typog (md в html), Novus (имя сеанса), Spectr (значения параметров совпадают с кодом: типы спутников, связи графа; в Plura — все связи); Scrib, Defin пишут файл — не вызываются
 func sdictCheck(core *disp.Interp, cenv *disp.Env) error {
 a := format.Value{Kind: format.String, Text: "A"}
 l := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.Array, Items: []format.Value{a}}}}

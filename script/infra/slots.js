@@ -47,6 +47,6 @@ const mrow = (g, l, r, fresh) => { const w = el("crow"); w.title = g;
   kr.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } };
   w.append(kl, kr, ok); box.append(w); };
 for (const m of c.models || []) mrow(m.g, m.l, m.r, false);
-if (c.next && (c.models || []).length) mrow(c.next, "", "", true);
+if (c.next && c.corpus) mrow(c.next, "", "", true);
 const dl = document.createElement("datalist"), have = new Set((c.lines || []).map(l => l.split(" ")[0].toLowerCase()).concat("locus")); dl.id = "pnames"; box.append(dl);
 api("/api/params").then(ps => ps.filter(p => !have.has(p.toLowerCase())).forEach(p => { const o = document.createElement("option"); o.value = p; dl.append(o); })).catch(() => {}); }

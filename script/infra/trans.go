@@ -145,10 +145,10 @@ for _, v := range seg {
 	if q.writeLink(ps[0], "Attrib", []format.Value{{Kind: format.Array, Items: vs}}, root, false) == nil {q.indexConcepts()}}
 if len(seg) > 2 && obj(seg[0]) && seg[1].Kind == format.Op && seg[1].Text == ":" {
 	x, r := strings.Split(seg[0].Text, ".")[0], format.Canon(seg[2:])
-	if q.in.Ask("записать определение: "+x+" : "+r+" — в json "+x+" ?") {q.define(x, r)}; return}
+	if q.in.Ask("записать определение: "+x+" : "+r+" — в "+x+" ?") {q.define(x, r)}; return}
 if len(seg) == 3 && obj(seg[0]) && obj(seg[2]) && seg[1].Kind == format.Term && format.IsPrepTerm(seg[1].Text) {
 	x := strings.Split(seg[0].Text, ".")[0]
-	if q.in.Ask("записать ситуацию: "+seg[0].Text+" "+seg[1].Text+" "+seg[2].Text+" — в json "+x+" ?") {q.situation(x, seg[0].Text, seg[1].Text, seg[2].Text)}} }
+	if q.in.Ask("записать ситуацию: "+seg[0].Text+" "+seg[1].Text+" "+seg[2].Text+" — в "+x+" ?") {q.situation(x, seg[0].Text, seg[1].Text, seg[2].Text)}} }
 // define: определение r термина name в json концепта name — «Термин : [ правые части ]» — системный фрейм Defin (строка-значение становится списком, повтор не пишется)
 func (q *Medium) define(name, r string) error {
 cp := q.cidx[strings.ToLower(name)]

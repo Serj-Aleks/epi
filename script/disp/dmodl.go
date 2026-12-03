@@ -52,6 +52,13 @@ for i := range ms {
 func ModelSlot(k string) (string, string, bool) {
 m := slotKey.FindStringSubmatch(k)
 if m == nil {return "", "", false}; return m[1], m[2], true }
+// SitusRows: ситуации процесса — модели «l- номер» / «r- объект препозиция объект» (вне Corpus): строки номер, объект, препозиция, объект
+func SitusRows(ms []Model) [][4]string {
+var out [][4]string
+for _, m := range ms {
+	l, r, err := m.slots()
+	if err != nil || len(l) != 1 || l[0].Kind != format.Integer || len(r) != 3 {continue}
+	out = append(out, [4]string{l[0].Text, r[0].Text, r[1].Text, r[2].Text})}; return out }
 // SlotRows: модели тела для линзы — по Corpus, затем модели с индексом не по Corpus и не параметры (слева не имя), последней — сама Corpus
 func SlotRows(ms []Model) []Model {
 body, cm := CorpusOf(ms)

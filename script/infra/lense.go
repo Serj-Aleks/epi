@@ -1,6 +1,6 @@
 // epi/script/infra/lense.go
 package main
-import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "slices"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "slices"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // данные линз карточки: таксоны, дочерние, процесс и ситуации, словари, алфавит темы
 // taxa: таксоны темы — концепты с параметром Rank, имя, цвет, картинка, в алфавите темы
 func (q *Medium) taxa() []map[string]string {
@@ -28,8 +28,8 @@ v, err := q.core.Invoke("Dispos", []format.Value{strList(ns), strList(settingLis
 if err != nil {log.Printf("Dispos: %v", err); return out}
 res := []map[string]any{}
 for _, x := range v.Items {if c := by[x.Text]; c != nil {res = append(res, c)}}; return res }
-// process: ситуации процесса — тройки «объект препозиция объект» из json-спутника концепта
-// и концептов I-process — системный фрейм Prcdnt (по номеру ситуации); строка — номер, три имени, есть ли концепт, его синонимы
+// process: ситуации процесса — модели «номер / объект препозиция объект» концепта и концептов I-process (SitusRows), по номеру — системный фрейм Prcdnt;
+// строка — номер, три имени, есть ли концепт, его синонимы
 func (q *Medium) process(name string) []map[string]any {
 p := q.cidx[strings.ToLower(name)]
 out := []map[string]any{}
@@ -44,9 +44,12 @@ cell := func(n string) map[string]any {
 		var ok []string
 		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, conceptName(y, ""))}}
 		c["alias"] = ok}; return c}
-js := []string{}
-for _, cp := range paths {js = append(js, q.satJson(cp))}
-v, err := q.core.Invoke("Prcdnt", []format.Value{strList(js)}, q.cenv)
+rows := format.Value{Kind: format.Array, Items: []format.Value{}}
+for _, cp := range paths {
+	ms, _, err := readModelsAt(cp)
+	if err != nil {continue}
+	for _, r := range disp.SitusRows(ms) {rows.Items = append(rows.Items, strList(r[:]))}}
+v, err := q.core.Invoke("Prcdnt", []format.Value{rows}, q.cenv)
 if err != nil {log.Printf("Prcdnt: %v", err); return out}
 for _, r := range v.Items {if len(r.Items) == 4 {out = append(out, map[string]any{"key": r.Items[0].Text, "a": cell(r.Items[1].Text), "p": cell(r.Items[2].Text), "b": cell(r.Items[3].Text)})}}; return out }
 // litKey: ключ литерального порядка имени — системный фрейм Lord (места литер в алфавите темы Alphabetum; пробел, «-», «,» — раньше всех, вне алфавита — в конце); ключ запоминается до обновления sdict
@@ -74,21 +77,20 @@ if err != nil {log.Printf("Lemma: %v", err); return out}
 terms := []map[string]string{}
 for _, r := range v.Items {if len(r.Items) == 3 {terms = append(terms, map[string]string{"term": r.Items[0].Text, "def": r.Items[1].Text, "dict": r.Items[2].Text})}}
 out["terms"] = terms; return out }
-// situation: новая ситуация «a p b» в json концепта name — номер на единицу больше наибольшего в теме; запись — системный фрейм Situs
+// situation: новая ситуация «a p b» — модель концепта name «l- номер» / «r- a p b», номер на единицу больше наибольшего в теме
 func (q *Medium) situation(name, a, p, b string) error {
 cp := q.cidx[strings.ToLower(name)]
 if cp == "" {return fmt.Errorf("концепта %s в теме нет", name)}
 if a == "" || p == "" || b == "" || strings.ContainsAny(a+p+b, " \t") {return fmt.Errorf("ситуация — три слова: объект, препозиция, объект")}
+if vs, err := format.Parse(a + " " + p + " " + b); err != nil || len(vs) != 3 {return fmt.Errorf("ситуация — три слова: объект, препозиция, объект")}
 next := 1
 for _, x := range q.cidx {
-	jb, err := os.ReadFile(strings.TrimSuffix(x, ".uic") + ".json")
+	ms, _, err := readModelsAt(x)
 	if err != nil {continue}
-	var m map[string]any
-	if json.Unmarshal(jb, &m) != nil {continue}
-	for k, v := range m {if s, ok := v.(string); ok && len(strings.Fields(s)) == 3 {if n, ok := sitNum(k); ok && n >= next {next = n + 1}}}}
-_, err := q.core.Invoke("Situs", []format.Value{{Kind: format.String, Text: q.satJson(cp)}, {Kind: format.String, Text: strconv.Itoa(next)}, {Kind: format.String, Text: a + " " + p + " " + b}}, q.cenv); return err }
-// sitNum: номер ситуации по ключу
-func sitNum(k string) (int, bool) {n, err := strconv.Atoi(k); return n, err == nil }
+	for _, r := range disp.SitusRows(ms) {if n, err := strconv.Atoi(r[0]); err == nil && n >= next {next = n + 1}}}
+ms, legacy, err := readModelsAt(cp)
+if err != nil {return err}
+return q.writeModels(cp, append(ms, disp.Model{L: strconv.Itoa(next), R: a + " " + p + " " + b}), legacy) }
 // params: имена параметров для подбора в ⊞ — системные и те, что уже есть в концептах темы, в алфавите
 func (q *Medium) params() []string {
 seen, out := map[string]bool{}, []string{}
