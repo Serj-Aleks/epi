@@ -13,12 +13,12 @@ for e := root; e != nil; e = e.parent {
 	w.roots = append(w.roots, e)
 	for _, k := range e.sorted() {b, _ := e.own(k); w.rootOf[b] = struct{ r int; k string }{r, k}}}
 s := w.s
-s.Steps, s.Allowed, s.Caveo, s.Used, s.Unknown, s.Acc = in.steps, in.allowed, in.caveo, in.Used, in.Unknown, canon1(*in.at)
+s.Steps, s.Allowed, s.Caveo, s.Used, s.Unknown, s.Acc = in.steps, in.allowed, in.caveo, in.Used, in.Unknown, incant(*in.at)
 s.Pends = append(s.Pends, in.pends[in.atI:]...)
 for _, b := range in.stack {s.Stack = append(s.Stack, w.bind(b))}
 for i := range in.ks {
 	k := &in.ks[i]
-	sk := snapKont{Op: k.op, Ph: k.ph, I: k.i, Cnt: k.cnt, Env: w.env(k.env), Inst: -1, Fr: -1, Res: canon1(k.res), Va: canon1(k.va)}
+	sk := snapKont{Op: k.op, Ph: k.ph, I: k.i, Cnt: k.cnt, Env: w.env(k.env), Inst: -1, Fr: -1, Res: incant(k.res), Va: incant(k.va)}
 	switch k.op {
 	case opBlock: sk.Block = format.Canon(k.bn.vs)
 	case opVia: sk.Fr = w.bind(k.fr)
@@ -33,8 +33,8 @@ for i := range in.ks {
 	s.Ks = append(s.Ks, sk)}
 b, err := json.Marshal(s)
 if err != nil {return nil, false}; return b, true }
-// canon1: значение одним каноническим текстом
-func canon1(v format.Value) string { return format.Canon([]format.Value{v}) }
+// incant: значение одним каноническим текстом
+func incant(v format.Value) string { return format.Canon([]format.Value{v}) }
 // env: номер контекста (корневые — -2-r)
 func (w *snapper) env(e *Env) int {
 if e == nil {return -1}
@@ -116,8 +116,8 @@ for i, sk := range s.Ks {
 	var err error
 	if k.env, err = env(sk.Env); err != nil {return err}
 	k.ph, k.i, k.cnt = sk.Ph, sk.I, sk.Cnt
-	if k.res, err = parse1(sk.Res); err != nil {return err}
-	if k.va, err = parse1(sk.Va); err != nil {return err}
+	if k.res, err = tinval(sk.Res); err != nil {return err}
+	if k.va, err = tinval(sk.Va); err != nil {return err}
 	if sk.Op == opBlock {
 		vs, err := format.Parse(sk.Block)
 		if err != nil {return fmt.Errorf("снимок: блок %d: %w", i, err)}
@@ -166,7 +166,7 @@ for i, sk := range s.Ks {
 in.steps, in.allowed, in.caveo, in.Used, in.Unknown = s.Steps, s.Allowed, s.Caveo, s.Used, s.Unknown
 in.pends = in.pends[:0]
 for _, p := range s.Pends {p.lvl = 1; in.pends = append(in.pends, p)}
-in.resume, _ = parse1(s.Acc)
+in.resume, _ = tinval(s.Acc)
 defVer.Add(1); return nil }
 // slotAt: узел записи i — слот предикации записи-блока под ней: левый (ph 2) или правый (ph 9)
 func (in *Interp) slotAt(i int) (nodus, error) {
@@ -178,8 +178,8 @@ switch {
 case p.ph == 2: return pn.left, nil
 case p.ph == 9 && pn.right != nil: return pn.right, nil}
 return nil, fmt.Errorf("снимок: запись %d — блок под ней не вычисляет слот", i) }
-// parse1: одно значение из канонического текста
-func parse1(t string) (format.Value, error) {
+// tinval: одно значение из канонического текста
+func tinval(t string) (format.Value, error) {
 vs, err := format.Parse(t)
 if err != nil {return none, err}
 if len(vs) != 1 {return none, errors.New("снимок: не одно значение: " + t)}; return vs[0], nil }

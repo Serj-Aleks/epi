@@ -64,7 +64,7 @@ for _, m := range params(ms) {
 	if err != nil {return nil, nil, nil, err}
 	switch {
 	case cm != nil && formula(r) && !format.SameTerm(m.L, "In") && !format.SameTerm(m.L, "Ex"): r = qualify(r, own, frame, false)
-	case names2(r): r = []format.Value{{Kind: format.Array, Items: r}}}
+	case parsel(r): r = []format.Value{{Kind: format.Array, Items: r}}}
 	keys, vals = append(keys, m.L), append(vals, flat(r))}
 if cm == nil {return keys, vals, nil, nil}
 body, err := bodyVals(frame, ms, own)
@@ -74,8 +74,8 @@ func flat(vs []format.Value) []format.Value {
 if vs == nil {return nil}
 out := make([]format.Value, len(vs))
 for i, v := range vs {v.Line, v.End, v.Items = 0, 0, flat(v.Items); out[i] = v}; return out }
-// names2: два и больше имени без препозиции — список
-func names2(vs []format.Value) bool {
+// parsel: два и больше имени без препозиции — список
+func parsel(vs []format.Value) bool {
 if len(vs) < 2 {return false}
 for _, v := range vs {if v.Kind != format.Term {return false}}; return true }
 // formula: значение — предикация (живая формула): больше одного значения и не только блоки (списки, связи [ прямые ] [ обратные ])
@@ -84,7 +84,7 @@ if len(vs) < 2 {return false}
 for _, v := range vs {if v.Kind != format.Array {return true}}; return false }
 // listSlot: слот (текст r, разобранный vs) из нескольких имён без препозиции — список [ … ]
 func listSlot(r string, vs []format.Value) string {
-if names2(vs) {return "[ " + r + " ]"}; return r }
+if parsel(vs) {return "[ " + r + " ]"}; return r }
 // BareSlot: список из двух и больше имён — в слот без скобок (обратное listSlot)
 func BareSlot(r string) string {
 vs, err := format.Parse(r)

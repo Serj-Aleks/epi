@@ -59,10 +59,6 @@ for _, t := range d {
 	td, ti := readLink(tp, param)
 	if has(ti, frame) {continue}
 	if err := q.writeLists(tp, param, td, append(ti, frame)); err != nil {return err}}; return nil }
-// directOnly: строка связи без обратного списка (для контекста фрейма)
-func directOnly(l string) string {
-vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
-if err != nil || len(vs) < 2 {return l}; return disp.LineKey(l) + " : " + format.Canon(vs[:1]) }
 // nexusData: синонимы и связи концепта name (прямой и обратный списки) по файлам темы и лексикона; найден ли концепт
 func (q *Medium) nexusData(name string) ([]string, map[string][2][]string, bool) {
 paths := []string{q.conceptFile(name), q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name)}
