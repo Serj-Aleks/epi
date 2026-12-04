@@ -35,27 +35,27 @@ for _, p := range [][]format.Value{{vnum(in.steps)}, {vnum(in.allowed)}, {vnum(i
 	ms = append(ms, Model{L: []string{"Steps", "Allowed", "Caveo", "Used", "Unknown", "Acc", "Pends", "Stack", "Ks"}[len(ms)-len(head)], R: format.Canon(p)})}
 for _, p := range pends {
 	var o []format.Value
-	ent(&o, "Q", vstr(p.Q)); ent(&o, "Text", vstr(p.Text))
-	if p.Limit {ent(&o, "Limit", flag(true))}
-	if p.N != 0 {ent(&o, "N", vnum(p.N))}
+	keyed(&o, "Q", vstr(p.Q)); keyed(&o, "Text", vstr(p.Text))
+	if p.Limit {keyed(&o, "Limit", flag(true))}
+	if p.N != 0 {keyed(&o, "N", vnum(p.N))}
 	ms = append(ms, w.obj(snapPend, o))}
 for i := range in.ks {ms = append(ms, w.kont(&in.ks[i]))}
 for _, e := range w.el {
 	var o, vars []format.Value
 	w.ref(&o, "Parent", e.parent, nil)
-	for _, k := range e.sorted() {b, _ := e.own(k); ent(&vars, k, vterm(w.gidx[w.bo+w.binds[b]]))}
-	ent(&o, "Vars", format.Value{Kind: format.Object, Items: vars})
+	for _, k := range e.sorted() {b, _ := e.own(k); keyed(&vars, k, vterm(w.gidx[w.bo+w.binds[b]]))}
+	keyed(&o, "Vars", format.Value{Kind: format.Object, Items: vars})
 	ms = append(ms, w.obj(snapEnv, o))}
 for _, b := range w.bl {
 	var o []format.Value
-	ent(&o, "Pred", varr(b.pred))
-	if len(b.pred) == 1 && &b.pred[0] == &b.one[0] {ent(&o, "One", flag(true))}
+	keyed(&o, "Pred", varr(b.pred))
+	if len(b.pred) == 1 && &b.pred[0] == &b.one[0] {keyed(&o, "One", flag(true))}
 	w.ref(&o, "Env", b.env, nil)
-	if b.params != nil {ent(&o, "Params", vterm(w.gidx[w.po+w.psets[b.params]]))}
-	if b.depth != 0 {ent(&o, "Depth", vnum(b.depth))}
-	if b.kept {ent(&o, "Kept", flag(true))}
-	if b.solid {ent(&o, "Solid", flag(true))}
-	for _, k := range root.sorted() {if r, _ := root.own(k); r == b {ent(&o, "Root", vterm(k))}}
+	if b.params != nil {keyed(&o, "Params", vterm(w.gidx[w.po+w.psets[b.params]]))}
+	if b.depth != 0 {keyed(&o, "Depth", vnum(b.depth))}
+	if b.kept {keyed(&o, "Kept", flag(true))}
+	if b.solid {keyed(&o, "Solid", flag(true))}
+	for _, k := range root.sorted() {if r, _ := root.own(k); r == b {keyed(&o, "Root", vterm(k))}}
 	ms = append(ms, w.obj(snapBind, o))}
 for _, p := range w.pl {
 	var o []format.Value
@@ -63,44 +63,44 @@ for _, p := range w.pl {
 	for k, i := range p.idx {ks[i] = k}
 	cs := []format.Value{}
 	for _, c := range p.cells {cs = append(cs, w.bref(c))}
-	ent(&o, "Idx", strs(ks)); ent(&o, "Cells", format.Value{Kind: format.Array, Items: cs})
+	keyed(&o, "Idx", strs(ks)); keyed(&o, "Cells", format.Value{Kind: format.Array, Items: cs})
 	ms = append(ms, w.obj(snapPset, o))}
 for i := range ms[len(head):] {ms[len(head)+i].G = w.gidx[len(head)+i]}
 for i := range head {ms[i].G = w.gidx[i]}; return ms, true, nil }
 // kont: запись стека — модель «операция { … }»; узел записи не пишется — он в слоте предикации записи-блока под ней (Block — сам блок)
 func (w *snapper) kont(k *kont) Model {
 var o []format.Value
-if k.ph != 0 {ent(&o, "Ph", vnum(int(k.ph)))}
-if k.i != 0 {ent(&o, "I", vnum(k.i))}
-if k.cnt != 0 {ent(&o, "Cnt", vnum(k.cnt))}
+if k.ph != 0 {keyed(&o, "Ph", vnum(int(k.ph)))}
+if k.i != 0 {keyed(&o, "I", vnum(k.i))}
+if k.cnt != 0 {keyed(&o, "Cnt", vnum(k.cnt))}
 w.ref(&o, "Env", k.env, nil)
-ent(&o, "Res", aline([]format.Value{k.res}, false)...); ent(&o, "Va", aline([]format.Value{k.va}, false)...)
+keyed(&o, "Res", aline([]format.Value{k.res}, false)...); keyed(&o, "Va", aline([]format.Value{k.va}, false)...)
 switch k.op {
-case opBlock: ent(&o, "Block", varr(k.bn.vs))
+case opBlock: keyed(&o, "Block", varr(k.bn.vs))
 case opVia: w.ref(&o, "Fr", nil, k.fr)
 case opCall:
-	w.ref(&o, "Fr", nil, k.fr); ent(&o, "Name", vstr(k.name))
-	if k.local {ent(&o, "Local", flag(true))}
-	if k.mark != 0 {ent(&o, "Mark", vnum(k.mark))}
+	w.ref(&o, "Fr", nil, k.fr); keyed(&o, "Name", vstr(k.name))
+	if k.local {keyed(&o, "Local", flag(true))}
+	if k.mark != 0 {keyed(&o, "Mark", vnum(k.mark))}
 	w.ref(&o, "Inst", k.inst, nil)
-	if len(k.bs) != 0 {ent(&o, "NBs", vnum(len(k.bs)))}
-	if k.keep != nil {ent(&o, "Keep", strs(k.keep))}
-	if k.olds != nil {var os []format.Value; for _, b := range k.olds {os = append(os, w.bref(b))}; ent(&o, "Olds", format.Value{Kind: format.Array, Items: os})}
+	if len(k.bs) != 0 {keyed(&o, "NBs", vnum(len(k.bs)))}
+	if k.keep != nil {keyed(&o, "Keep", strs(k.keep))}
+	if k.olds != nil {var os []format.Value; for _, b := range k.olds {os = append(os, w.bref(b))}; keyed(&o, "Olds", format.Value{Kind: format.Array, Items: os})}
 case opOrder:
 	st := k.aux.(*sortSt)
 	var s []format.Value
-	ent(&s, "Name", vstr(st.name)); w.ref(&s, "Fb", nil, st.fb); ent(&s, "A", varr(st.a)); ent(&s, "B", varr(st.b[:st.o]))
-	for j, x := range []int{st.width, st.lo, st.mid, st.hi, st.i, st.j, st.o} {ent(&s, []string{"Width", "Lo", "Mid", "Hi", "I", "J", "O"}[j], vnum(x))}
-	if st.on {ent(&s, "On", flag(true))}
-	ent(&o, "Sort", format.Value{Kind: format.Object, Items: s})
+	keyed(&s, "Name", vstr(st.name)); w.ref(&s, "Fb", nil, st.fb); keyed(&s, "A", varr(st.a)); keyed(&s, "B", varr(st.b[:st.o]))
+	for j, x := range []int{st.width, st.lo, st.mid, st.hi, st.i, st.j, st.o} {keyed(&s, []string{"Width", "Lo", "Mid", "Hi", "I", "J", "O"}[j], vnum(x))}
+	if st.on {keyed(&s, "On", flag(true))}
+	keyed(&o, "Sort", format.Value{Kind: format.Object, Items: s})
 case opVecsl:
 	if st, ok := k.aux.(*vecslSt); ok && k.ph >= 3 {
 		var s, ix []format.Value
-		ent(&s, "Str", vstr(st.str)); ent(&s, "Name", vstr(st.name)); ent(&s, "Out", vstr(st.out.String())); w.ref(&s, "Fb", nil, st.fb)
+		keyed(&s, "Str", vstr(st.str)); keyed(&s, "Name", vstr(st.name)); keyed(&s, "Out", vstr(st.out.String())); w.ref(&s, "Fb", nil, st.fb)
 		for _, g := range st.ix {var ns []format.Value; for _, x := range g {ns = append(ns, vnum(x))}; ix = append(ix, format.Value{Kind: format.Array, Items: ns})}
-		ent(&s, "Ix", format.Value{Kind: format.Array, Items: ix})
-		for j, x := range []int{st.n, st.last, st.j} {ent(&s, []string{"N", "Last", "J"}[j], vnum(x))}
-		ent(&o, "Vecsl", format.Value{Kind: format.Object, Items: s})}}
+		keyed(&s, "Ix", format.Value{Kind: format.Array, Items: ix})
+		for j, x := range []int{st.n, st.last, st.j} {keyed(&s, []string{"N", "Last", "J"}[j], vnum(x))}
+		keyed(&o, "Vecsl", format.Value{Kind: format.Object, Items: s})}}
 return w.obj(opNames[k.op], o) }
 // obj: модель «вид { … }» (индекс — после обхода)
 func (w *snapper) obj(kind string, o []format.Value) Model {
@@ -108,9 +108,9 @@ return Model{L: kind, R: format.Canon([]format.Value{{Kind: format.Object, Items
 // ref: ссылка ключа k на контекст e или связь b — Thema, гаусс-индекс; нет — ключа нет
 func (w *snapper) ref(o *[]format.Value, k string, e *Env, b *binding) {
 switch {
-case e == w.root && e != nil: ent(o, k, vterm(snapRoot))
-case e != nil: ent(o, k, vterm(w.gidx[w.eo+w.envs[e]]))
-case b != nil: ent(o, k, w.bref(b))}}
+case e == w.root && e != nil: keyed(o, k, vterm(snapRoot))
+case e != nil: keyed(o, k, vterm(w.gidx[w.eo+w.envs[e]]))
+case b != nil: keyed(o, k, w.bref(b))}}
 // bref: ссылка на связь (нет — @none)
 func (w *snapper) bref(b *binding) format.Value {
 if b == nil {return none}; return vterm(w.gidx[w.bo+w.binds[b]]) }
@@ -222,7 +222,7 @@ for i, kg := range param["Ks"] {
 		if !ok {return fmt.Errorf("снимок: запись %d — recur не по форме", i)}
 		k.rn = rn
 	case opOrder:
-		s := sub(o["Sort"])
+		s := nested(o["Sort"])
 		if s == nil {return fmt.Errorf("снимок: запись %d — нет состояния order", i)}
 		st := &sortSt{name: ktext(s["Name"]), width: kint(s["Width"]), lo: kint(s["Lo"]), mid: kint(s["Mid"]), hi: kint(s["Hi"]), i: kint(s["I"]), j: kint(s["J"]), o: kint(s["O"]), on: kflag(s["On"]), a: items(s["A"])}
 		if st.fb, err = bind(s["Fb"]); err != nil {return err}
@@ -230,7 +230,7 @@ for i, kg := range param["Ks"] {
 		copy(st.b, items(s["B"]))
 		k.aux = st
 	case opVecsl:
-		if s := sub(o["Vecsl"]); s != nil {
+		if s := nested(o["Vecsl"]); s != nil {
 			st := &vecslSt{str: ktext(s["Str"]), name: ktext(s["Name"]), n: kint(s["N"]), last: kint(s["Last"]), j: kint(s["J"])}
 			if st.fb, err = bind(s["Fb"]); err != nil {return err}
 			for _, g := range items(s["Ix"]) {var ns []int; for _, x := range g.Items {ns = append(ns, kint([]format.Value{x}))}; st.ix = append(st.ix, ns)}
@@ -269,8 +269,8 @@ func vstr(s string) format.Value { return format.Value{Kind: format.String, Text
 func vnum(n int) format.Value { return format.Value{Kind: format.Integer, Text: strconv.Itoa(n)} }
 // varr: значения блоком [ … ] в одну строку (aline)
 func varr(vs []format.Value) format.Value { return format.Value{Kind: format.Array, Items: aline(vs, true)} }
-// ent: определение «Ключ : значение» объекта o (ключ — терм или строка, clavis)
-func ent(o *[]format.Value, k string, v ...format.Value) {
+// keyed: определение «Ключ : значение» объекта o (ключ — терм или строка, clavis)
+func keyed(o *[]format.Value, k string, v ...format.Value) {
 *o = append(append(*o, clavis(k), format.Value{Kind: format.Op, Text: ":"}), v...) }
 // aline: значения без строк файла — перевод строки между предикациями (seq: на этом уровне и в блоках [ ]) становится « . »
 func aline(vs []format.Value, seq bool) []format.Value {
@@ -293,8 +293,8 @@ n, _ := strconv.Atoi(vs[0].Text); return n }
 func kflag(vs []format.Value) bool { return len(vs) == 1 && vs[0].Text == vtrue.Text }
 func ktext(vs []format.Value) string {
 if len(vs) != 1 {return ""}; return vs[0].Text }
-// sub: вложенный объект ключа — его определения
-func sub(vs []format.Value) map[string][]format.Value {
+// nested: вложенный объект ключа — его определения
+func nested(vs []format.Value) map[string][]format.Value {
 if len(vs) != 1 || vs[0].Kind != format.Object {return nil}
 o := map[string][]format.Value{}
 for _, e := range vs[0].Entries() {o[e.Key.Text] = e.Value}; return o }
