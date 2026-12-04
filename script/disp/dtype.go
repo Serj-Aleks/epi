@@ -82,16 +82,18 @@ type look struct {
 	ver  uint64
 	from *Env
 	b    *binding}
-var (
-	none  = format.Value{Kind: format.Literal, Text: "@none"}
-	vtrue = format.Value{Kind: format.Literal, Text: "@true"}
-	vfals = format.Value{Kind: format.Literal, Text: "@false"}
-	// Nun: часы интерпретатора (nun, chron.go); в тестах подменяются
-	Nun = time.Now
-	// defVer: версия определений — растёт при каждой записи имени в контекст (Env.set); запомненный узлом поиск с другой версией — заново
-	defVer atomic.Uint64
-	// patterns: шаблоны exmpl, уже разобранные: строка → *regexp.Regexp
-	patterns sync.Map)
+// none: значение @none — нет значения
+var none = format.Value{Kind: format.Literal, Text: "@none"}
+// vtrue: флаг @true
+var vtrue = format.Value{Kind: format.Literal, Text: "@true"}
+// vfals: флаг @false
+var vfals = format.Value{Kind: format.Literal, Text: "@false"}
+// Nun: часы интерпретатора (nun, chron.go); в тестах подменяются
+var Nun = time.Now
+// defVer: версия определений — растёт при каждой записи имени в контекст (Env.set); запомненный узлом поиск с другой версией — заново
+var defVer atomic.Uint64
+// patterns: шаблоны exmpl, уже разобранные: строка → *regexp.Regexp
+var patterns sync.Map
 type slot struct {
 	def    *format.Value  // ключ определения «Ключ : …»
 	alias  bool           // «имя : препозиция» — алиас препозиции
