@@ -87,6 +87,8 @@ type gnode struct {
 type dicts struct{ obj map[string]string }
 // reImg: картинка в контенте — md ![…](файл) или html <img src="файл">
 var reImg = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)"`)
+// epicTranscl: трансклюзия {{Имя}} в концепте файла — сборка кода из темы (epic)
+var epicTranscl = regexp.MustCompile(`\{\{([^}]+)\}\}`)
 // sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)
