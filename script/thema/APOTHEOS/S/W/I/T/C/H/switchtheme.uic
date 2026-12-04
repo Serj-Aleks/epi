@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Thema-go Func ]
+r-OOO Thema-go Func
 l-OOI Links
-r-OOI [ Exists Indexconcepts List Loadaliases Loadconcepts Loadignor Medium Newenv Savestate Seans Switchto ]
+r-OOI Exists IndexConcepts List LoadAliases LoadConcepts LoadIgnor Medium NewEnv SaveState Seans SwitchTo ThemaDir
 l-OOZ West
 r-OOZ
 l-OOT Nord
