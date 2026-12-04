@@ -93,6 +93,7 @@ var epicTranscl = regexp.MustCompile(`\{\{([^}]+)\}\}`)
 type epicSeg struct {name string; from int}
 // epicImp: пакеты для проверки типов связей (epicLinks) — epi/script из собранных файлов, остальные не проверяются
 type epicImp func(path string) (*types.Package, error)
+// (epicImp) Import: пакет по пути — для types.Config
 func (f epicImp) Import(path string) (*types.Package, error) {return f(path) }
 // reLinks: строка ссылок под кодом концепта — только [[Имя]] через пробел
 var reLinks = regexp.MustCompile(`^(\[\[[^\]]+\]\]\s*)+$`)
