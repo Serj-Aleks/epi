@@ -77,8 +77,8 @@ for i, t := range append([]string{best}, ts...) {
 	log.Printf("тема %s не загрузилась: %v", t, err); q.theme = ""}; return nil }
 // statePath, saveState, loadState: state.uic — тема и сеанс, где автор остановился; Pendens — вопрос, ждущий ответа: [ "предикация и оставшиеся в строке" "вопрос" ]
 func (q *Medium) statePath() string {return filepath.Join(q.dir, "state.uic") }
-// pendensPath: pendens.json — рядом со state.uic (savePendens)
-func (q *Medium) pendensPath() string {return filepath.Join(q.dir, "pendens.json") }
+// pendensPath: pendens.uic — рядом со state.uic (savePendens)
+func (q *Medium) pendensPath() string {return filepath.Join(q.dir, "pendens.uic") }
 func (q *Medium) saveState() {
 ls := []string{"Thema : " + q.theme, "Seans : " + q.cur}
 if q.pRest != "" {ls = append(ls, "Pendens : "+format.Canon([]format.Value{strList([]string{q.pRest, q.pQuest})}))}

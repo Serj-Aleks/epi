@@ -230,66 +230,21 @@ type recurNode struct {
 	body *blockNode
 	zn   int
 	zf   *Frame}
-// snapshot: снимок; Envs, Binds, Psets — по номерам; ссылка на контекст: номер, -1 — нет, -2-r — корневой r (r-й предок корня)
-type snapshot struct {
-	Steps, Allowed, Caveo int
-	Used, Unknown        []string
-	Pends                []pend
-	Acc                  string
-	Stack                []int
-	Envs                 []snapEnv
-	Binds                []snapBind
-	Psets                []snapPset
-	Ks                   []snapKont}
-type snapEnv struct {
-	Parent int
-	Keys   []string
-	Binds  []int}
-// snapBind: связь; Root ≥ 0 — связь корневого контекста Root по имени Key (после перезапуска — та, что загружена, или новая)
-type snapBind struct {
-	Pred         string
-	One          bool
-	Env, Params  int
-	Depth        int
-	Kept, Solid  bool
-	Root         int
-	Key          string}
-type snapPset struct {
-	Idx   map[string]int
-	Cells []int}
-// snapKont: запись стека; узел записи не пишется — он в слоте предикации записи-блока под ней (Block — текст блока)
-type snapKont struct {
-	Op, Ph          uint8
-	I, Cnt, Mark    int
-	Local           bool
-	Env, Inst, Fr   int
-	Block, Name     string
-	Keep            []string
-	Olds            []int
-	NBs             int
-	Res, Va         string
-	Sort            *snapSort
-	Vecsl           *snapVecsl}
-type snapSort struct {
-	Name                   string
-	Fb                     int
-	A, B                   string
-	Width, Lo, Mid, Hi     int
-	I, J, O                int
-	On                     bool}
-type snapVecsl struct {
-	Str, Name, Out string
-	Fb             int
-	Ix             [][]int
-	N, Last, J     int}
-// snapper: обход графа — номера контекстов, связей и наборов параметров
+// snapper: обход графа снимка — номера контекстов, связей и наборов параметров по порядку обхода; ref — гаусс-индексы моделей, их модели — с номеров eo, bo, po
 type snapper struct {
-	roots  []*Env
-	rootOf map[*binding]struct{ r int; k string }
-	envs   map[*Env]int
-	binds  map[*binding]int
-	psets  map[*pset]int
-	s      *snapshot}
+	eo, bo, po int
+	root  *Env
+	envs  map[*Env]int
+	binds map[*binding]int
+	psets map[*pset]int
+	el    []*Env
+	bl    []*binding
+	pl    []*pset
+	ref   []string}
+// opNames: записи стека в снимке — левый слот модели (kont.op)
+var opNames = [...]string{"block", "prep", "via", "def", "call", "recur", "reduc", "order", "vecsl", "mistk", "fixer"}
+// снимок: вид объекта — левый слот модели; Thema — корневой контекст (тема, загружается заново)
+const (snapPend = "Pend"; snapEnv = "Env"; snapBind = "Bind"; snapPset = "Pset"; snapRoot = "Thema")
 // Model: модель фрейма в файле концепта — гаусс-индекс G (пустой — индекс дадут при записи), левый L и правый R слот текстом; разобранные слоты — по первому обращению (dmodl.go)
 type Model struct {
 	G, L, R string

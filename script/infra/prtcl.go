@@ -1,6 +1,6 @@
 // epi/script/infra/prtcl.go
 package main
-import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
 func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.uic") }
@@ -99,26 +99,42 @@ for _, u := range q.in.Unknown[min(r.known, len(q.in.Unknown)):] {
 	if e := appendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
 q.dropPendens()
 r.done <- r.turns }
-// savePendens: снимок машины перед вопросом — в pendens.json; вопрос не на границе записи — снимка нет, файл убирается
+// savePendens: снимок машины перед вопросом — в pendens.uic моделями: тема, сеанс, предикация с вопросом и оставшиеся в строке (Rest), сколько нераспознанного было до задания (Known), затем машина (Snap);
+// вопрос не на границе записи — снимка нет, файл убирается
 func (q *Medium) savePendens(r *job) {
-m, ok := q.in.Snap(q.env)
-if !ok {q.dropPendens(); return}
-b, err := json.Marshal(pendens{Thema: q.theme, Seans: q.cur, Rest: r.rest, Known: r.known, Machine: m})
-if err == nil {err = os.WriteFile(q.pendensPath(), b, 0644)}
-if err != nil {log.Printf("pendens.json: %v", err)} }
+var rest []format.Value
+for _, p := range r.rest {rest = append(rest, format.Value{Kind: format.String, Text: p})}
+head := []disp.Model{{L: "Thema", R: format.Value{Kind: format.String, Text: q.theme}.String()}, {L: "Seans", R: format.Value{Kind: format.String, Text: q.cur}.String()}, {L: "Rest", R: format.Canon(rest)}, {L: "Known", R: strconv.Itoa(r.known)}}
+ms, ok, err := q.in.Snap(q.env, head, q.gauss)
+if err == nil && ok {err = writeLines(q.pendensPath(), disp.ModelsText(ms, nil))}
+if err != nil {log.Printf("pendens.uic: %v", err)}
+if !ok || err != nil {q.dropPendens()} }
+// gauss: гаусс-индекс номера n длиной w (Gindx)
+func (q *Medium) gauss(n, w int) (string, error) {
+v, err := q.core.Invoke("Gindx", []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n)}, {Kind: format.Literal, Text: "@none"}, {Kind: format.Integer, Text: strconv.Itoa(w)}}, q.cenv)
+if err != nil {return "", err}
+if v.Kind != format.String {return "", fmt.Errorf("Gindx: не индекс: %s", v)}; return v.Text, nil }
 // dropPendens: снимка нет
 func (q *Medium) dropPendens() {
 if err := os.Remove(q.pendensPath()); err != nil && !os.IsNotExist(err) {log.Print(err)} }
 // resumePendens: при запуске — снимок той же темы и сеанса: машина восстанавливается, вопрос задаётся снова, строка выполняется дальше; нет или не восстановился — false
 func (q *Medium) resumePendens() bool {
-b, err := os.ReadFile(q.pendensPath())
-if err != nil {return false}
-var p pendens
-if err := json.Unmarshal(b, &p); err != nil || !format.SameTerm(p.Thema, q.theme) || p.Seans != q.cur || len(p.Rest) == 0 || q.closed {log.Printf("pendens.json не к этому сеансу или не читается: %v", err); q.dropPendens(); return false}
-if err := q.in.Restit(p.Machine, q.env); err != nil {log.Printf("pendens.json: %v", err); q.dropPendens(); return false}
-r := q.newJob(p.Known)
-q.pPred = strings.Join(p.Rest, " . ")
-go q.runPreds(r, p.Rest, q.in.Contin)
+ms, _, err := readModelsAt(q.pendensPath())
+if err != nil || len(ms) == 0 {if err != nil {log.Print(err); q.dropPendens()}; return false}
+head := map[string][]format.Value{}
+for _, m := range ms[:min(4, len(ms))] {head[m.L], _ = format.Parse(m.R)}
+var thema, seans string
+var rest []string
+known := 0
+if t := head["Thema"]; len(t) == 1 {thema = t[0].Text}
+if t := head["Seans"]; len(t) == 1 {seans = t[0].Text}
+for _, t := range head["Rest"] {rest = append(rest, t.Text)}
+if t := head["Known"]; len(t) == 1 {known, _ = strconv.Atoi(t[0].Text)}
+if !format.SameTerm(thema, q.theme) || seans != q.cur || len(rest) == 0 || q.closed {log.Print("pendens.uic не к этому сеансу"); q.dropPendens(); return false}
+if err := q.in.Restit(ms[4:], q.env); err != nil {log.Printf("pendens.uic: %v", err); q.dropPendens(); return false}
+r := q.newJob(known)
+q.pPred = strings.Join(rest, " . ")
+go q.runPreds(r, rest, q.in.Contin)
 q.wait(r); return true }
 // wait: следующий вопрос или результат
 func (q *Medium) wait(r *job) Reply {

@@ -1,26 +1,28 @@
 l-OOO In
-r-OOO N G
+r-OOO N G W
 l-OOI Ex
 r-OOI Gindx
 l-OOZ N
 r-OOZ @none
 l-OOT G
 r-OOT @none
-l-OOY A
-r-OOY "OIZTYVSLANXEDBHFMG"
-l-OOV G = @none
-r-OOV [ ( ( N < 0 ) | ( N > 5831 ) ) -> mistk "Gindx: номер — от 0 до 5831 (три знака)" . Gindx : ( ( ( A elmnt ( ( N // 324 ) + 1 ) ) cnctn ( A elmnt ( ( ( N // 18 ) % 18 ) + 1 ) ) ) cnctn ( A elmnt ( ( N % 18 ) + 1 ) ) ) ]
-l-OOS ( dstnz G ) <> 3
-r-OOS mistk ( "Gindx: индекс — три знака из " cnctn A )
-l-OOL I
-r-OOL A index ( G elmnt 1 )
-l-OOA J
-r-OOA A index ( G elmnt 2 )
+l-OOY W
+r-OOY 3
+l-OOV A
+r-OOV "OIZTYVSLANXEDBHFMG"
+l-OOS W = 0
+r-OOS [ ( N > 0 ) -> mistk "Gindx: номер не помещается в индекс (знаков — W, без W — три)" . Gindx : "" ]
+l-OOL G = @none
+r-OOL [ ( ( N < 0 ) | ( W < 1 ) ) -> mistk "Gindx: номер — не меньше 0, знаков — не меньше 1" . Gindx : ( ( Gindx { N : ( N // 18 ) W : ( W - 1 ) } ) cnctn ( A elmnt ( ( N % 18 ) + 1 ) ) ) ]
+l-OOA ( dstnz G ) < 1
+r-OOA mistk ( "Gindx: индекс — знаки из " cnctn A )
 l-OON K
-r-OON A index ( G elmnt 3 )
-l-OOX ( ( I = 0 ) | ( J = 0 ) ) | ( K = 0 )
-r-OOX mistk ( "Gindx: индекс — три знака из " cnctn A )
-l-OOE Gindx
-r-OOE ( ( ( I - 1 ) * 324 ) + ( ( J - 1 ) * 18 ) ) + ( K - 1 )
-l-OOD Corpus
-r-OOD OOV OOS OOL OOA OON OOX OOE
+r-OON A index ( G elmnt ( dstnz G ) )
+l-OOX K = 0
+r-OOX mistk ( "Gindx: индекс — знаки из " cnctn A )
+l-OOE ( dstnz G ) = 1
+r-OOE [ Gindx : ( K - 1 ) ]
+l-OOD Gindx
+r-OOD ( ( Gindx { G : ( G front ( ( dstnz G ) - 1 ) ) } ) * 18 ) + ( K - 1 )
+l-OOB Corpus
+r-OOB OOS OOL OOA OON OOX OOE OOD

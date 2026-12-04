@@ -1,6 +1,6 @@
 // epi/script/infra/itype.go
 package main
-import ("embed"; "encoding/json"; "regexp"; "sync"; "epi/script/disp")
+import ("embed"; "regexp"; "sync"; "epi/script/disp")
 // страница панели: разметка, стили, код
 //go:embed index.html style.css favicon.svg *.js
 var page embed.FS
@@ -89,9 +89,3 @@ var reImg = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)
 const sdictSource = "https://github.com/Serj-Aleks/epi/archive/refs/heads/panel.tar.gz"
-// pendens: pendens.json — вопрос, ждущий ответа, со снимком машины: тема, сеанс, предикация с вопросом и оставшиеся в строке (Rest), сколько нераспознанного было до задания (Known)
-type pendens struct {
-	Thema, Seans string
-	Rest         []string
-	Known        int
-	Machine      json.RawMessage}
