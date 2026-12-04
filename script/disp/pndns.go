@@ -23,14 +23,14 @@ w.po = w.bo + len(w.bl)
 n := w.po + len(w.pl)
 wd, c := 3, 5832
 for n > c {wd, c = wd+1, c*18}
-for i := range n {g, err := gx(i, wd); if err != nil {return nil, false, err}; w.ref = append(w.ref, g)}
+for i := range n {g, err := gx(i, wd); if err != nil {return nil, false, err}; w.gidx = append(w.gidx, g)}
 ms := append([]Model{}, head...)
 at := base
-list := func(from, cnt int) []format.Value {var vs []format.Value; for j := range cnt {vs = append(vs, vterm(w.ref[from+j]))}; return vs}
+list := func(from, cnt int) []format.Value {var vs []format.Value; for j := range cnt {vs = append(vs, vterm(w.gidx[from+j]))}; return vs}
 var used, unk, stack []format.Value
 for _, u := range in.Used {used = append(used, vstr(u))}
 for _, u := range in.Unknown {unk = append(unk, vstr(u))}
-for _, b := range in.stack {stack = append(stack, vterm(w.ref[w.bo+w.binds[b]]))}
+for _, b := range in.stack {stack = append(stack, vterm(w.gidx[w.bo+w.binds[b]]))}
 for _, p := range [][]format.Value{{vnum(in.steps)}, {vnum(in.allowed)}, {vnum(in.caveo)}, used, unk, aline([]format.Value{*in.at}, false), list(at, len(pends)), stack, list(at+len(pends), len(in.ks))} {
 	ms = append(ms, Model{L: []string{"Steps", "Allowed", "Caveo", "Used", "Unknown", "Acc", "Pends", "Stack", "Ks"}[len(ms)-len(head)], R: format.Canon(p)})}
 for _, p := range pends {
@@ -42,16 +42,16 @@ for _, p := range pends {
 for i := range in.ks {ms = append(ms, w.kont(&in.ks[i]))}
 for _, e := range w.el {
 	var o, vars []format.Value
-	w.ref2(&o, "Parent", e.parent, nil)
-	for _, k := range e.sorted() {b, _ := e.own(k); ent(&vars, k, vterm(w.ref[w.bo+w.binds[b]]))}
+	w.ref(&o, "Parent", e.parent, nil)
+	for _, k := range e.sorted() {b, _ := e.own(k); ent(&vars, k, vterm(w.gidx[w.bo+w.binds[b]]))}
 	ent(&o, "Vars", format.Value{Kind: format.Object, Items: vars})
 	ms = append(ms, w.obj(snapEnv, o))}
 for _, b := range w.bl {
 	var o []format.Value
 	ent(&o, "Pred", varr(b.pred))
 	if len(b.pred) == 1 && &b.pred[0] == &b.one[0] {ent(&o, "One", flag(true))}
-	w.ref2(&o, "Env", b.env, nil)
-	if b.params != nil {ent(&o, "Params", vterm(w.ref[w.po+w.psets[b.params]]))}
+	w.ref(&o, "Env", b.env, nil)
+	if b.params != nil {ent(&o, "Params", vterm(w.gidx[w.po+w.psets[b.params]]))}
 	if b.depth != 0 {ent(&o, "Depth", vnum(b.depth))}
 	if b.kept {ent(&o, "Kept", flag(true))}
 	if b.solid {ent(&o, "Solid", flag(true))}
@@ -65,38 +65,38 @@ for _, p := range w.pl {
 	for _, c := range p.cells {cs = append(cs, w.bref(c))}
 	ent(&o, "Idx", strs(ks)); ent(&o, "Cells", format.Value{Kind: format.Array, Items: cs})
 	ms = append(ms, w.obj(snapPset, o))}
-for i := range ms[len(head):] {ms[len(head)+i].G = w.ref[len(head)+i]}
-for i := range head {ms[i].G = w.ref[i]}; return ms, true, nil }
+for i := range ms[len(head):] {ms[len(head)+i].G = w.gidx[len(head)+i]}
+for i := range head {ms[i].G = w.gidx[i]}; return ms, true, nil }
 // kont: запись стека — модель «операция { … }»; узел записи не пишется — он в слоте предикации записи-блока под ней (Block — сам блок)
 func (w *snapper) kont(k *kont) Model {
 var o []format.Value
 if k.ph != 0 {ent(&o, "Ph", vnum(int(k.ph)))}
 if k.i != 0 {ent(&o, "I", vnum(k.i))}
 if k.cnt != 0 {ent(&o, "Cnt", vnum(k.cnt))}
-w.ref2(&o, "Env", k.env, nil)
+w.ref(&o, "Env", k.env, nil)
 ent(&o, "Res", aline([]format.Value{k.res}, false)...); ent(&o, "Va", aline([]format.Value{k.va}, false)...)
 switch k.op {
 case opBlock: ent(&o, "Block", varr(k.bn.vs))
-case opVia: w.ref2(&o, "Fr", nil, k.fr)
+case opVia: w.ref(&o, "Fr", nil, k.fr)
 case opCall:
-	w.ref2(&o, "Fr", nil, k.fr); ent(&o, "Name", vstr(k.name))
+	w.ref(&o, "Fr", nil, k.fr); ent(&o, "Name", vstr(k.name))
 	if k.local {ent(&o, "Local", flag(true))}
 	if k.mark != 0 {ent(&o, "Mark", vnum(k.mark))}
-	w.ref2(&o, "Inst", k.inst, nil)
+	w.ref(&o, "Inst", k.inst, nil)
 	if len(k.bs) != 0 {ent(&o, "NBs", vnum(len(k.bs)))}
 	if k.keep != nil {ent(&o, "Keep", strs(k.keep))}
 	if k.olds != nil {var os []format.Value; for _, b := range k.olds {os = append(os, w.bref(b))}; ent(&o, "Olds", format.Value{Kind: format.Array, Items: os})}
 case opOrder:
 	st := k.aux.(*sortSt)
 	var s []format.Value
-	ent(&s, "Name", vstr(st.name)); w.ref2(&s, "Fb", nil, st.fb); ent(&s, "A", varr(st.a)); ent(&s, "B", varr(st.b[:st.o]))
+	ent(&s, "Name", vstr(st.name)); w.ref(&s, "Fb", nil, st.fb); ent(&s, "A", varr(st.a)); ent(&s, "B", varr(st.b[:st.o]))
 	for j, x := range []int{st.width, st.lo, st.mid, st.hi, st.i, st.j, st.o} {ent(&s, []string{"Width", "Lo", "Mid", "Hi", "I", "J", "O"}[j], vnum(x))}
 	if st.on {ent(&s, "On", flag(true))}
 	ent(&o, "Sort", format.Value{Kind: format.Object, Items: s})
 case opVecsl:
 	if st, ok := k.aux.(*vecslSt); ok && k.ph >= 3 {
 		var s, ix []format.Value
-		ent(&s, "Str", vstr(st.str)); ent(&s, "Name", vstr(st.name)); ent(&s, "Out", vstr(st.out.String())); w.ref2(&s, "Fb", nil, st.fb)
+		ent(&s, "Str", vstr(st.str)); ent(&s, "Name", vstr(st.name)); ent(&s, "Out", vstr(st.out.String())); w.ref(&s, "Fb", nil, st.fb)
 		for _, g := range st.ix {var ns []format.Value; for _, x := range g {ns = append(ns, vnum(x))}; ix = append(ix, format.Value{Kind: format.Array, Items: ns})}
 		ent(&s, "Ix", format.Value{Kind: format.Array, Items: ix})
 		for j, x := range []int{st.n, st.last, st.j} {ent(&s, []string{"N", "Last", "J"}[j], vnum(x))}
@@ -105,15 +105,15 @@ return w.obj(opNames[k.op], o) }
 // obj: модель «вид { … }» (индекс — после обхода)
 func (w *snapper) obj(kind string, o []format.Value) Model {
 return Model{L: kind, R: format.Canon([]format.Value{{Kind: format.Object, Items: o}})} }
-// ref2: ссылка ключа k на контекст e или связь b — Thema, гаусс-индекс; нет — ключа нет
-func (w *snapper) ref2(o *[]format.Value, k string, e *Env, b *binding) {
+// ref: ссылка ключа k на контекст e или связь b — Thema, гаусс-индекс; нет — ключа нет
+func (w *snapper) ref(o *[]format.Value, k string, e *Env, b *binding) {
 switch {
 case e == w.root && e != nil: ent(o, k, vterm(snapRoot))
-case e != nil: ent(o, k, vterm(w.ref[w.eo+w.envs[e]]))
+case e != nil: ent(o, k, vterm(w.gidx[w.eo+w.envs[e]]))
 case b != nil: ent(o, k, w.bref(b))}}
 // bref: ссылка на связь (нет — @none)
 func (w *snapper) bref(b *binding) format.Value {
-if b == nil {return none}; return vterm(w.ref[w.bo+w.binds[b]]) }
+if b == nil {return none}; return vterm(w.gidx[w.bo+w.binds[b]]) }
 // env: номер контекста в обходе (корень и нет — не номер)
 func (w *snapper) env(e *Env) {
 if e == nil || e == w.root {return}

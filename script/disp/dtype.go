@@ -230,7 +230,7 @@ type recurNode struct {
 	body *blockNode
 	zn   int
 	zf   *Frame}
-// snapper: обход графа снимка — номера контекстов, связей и наборов параметров по порядку обхода; ref — гаусс-индексы моделей, их модели — с номеров eo, bo, po
+// snapper: обход графа снимка — номера контекстов, связей и наборов параметров по порядку обхода; gidx — гаусс-индексы моделей, модели объектов — с номеров eo, bo, po
 type snapper struct {
 	eo, bo, po int
 	root  *Env
@@ -240,7 +240,7 @@ type snapper struct {
 	el    []*Env
 	bl    []*binding
 	pl    []*pset
-	ref   []string}
+	gidx  []string}
 // opNames: записи стека в снимке — левый слот модели (kont.op)
 var opNames = [...]string{"block", "prep", "via", "def", "call", "recur", "reduc", "order", "vecsl", "mistk", "fixer"}
 // снимок: вид объекта — левый слот модели; Thema — корневой контекст (тема, загружается заново)
