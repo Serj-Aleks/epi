@@ -22,7 +22,7 @@ for _, p := range idx {
 for _, rel := range epicSources(q.dir) {if !seen[rel] {out = append(out, rel+": нет концепта файла")}}
 out = append(out, q.epicLinked(idx, segs, epicLinks(files, segs), format.SameTerm(arg.Text, q.theme))...)
 sort.Strings(out); return strList(out), true }
-// epicFile: файл из концепта файла p — собранный текст, путь от папки script и части (чей код с какой строки; имя — как в трансклюзии); не концепт файла — rel пусто
+// epicFile: файл из концепта файла p — собранный текст, путь от папки script и части (чей код с какой строки; имя — как в трансклюзии, с прописной: со строчной — препозиция); не концепт файла — rel пусто
 func epicFile(idx map[string]string, p string) (string, string, []epicSeg, error) {
 code, rest, ok := mdCode(p)
 if !ok {return "", "", nil, nil}
@@ -45,7 +45,7 @@ for _, l := range strings.Split(rest, "\n") {
 		if cp == "" {return "", rel, nil, fmt.Errorf("нет концепта %s", m[1])}
 		c, _, ok := mdCode(cp)
 		if !ok {return "", rel, nil, fmt.Errorf("у концепта %s нет кода", m[1])}
-		part(m[1], c)}}
+		part(capital(m[1]), c)}}
 return strings.Join(parts, "\n") + "\n", rel, segs, nil }
 // epicSame: собранный текст и файл path — побайтно; расхождение — первая разная строка
 func epicSame(text, path string) error {
