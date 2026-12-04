@@ -131,27 +131,3 @@ for _, t := range ts {
 	r := map[string]any{"name": t, "concepts": nc, "taxa": nt, "sats": ns, "seans": nm, "last": strings.TrimSuffix(strings.TrimPrefix(last, "seans-"), ".epi")}
 	if q.themeIcon(t) != "" {r["icon"] = "/api/themeicon?name=" + t}
 	out = append(out, r)}; return out }
-// toDirect: разовый перевод (04.12.2026) — в связях концептов тем и корней lexic/radix остаётся только прямой список, обратный вычисляется; убрать, когда переведены обе машины
-func toDirect(dir string) {
-roots, _ := filepath.Glob(filepath.Join(dir, "thema", "*"))
-for _, root := range append(roots, filepath.Join(dir, "lexic", "radix")) {
-	n := 0
-	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
-		if err != nil {return nil}
-		if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
-		if d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
-		b, err := os.ReadFile(p)
-		if err != nil {return nil}
-		ls, done := strings.Split(string(b), "\n"), false
-		for i := 0; i+1 < len(ls); i++ {
-			g, k, ok := strings.Cut(ls[i], " ")
-			if !ok || !strings.HasPrefix(g, "l-") {continue}
-			if _, link := (&Medium{}).linkRoot(strings.TrimSpace(k)); !link {continue}
-			key := "r-" + g[2:]
-			r, ok := strings.CutPrefix(ls[i+1], key)
-			if !ok {continue}
-			vs, err := format.Parse(r)
-			if err != nil || len(vs) < 2 || vs[0].Kind != format.Array {continue}
-			ls[i+1], done = key+" "+format.Canon(vs[:1]), true}
-		if done {if err := os.WriteFile(p, []byte(strings.Join(ls, "\n")), 0644); err != nil {log.Print(err)} else {n++}}; return nil})
-	if n > 0 {log.Printf("обратные списки убраны: %s — %d концептов", root, n)}} }

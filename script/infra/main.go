@@ -23,7 +23,6 @@ q.in.OnAlias = func(name, target string) {
 	if q.in.FrameOf(name) != nil {return}
 	if err := writeLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
 q.env = disp.NewEnv(nil)
-toDirect(dir)
 if err := q.loadAliases(); err != nil {return nil, err}
 if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
