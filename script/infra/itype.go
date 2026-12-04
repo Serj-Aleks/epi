@@ -60,15 +60,22 @@ const limit = 10000
 const coreLimit = 1000000
 // sysTheme: системная тема — её концепты (активные фреймы) видны во всех темах, концепт текущей темы важнее
 const sysTheme = "ACTUS"
-// qwestTypes: спутники, в которых ищет qwest; reTags, reMarks, reSpace — разметка, которую убирает qtext
+// qwestTypes: спутники, в которых ищет qwest
 var qwestTypes = []string{"md", "html", "json", "xml", "txt"}
-var reTags, reMarks, reSpace = regexp.MustCompile(`<[^>]*>`), regexp.MustCompile("[#*_`\\[\\]{}|>]+"), regexp.MustCompile(`\s+`)
+// reTags: теги html — разметка, которую убирает qtext
+var reTags = regexp.MustCompile(`<[^>]*>`)
+// reMarks: знаки md — разметка, которую убирает qtext
+var reMarks = regexp.MustCompile("[#*_`\\[\\]{}|>]+")
+// reSpace: пробелы подряд — qtext сводит к одному
+var reSpace = regexp.MustCompile(`\s+`)
 // satTypes: типы спутников концепта
 var satTypes = []string{"md", "json", "svg", "css", "xml", "html", "txt"}
 // refKeys: параметры концепта, в значениях которых — имена концептов
 var refKeys = []string{"Alias", "Attrib", "Preposit", "Radix", "Taxon", "Links", "Defs", "I-process", "I-sort"}
-// reToken, reRefMark: слово имени и ссылка или трансклюзия с именем
-var reToken, reRefMark = regexp.MustCompile(`[\p{L}\p{N}_-]+`), regexp.MustCompile(`(\[\[|\{\{)([^\]\}]+)(\]\]|\}\})`)
+// reToken: слово имени
+var reToken = regexp.MustCompile(`[\p{L}\p{N}_-]+`)
+// reRefMark: ссылка [[Имя]] или трансклюзия {{Имя}} с именем
+var reRefMark = regexp.MustCompile(`(\[\[|\{\{)([^\]\}]+)(\]\]|\}\})`)
 // linkOrder: связи локального контекста — оси (Radix, Attrib, Taxon, Preposit), затем Links
 var linkOrder = []string{"Radix", "Attrib", "Taxon", "Preposit", "Links"}
 // graphTypes: связи графа, затем Radix и вычисляемая Transcl (в списке всегда, на оси — по настройке)
