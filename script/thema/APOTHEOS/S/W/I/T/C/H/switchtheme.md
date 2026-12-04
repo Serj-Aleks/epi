@@ -1,0 +1,19 @@
+```
+// switchTheme: тема активна — контекст заново (системные алиасы и концепты темы), база нераспознанных темы, последний открытый сеанс; тема не загрузилась — назад к прежней теме и её сеансу, ответ — ошибка
+func (q *Medium) switchTheme(name string) error {
+pt, pc := q.theme, q.cur
+back := func(err error) error {
+	q.theme = ""
+	if pt != "" && pt != name && q.switchTheme(pt) == nil && pc != "" && pc != q.cur && exists(q.seans(pc)) {q.switchTo(pc)}; return err}
+q.theme, q.cur, q.closed, q.turns = name, "", false, nil
+q.indexConcepts()
+q.in.Unknown = nil
+if err := q.loadIgnor(); err != nil {return back(err)}
+q.env = disp.NewEnv(nil)
+if err := q.loadAliases(); err != nil {return back(err)}
+if err := q.loadConcepts(); err != nil {return back(err)}
+ss, err := q.list()
+if err != nil {return err}
+for _, s := range ss {if !s.Closed {return q.switchTo(s.Name)}}; q.saveState(); return nil }
+```
+[[Exists]] [[Indexconcepts]] [[List]] [[Loadaliases]] [[Loadconcepts]] [[Loadignor]] [[Medium]] [[Newenv]] [[Savestate]] [[Seans]] [[Switchto]]

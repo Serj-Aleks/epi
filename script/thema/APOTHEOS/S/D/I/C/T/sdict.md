@@ -1,0 +1,5 @@
+- sdict/C/const.uic
+- sdict/C/concord.uic
+- sdict/S/sdir.uic
+- sdict/V/verb.uic
+- sdict/A/analog.uic

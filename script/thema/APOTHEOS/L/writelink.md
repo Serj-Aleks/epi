@@ -1,0 +1,18 @@
+```
+// writeLink: прямой список связи у frame; обратные — в памяти (moveInverse); цели, которой нет, заводится пустой концепт (в теме или корень в lexic),
+// strict — не заводится (ссылки контента); Radix на себя — ошибка; у системного фрейма (sdict) — в концепт темы
+func (q *Medium) writeLink(frame, param string, pred []format.Value, root string, strict bool) error {
+if format.SameTerm(param, "Radix") {for _, n := range names(pred) {if format.SameTerm(n, frame) {return fmt.Errorf("%s не может быть своим корнем", frame)}}}
+path := q.conceptPath(frame)
+if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
+old, d := readLink(path, param), names(pred)
+if err := q.writeLists(path, param, d); err != nil {return err}
+q.known(path)
+f := conceptName(path, "")
+for _, t := range d {
+	tp := q.targetPath(root, t)
+	if !exists(tp) && !strict {if err := writeLines(tp, nil); err != nil {return err}}
+	if exists(tp) {q.known(tp)}}
+q.moveInverse(param, f, old, d); return nil }
+```
+[[ConceptFile]] [[ConceptName]] [[ConceptPath]] [[Exists]] [[InSdict]] [[Known]] [[Medium]] [[MoveInverse]] [[Names]] [[ReadLink]] [[SameTerm]] [[TargetPath]] [[Value]] [[WriteLines]] [[WriteLists]]

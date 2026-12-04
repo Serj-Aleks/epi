@@ -1,0 +1,27 @@
+```
+// epi/script/infra/prtcl.go
+package main
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+// протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
+```
+{{Ignor}}
+{{Seans}}
+{{List}}
+{{SwitchTo}}
+{{NewSeans}}
+{{Record}}
+{{AppendFile}}
+{{EpiParam}}
+{{WriteEpiParam}}
+{{IsEpiParam}}
+{{Start}}
+{{NewJob}}
+{{AddTurn}}
+{{RunPreds}}
+{{SavePendens}}
+{{Gauss}}
+{{DropPendens}}
+{{ResumePendens}}
+{{Wait}}
+{{Interrupted}}
+{{State}}

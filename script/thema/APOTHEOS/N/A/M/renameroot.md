@@ -1,0 +1,20 @@
+```
+// renameRoot: корень lexic/radix old → name: файл по буквам нового имени, имя заменяется в связях и контенте всех тем; ответ — новое имя
+func (q *Medium) renameRoot(old, name string) (format.Value, bool) {
+rad := filepath.Join(q.dir, "lexic", "radix")
+src := q.letterPath(rad, old)
+if !exists(src) {q.in.RawErr = fmt.Errorf("концепта %s в теме нет, корня в лексиконе нет", old); return format.Value{}, false}
+if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
+dst := q.letterPath(rad, name)
+if exists(dst) && !strings.EqualFold(old, name) {q.in.RawErr = fmt.Errorf("корень %s уже есть", name); return format.Value{}, false}
+old = conceptName(src, "")
+if dst != src {
+	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {return format.Value{}, false}
+	for _, f := range conceptFiles(src, dst) {if err := os.Rename(f[0], f[1]); err != nil {return format.Value{}, false}}
+	for d := filepath.Dir(src); d != rad && os.Remove(d) == nil; d = filepath.Dir(d) {}}
+if err := q.replaceRefs(old, name, true); err != nil {return format.Value{}, false}
+q.indexConcepts()
+q.env = disp.NewEnv(nil)
+if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
+```
+[[CheckName]] [[ConceptFiles]] [[ConceptName]] [[Exists]] [[IndexConcepts]] [[Kind]] [[LetterPath]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[NewEnv]] [[ReplaceRefs]] [[Value]]

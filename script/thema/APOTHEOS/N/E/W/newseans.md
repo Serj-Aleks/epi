@@ -1,0 +1,9 @@
+```
+// newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.epi); в тот же день сеанс продолжается
+func (q *Medium) newSeans() error {
+v, err := q.core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, q.cenv)
+if err != nil || v.Kind != format.String {return fmt.Errorf("системный фрейм Novus (имя сеанса) не ответил: %v", err)}
+name := v.Text
+if st, err := os.Stat(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := os.WriteFile(q.seans(name), nil, 0644); err != nil {return err}; return q.switchTo(name) }
+```
+[[Invoke]] [[Kind]] [[Medium]] [[Seans]] [[SwitchTo]] [[Value]]

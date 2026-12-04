@@ -1,0 +1,25 @@
+```
+var authorExamples = []string{
+	`[ 1 2 3 4 5 ]`,
+	`[ "A" "B" "C" ]`,
+	`[ 123 4.56 $78.90 ]`,
+	`[ Mr "John" "Smith" 1990-12-1 john@jsmith.org ]`,
+	"[\n  \"Reno\" NV\n  \"Eureka\" CA\n  \"Boston\" MA\n  \"Miami\" FL\n]",
+	`[ <p> 2020-6-18/12:43:50 </p> ]`,
+	`[ if time > 10:30 [ turn-off back-light ]]`,
+	`[ at [ 10:22 15:30 ] activate [ front side back ]]`,
+	`[ TCP address 138.197.200.83 for http://altscript.com ]`,
+	`{ name : "John Smith" age : 27 }`,
+	`{ site : "Altscript" url : http://altscript.com }`,
+	`{ directions : [ up down left right ] }`,
+	"{\n    first-name :  \"John\"\n    last-name :   \"Smith\"\n    birth-date :  1990-7-4\n    clock-color : 255.80.30\n    wake-time :   [ 7:44 weekdays 9:00 weekends ]\n    services :    [ http://spotify.com http://pandora.com ]\n    song-id :     #\"C23A9F87D457\"\n}",
+	"{\n    start-time : 10:30\n    stop-time : start-time + 3:00\n}",
+	`( 123 + 456 )`,
+	`( 10:30 - 3:00 )`,
+	`( 2021-2-1 - 365 )`,
+	`( 1.20.00 + 0.0.1 )`,
+	`( length? first-name )`,
+	`( "Bob" + " " + "Smith" )`,
+	`((degrees - 32) / 9) * 5`,
+	`[ (123 + 456) (10.7 + 8.95) ]`,}
+```
