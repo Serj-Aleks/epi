@@ -46,7 +46,7 @@ type Medium struct {
 	pPred   string // предикация, по которой ждёт ответа вопрос
 	pQuest  string
 	pOpts   []string
-	pRest   string // прерываемое: предикация, на которой вопрос, и оставшиеся в строке — в state.uic (Pendens), чтобы перезапуск сервера их не потерял
+	pRest   string // прерываемое: предикация, на которой вопрос, и оставшиеся в строке — в state.epi (Pendens), чтобы перезапуск сервера их не потерял
 	choose  func(text string, opts []string) string // вопрос с выбором в текущей интерпретации
 	cidx    map[string]string // концепты темы: имя (строчными) → файл
 	core    *disp.Interp // интерпретатор ядра: только системные фреймы sdict (тема на ядро не влияет)

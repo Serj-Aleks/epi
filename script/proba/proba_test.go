@@ -1,7 +1,7 @@
 // epi/script/proba/proba_test.go
-// proba: общие помощники тестов ядра и тест заскриптованных функций — файлы *.uic, строка «[ предикация ] -> ответ»
+// proba: общие помощники тестов ядра и тест заскриптованных функций — файлы *.epi, строка «[ предикация ] -> ответ»
 package proba
-import ("fmt"; "io/fs"; "os"; "path/filepath"; "strings"; "testing"; "unicode/utf8"; "epi/script/disp")
+import ("fmt"; "io/fs"; "os"; "path/filepath"; "strings"; "testing"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
 // runText: интерпретировать текст; ответы на вопросы системы — по очереди из answers
 func runText(t *testing.T, text string, limit int, answers ...bool) (string, *disp.Interp, []string, error) {
 t.Helper()
@@ -17,12 +17,12 @@ t.Helper()
 for src, want := range cases {
 	got, _, _, err := runText(t, src, 100)
 	if err != nil || got != want {t.Errorf("%q: %q %v, ожидалось %q", src, got, err, want)}} }
-// TestScripta: заскриптованные функции — файлы *.uic папки proba, каждый в своём контексте и со своей пустой папкой данных (scrin); строка «[ предикация ] -> ответ»,
-// ответ — канонический текст интерпретации, «! "текст"» — ошибка, в сообщении которой есть этот текст,
-// «? "текст"» — не распознано: вопрос «записать?», в котором есть этот текст
+// TestScripta: заскриптованные функции — файлы *.epi папки proba, каждый в своём контексте и со своей пустой папкой данных (scrin); строка «[ предикация ] -> ответ»,
+// ответ — канонический текст интерпретации, «mistk "текст"» — ошибка, в сообщении которой есть этот текст,
+// «notintrprt "текст"» — не распознано: вопрос «записать?», в котором есть этот текст
 func TestScripta(t *testing.T) {
-files, _ := filepath.Glob("*.uic")
-if len(files) == 0 {t.Fatal("нет файлов *.uic")}
+files, _ := filepath.Glob("*.epi")
+if len(files) == 0 {t.Fatal("нет файлов *.epi")}
 for _, f := range files {
 	b, err := os.ReadFile(f)
 	if err != nil {t.Fatal(err)}
@@ -31,34 +31,17 @@ for _, f := range files {
 	in.Root = t.TempDir()
 	var asked []string
 	in.Ask = func(q string) bool {asked = append(asked, q); return false}
-	for n, line := range strings.Split(string(b), "\n") {
-		if strings.TrimSpace(line) == "" {continue}
-		pred, want, ok := casus(line)
-		if !ok {t.Errorf("%s:%d: строка не вида «[ предикация ] -> ответ»", f, n+1); continue}
+	for n, vs := range disp.EpiLines(b) {
+		if len(vs) < 3 || vs[0].Kind != format.Array || vs[1].Kind != format.Op || vs[1].Text != "->" {t.Errorf("%s: модель %d не вида «[ предикация ] -> ответ»", f, n+1); continue}
+		pred, want := format.Canon(vs[0].Items), vs[2:]
+		mark := func(m string) (string, bool) {return want[len(want)-1].Text, len(want) == 2 && want[0].Text == m && want[1].Kind == format.String}
 		asked = nil
 		v, err := in.Run(pred, env)
-		switch {
-		case strings.HasPrefix(want, "?"):
-			w := strings.Trim(strings.TrimSpace(strings.TrimPrefix(want, "?")), `"`)
-			if len(asked) == 0 || !strings.Contains(strings.Join(asked, " "), w) {t.Errorf("%s:%d: %s = %v %v, ждём вопрос «%s», вопросы: %v", f, n+1, pred, v, err, w, asked)}
-		case strings.HasPrefix(want, "!"):
-			w := strings.Trim(strings.TrimSpace(strings.TrimPrefix(want, "!")), `"`)
-			if err == nil || !strings.Contains(err.Error(), w) {t.Errorf("%s:%d: %s = %v %v, ждём ошибку «%s»", f, n+1, pred, v, err, w)}
-		case err != nil || v.String() != want: t.Errorf("%s:%d: %s = %v %v, ждём %s", f, n+1, pred, v, err, want)}}}}
-// casus: строка теста — предикация внутри внешних [ ] и ответ после « -> »; скобки внутри "…" и ''…'' не считаются
-func casus(line string) (string, string, bool) {
-line = strings.TrimSpace(line)
-if !strings.HasPrefix(line, "[") {return "", "", false}
-depth, str, long := 0, false, false
-for i, c := range line {
-	switch {
-	case !str && strings.HasPrefix(line[i:], "''"): long = !long
-	case long:
-	case c == '"': str = !str
-	case str:
-	case c == '[' || c == '(' || c == '{': depth++
-	case c == ']' || c == ')' || c == '}': depth--
-		if depth == 0 {rest := strings.TrimSpace(line[i+1:]); if !strings.HasPrefix(rest, "->") {return "", "", false}; return strings.TrimSpace(line[1:i]), strings.TrimSpace(rest[2:]), true}}}; return "", "", false }
+		if w, ok := mark("notintrprt"); ok {
+			if len(asked) == 0 || !strings.Contains(strings.Join(asked, " "), w) {t.Errorf("%s:%d: %s = %v %v, ждём вопрос «%s», вопросы: %v", f, n+1, pred, v, err, w, asked)}; continue}
+		if w, ok := mark("mistk"); ok {
+			if err == nil || !strings.Contains(err.Error(), w) {t.Errorf("%s:%d: %s = %v %v, ждём ошибку «%s»", f, n+1, pred, v, err, w)}; continue}
+		if err != nil || v.String() != format.Canon(want) {t.Errorf("%s:%d: %s = %v %v, ждём %s", f, n+1, pred, v, err, format.Canon(want))}}}}
 // sdictLoad: системные фреймы ../sdict в контекст — модели файла: параметры и тело (LoadFrame), как загрузка тем в infra; копий фреймов в тестах нет
 func sdictLoad(t testing.TB, in *disp.Interp, env *disp.Env) {
 err := filepath.WalkDir("../sdict", func(p string, d fs.DirEntry, err error) error {

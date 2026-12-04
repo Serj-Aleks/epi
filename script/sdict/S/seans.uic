@@ -13,7 +13,7 @@ r-OOV []
 l-OOS M
 r-OOS []
 l-OOL Z
-r-OOL recur { In : L As : N Corpus : [ ( ( ( N front 6 ) = "seans-" ) & ( ( N post ( ( dstnz N ) - 4 ) ) = ".uic" ) ) -> [ M : ( M cnctn N ) ] ] }
+r-OOL recur { In : L As : N Corpus : [ ( ( ( N front 6 ) = "seans-" ) & ( ( N post ( ( dstnz N ) - 4 ) ) = ".epi" ) ) -> [ M : ( M cnctn N ) ] ] }
 l-OOA M
 r-OOA M order Gt
 l-OON Z

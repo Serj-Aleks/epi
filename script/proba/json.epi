@@ -8,8 +8,8 @@
 [ jsnin ''[1, [2, 3], {}]'' ] -> [ 1 [ 2 3 ] {} ]
 [ injsn { B : 1 A : [ "x" @true @none ] } ] -> "{\n  \"A\": [\n    \"x\",\n    true,\n    null\n  ],\n  \"B\": 1\n}"
 [ jsnin ( injsn { Corpus : [ "A > 0 -> 1" ] "7" : 2.5 } ) ] -> { "7" : 2.5 Corpus : [ "A > 0 -> 1" ] }
-[ jsnin "{ не json" ] -> ? "не интерпретирует"
-[ injsn { A : ( 1 + 2 ) } ] -> ? "не интерпретирует"
+[ jsnin "{ не json" ] -> notintrprt "не интерпретирует"
+[ injsn { A : ( 1 + 2 ) } ] -> notintrprt "не интерпретирует"
 [ uicin "[ 2 + 3 ] -> 5" ] -> [ [ 2 + 3 ] -> 5 ]
 [ uicin "X." ] -> @none
 [ uicin "\"a b\"" ] -> [ "a b" ]

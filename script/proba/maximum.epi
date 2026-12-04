@@ -10,9 +10,9 @@
 [ Maximum [ 7 3 ] ] -> 7
 [ Opposit.In : [ X ] . Opposit : [ 0 - Opposit.X ] . neg : Opposit ] -> @none
 [ neg 5 ] -> -5
-[ 3 neg 4 ] -> ! "подано значений 2, ролей 1"
+[ 3 neg 4 ] -> mistk "подано значений 2, ролей 1"
 [ Duplum : [ 1 ] . dupl : Duplum ] -> @none
-[ 3 dupl 4 ] -> ? "у фрейма с ролями In"
+[ 3 dupl 4 ] -> notintrprt "у фрейма с ролями In"
 [ Minimum.In : [ A B ] ] -> @none
 [ Minimum : [ ( Minimum.A <= Minimum.B ) -> Minimum.A . Minimum.B ] ] -> @none
 [ min : Minimum ] -> @none

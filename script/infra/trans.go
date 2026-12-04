@@ -14,16 +14,14 @@ v, err := q.core.Invoke(name, []format.Value{{Kind: format.String, Text: text}},
 if err != nil {log.Printf("%s: %v", name, err); return nil}
 var out []string
 for _, x := range v.Items {out = append(out, x.Text)}; return out }
-// incog: нераспознанное слово w в словаре prtcl/incog.uic темы — «Слово : [ счётчик "первое предложение" ]»
+// incog: нераспознанное слово w в словаре prtcl/incog.epi темы — «Слово : [ счётчик "первое предложение" ]»
 func (q *Medium) incog(w, sentence string) error {
-path := filepath.Join(q.themaDir(), "prtcl", "incog.uic")
+path := filepath.Join(q.themaDir(), "prtcl", "incog.epi")
 n, s := 0, sentence
-if b, err := os.ReadFile(path); err == nil {
-	ls, _ := conceptLines(b)
-	for _, l := range ls {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), capital(w)) {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil && len(vs) == 1 && len(vs[0].Items) == 2 {n, _ = strconv.Atoi(vs[0].Items[0].Text); s = vs[0].Items[1].Text}}}}
-return q.writeParam(path, capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
-// dictFile: слово в словаре класса lexic/<класс> — путь из букв, как у концептов
-func (q *Medium) dictFile(class, word string) string { return q.letterPath(filepath.Join(q.dir, "lexic", class), word) }
+if v, ok := epiParam(path, capital(w)); ok && len(v) == 1 && len(v[0].Items) == 2 {n, _ = strconv.Atoi(v[0].Items[0].Text); s = v[0].Items[1].Text}
+return writeEpiParam(path, capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
+// dictFile: слово в словаре класса lexic/<класс> — поток предикаций .epi, путь из букв, как у концептов
+func (q *Medium) dictFile(class, word string) string { return q.epiPath(filepath.Join(q.dir, "lexic", class), word) }
 // conceptIndex: слово → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
 func conceptIndex(root string) map[string]string {
 idx, al := map[string]string{}, map[string]string{}
@@ -48,7 +46,7 @@ if w == "—" {return "defnt", ""}
 if r, _ := utf8.DecodeRuneInString(w); unicode.IsDigit(r) {return "number", ""}
 for _, c := range []string{"xdict", "defnt", "preposit"} {if exists(q.dictFile(c, w)) {return c, ""}}
 for _, f := range q.in.Frames {if _, ok := f.Kernel[w]; ok {return "preposit", ""}}
-if p := q.dictFile("numer", w); exists(p) {if l, err := os.ReadFile(p); err == nil {if _, n, ok := strings.Cut(string(l), ":"); ok {return "numer", strings.TrimSpace(n)}}}
+if v, ok := epiParam(q.dictFile("numer", w), w); ok {return "numer", format.Canon(v)}
 if n, ok := d.obj[w]; ok {return "thema", n}; return "", "" }
 // learnName: слово w — концепт name в папке root: совпало с именем — новый концепт, иначе синоним (Alias)
 func (q *Medium) learnName(root, w, name string, idx map[string]string) bool {

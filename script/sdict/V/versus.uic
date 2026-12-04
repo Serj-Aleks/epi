@@ -13,7 +13,7 @@ r-OOV uicin A
 l-OOS Z
 r-OOS recur { In : 1 As : Z Corpus : [ ( B = @none ) -> [ R : ( inuic A ) ] . ( ( dstnz B ) <> 1 ) -> [ R : ( inuic A ) ] ] }
 l-OOL E = @true
-r-OOL Versus : ( ( Q cnctn " -> ! " ) cnctn ( ( inuic A ) cnctn "\n" ) )
+r-OOL Versus : ( ( Q cnctn " -> mistk " ) cnctn ( ( inuic A ) cnctn "\n" ) )
 l-OOA Versus
 r-OOA ( Q cnctn " -> " ) cnctn ( R cnctn "\n" )
 l-OON Corpus

@@ -1,5 +1,5 @@
 // epi/script/disp/dmodl.go
-// dmodl: запись фрейма моделями — пары строк «l-<g> левый» / «r-<g> правый», g — гаусс-индекс (Gindx); «Имя : значение» — та же модель, индекс даётся при записи;
+// dmodl: запись фрейма (.uic) моделями — пары строк «l-<g> левый» / «r-<g> правый», g — гаусс-индекс (Gindx); «Имя : значение» — та же модель, индекс даётся при записи;
 // тело — модели по списку Corpus: слева имя — определение, тело идёт дальше; слева предикация — переход, тело кончается; имена своего фрейма — короткие
 package disp
 import ("fmt"; "regexp"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
@@ -33,6 +33,14 @@ if m.rv == nil && m.R != "" {v, err := format.Parse(m.R); if err != nil {return 
 func ModelsText(ms []Model, legacy []string) []string {
 var out []string
 for _, m := range ms {out = append(out, strings.TrimRight("l-"+m.G+" "+m.L, " "), strings.TrimRight("r-"+m.G+" "+m.R, " "))}; return append(out, legacy...) }
+// EpiLines: поток предикаций .epi — предикация на строку, значениями; строка, которую грамматика не читает, — одной строкой (String) с её текстом
+func EpiLines(b []byte) [][]format.Value {
+var out [][]format.Value
+for _, l := range strings.Split(string(b), "\n") {
+	if l = strings.TrimSpace(l); l == "" {continue}
+	vs, err := format.Parse(l)
+	if err != nil || len(vs) == 0 {vs = []format.Value{{Kind: format.String, Text: l}}}
+	out = append(out, vs)}; return out }
 // CorpusOf: индексы тела (правый слот модели Corpus) и сама модель Corpus; тела нет — nil
 func CorpusOf(ms []Model) (map[string]int, *Model) {
 for i := range ms {

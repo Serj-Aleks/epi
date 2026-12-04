@@ -38,7 +38,7 @@ document.getElementById("new").disabled = !st.theme;
 if (!st.theme) note.textContent = "создайте тему ＋";
 sel.innerHTML = "";
 if (!st.current) { const o = document.createElement("option"); o.textContent = "—"; o.value = ""; sel.append(o); }
-for (const s of st.seanses || []) { const o = document.createElement("option"); o.value = s.name; o.textContent = s.name.replace(/^seans-/, "").replace(/\.uic$/, "") + (s.closed ? " ■" : ""); o.selected = s.name === st.current; sel.append(o); }
+for (const s of st.seanses || []) { const o = document.createElement("option"); o.value = s.name; o.textContent = s.name.replace(/^seans-/, "").replace(/\.epi$/, "") + (s.closed ? " ■" : ""); o.selected = s.name === st.current; sel.append(o); }
 writable = !!st.current && !st.closed;
 document.getElementById("close").disabled = !writable;
 log.innerHTML = ""; hist = []; asking = null;

@@ -1,18 +1,20 @@
 // epi/script/infra/cncpt.go
 package main
 import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
-// файлы концептов: модель — одна строка, ключей и индексов нет; путь — из букв имени: <тема>/<буквы>/<имя>.uic
+// файлы концептов — фреймы .uic, модели «l-<g> …» / «r-<g> …» (dmodl.go); путь — из букв имени: <корень>/<буквы>/<имя>.uic
 //
-//	интерпретатор  lexic/preposit/A/R/I/F/M/arifm.uic
-//	               Preposit : [ * + - / ]
-//	алиас          lexic/preposit/P/L/U/S/plus.uic
-//	               plus : +
-//	концепт автора thema/<Тема>/X/x.uic
-//	               A : 5
+//	концепт автора  thema/<Тема>/X/x.uic
+//	корень          lexic/radix/X/x.uic
+//	системный фрейм sdict/X/x.uic
+//	словари лексикона — поток предикаций .epi: lexic/preposit/P/L/U/S/plus.epi — plus : +
 // letterPath: <корень>/<путь из букв имени — системный фрейм Sdir>/<имя>.uic; Sdir не ответил — пусто (в журнал)
 func (q *Medium) letterPath(root, name string) string {
 v, err := q.core.Invoke("Sdir", []format.Value{{Kind: format.String, Text: name}}, q.cenv)
 if err != nil || v.Kind != format.String {log.Printf("Sdir %q: %v", name, err); return ""}; return filepath.Join(root, filepath.FromSlash(v.Text), strings.ToLower(name)+".uic") }
+// epiPath: файл потока предикаций по буквам имени — <корень>/<буквы>/<имя>.epi (словари лексикона)
+func (q *Medium) epiPath(root, name string) string {
+p := q.letterPath(root, name)
+if p == "" {return ""}; return strings.TrimSuffix(p, ".uic") + ".epi" }
 // writeLines: файл целиком через временный файл
 func writeLines(path string, lines []string) error {
 if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {return err}

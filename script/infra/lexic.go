@@ -2,16 +2,16 @@
 package main
 import ("fmt"; "os"; "path/filepath"; "strings")
 // лексикон: алиасы препозиций lexic/preposit (описания интерпретаторов — в sdict)
-// frameFile: файл фрейма name в классе lexic/<theme>
-func (q *Medium) frameFile(theme, name string) string {return q.letterPath(filepath.Join(q.dir, "lexic", theme), name) }
-// loadAliases: файлы препозиций — алиасы автора, предикации (plus : +) в общем контексте; вопросов при загрузке нет
+// frameFile: файл name в классе lexic/<theme> — поток предикаций .epi
+func (q *Medium) frameFile(theme, name string) string {return q.epiPath(filepath.Join(q.dir, "lexic", theme), name) }
+// loadAliases: файлы препозиций .epi — алиасы автора, предикации (plus : +) в общем контексте; вопросов при загрузке нет
 func (q *Medium) loadAliases() error {
 on, ak := q.in.OnAlias, q.in.Ask
 q.in.OnAlias, q.in.Ask = nil, nil
 defer func() { q.in.OnAlias, q.in.Ask = on, ak }()
 root := filepath.Join(q.dir, "lexic", "preposit"); return filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 	if os.IsNotExist(err) {return nil}
-	if err != nil || d.IsDir() || !strings.HasSuffix(path, ".uic") {return err}
+	if err != nil || d.IsDir() || !strings.HasSuffix(path, ".epi") {return err}
 	b, err := os.ReadFile(path)
 	if err != nil {return err}
 	text := string(b)

@@ -1,6 +1,6 @@
 // epi/script/infra/thema.go
 package main
-import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "regexp"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
 // темы автора: тема — папка thema/<Имя> с протоколом prtcl и концептами (путь из букв имени, строки «Параметр : предикация»)
 // активная тема одна, системный лексикон lexic — общий
 // themaRoot, themaDir: папка тем и папка активной темы
@@ -55,7 +55,7 @@ if err := q.loadConcepts(); err != nil {return back(err)}
 ss, err := q.list()
 if err != nil {return err}
 for _, s := range ss {if !s.Closed {return q.switchTo(s.Name)}}; q.saveState(); return nil }
-// startTheme: при запуске — тема и сеанс из state.uic, иначе тема последнего открытого сеанса, иначе первая; тем нет — ни одной;
+// startTheme: при запуске — тема и сеанс из state.epi, иначе тема последнего открытого сеанса, иначе первая; тем нет — ни одной;
 // тема не загрузилась — в терминал, дальше следующая; не загрузилась ни одна — сервер без темы
 func (q *Medium) startTheme() error {
 ts, err := q.themes()
@@ -75,24 +75,25 @@ for i, t := range append([]string{best}, ts...) {
 	if i > 0 && t == best {continue}
 	if err = q.switchTheme(t); err == nil {return nil}
 	log.Printf("тема %s не загрузилась: %v", t, err); q.theme = ""}; return nil }
-// statePath, saveState, loadState: state.uic — тема и сеанс, где автор остановился; Pendens — вопрос, ждущий ответа: [ "предикация и оставшиеся в строке" "вопрос" ]
-func (q *Medium) statePath() string {return filepath.Join(q.dir, "state.uic") }
-// pendensPath: pendens.uic — рядом со state.uic (savePendens)
+// statePath, saveState, loadState: state.epi — тема и сеанс, где автор остановился; Pendens — вопрос, ждущий ответа: [ "предикация и оставшиеся в строке" "вопрос" ]
+func (q *Medium) statePath() string {return filepath.Join(q.dir, "state.epi") }
+// pendensPath: pendens.uic — рядом со state.epi (savePendens)
 func (q *Medium) pendensPath() string {return filepath.Join(q.dir, "pendens.uic") }
 func (q *Medium) saveState() {
-ls := []string{"Thema : " + q.theme, "Seans : " + q.cur}
+str := func(t string) string {return format.Value{Kind: format.String, Text: t}.String()}
+ls := []string{"Thema : " + str(q.theme), "Seans : " + str(q.cur)}
 if q.pRest != "" {ls = append(ls, "Pendens : "+format.Canon([]format.Value{strList([]string{q.pRest, q.pQuest})}))}
 writeLines(q.statePath(), ls) }
 func (q *Medium) loadState() (string, string, []string) {
 t, s, p := "", "", []string(nil)
 b, err := os.ReadFile(q.statePath())
 if err != nil {return "", "", nil}
-for _, l := range strings.Split(string(b), "\n") {
-	k, v, _ := strings.Cut(l, " : ")
-	switch k {
-	case "Thema": t = strings.TrimSpace(v)
-	case "Seans": s = strings.TrimSpace(v)
-	case "Pendens": if vs, err := format.Parse(v); err == nil && len(vs) == 1 && len(vs[0].Items) == 2 {p = []string{vs[0].Items[0].Text, vs[0].Items[1].Text}}}}; return t, s, p }
+for _, vs := range disp.EpiLines(b) {
+	if !isEpiParam(vs) || len(vs) != 3 {continue}
+	switch v := vs[2]; vs[0].Text {
+	case "Thema": t = v.Text
+	case "Seans": s = v.Text
+	case "Pendens": if len(v.Items) == 2 {p = []string{v.Items[0].Text, v.Items[1].Text}}}}; return t, s, p }
 // indexConcepts: указатель концептов темы
 func (q *Medium) indexConcepts() {q.cidx = themeIndex(q.themaDir()); q.indexTranscl() }
 // themeIndex: указатель концептов темы в папке dir — имя (строчными) → файл
@@ -127,6 +128,46 @@ for _, t := range ts {
 			for _, e := range es {if strings.HasPrefix(e.Name(), "seans-") {nm++; if e.Name() > last {last = e.Name()}}}; return filepath.SkipDir}
 		if d.IsDir() || filepath.Dir(path) == dir {return nil}
 		if strings.HasSuffix(path, ".uic") {nc++; if setting(path, "Rank") != "" {nt++}} else {ns++}; return nil})
-	r := map[string]any{"name": t, "concepts": nc, "taxa": nt, "sats": ns, "seans": nm, "last": strings.TrimSuffix(strings.TrimPrefix(last, "seans-"), ".uic")}
+	r := map[string]any{"name": t, "concepts": nc, "taxa": nt, "sats": ns, "seans": nm, "last": strings.TrimSuffix(strings.TrimPrefix(last, "seans-"), ".epi")}
 	if q.themeIcon(t) != "" {r["icon"] = "/api/themeicon?name=" + t}
 	out = append(out, r)}; return out }
+// toEpi: разовый перенос в .epi (04.12.2026) — сеансы (ошибка «-> !» → «-> mistk»), ignor, incog тем, state, словари лексикона preposit, numer, xdict, defnt; прежние тесты proba/*.uic (пришли .epi) убираются; права сохраняются (закрытый сеанс — только чтение); убрать, когда переведены обе машины
+func toEpi(dir string) {
+conv := func(src string, fn func(string) string) {
+	dst := strings.TrimSuffix(src, ".uic") + ".epi"
+	st, err := os.Stat(src)
+	if err != nil || exists(dst) {return}
+	b, err := os.ReadFile(src)
+	if err == nil {err = os.WriteFile(dst, []byte(fn(string(b))), 0644)}
+	if err == nil {err = os.Chmod(dst, st.Mode().Perm())}
+	if err == nil {err = os.Remove(src)}
+	if err != nil {log.Printf("перенос в .epi %s: %v", src, err); return}
+	log.Printf("перенесено в .epi: %s", dst)}
+bang := regexp.MustCompile(`(?m)^(.*)-> ! `)
+seans := func(t string) string {return bang.ReplaceAllString(t, "$1-> mistk ")}
+same := func(t string) string {return t}
+params := func(t string) string {
+	ms, legacy, err := disp.ReadModels([]byte(t))
+	if err != nil || len(ms) == 0 {return t}
+	return strings.Join(append(disp.ParamLines(ms), legacy...), "\n") + "\n"}
+state := func(t string) string {
+	var ls []string
+	for _, l := range strings.Split(t, "\n") {
+		k, v, _ := strings.Cut(l, " : ")
+		switch v = strings.TrimSpace(v); k {
+		case "Thema": l = k + " : " + format.Value{Kind: format.String, Text: v}.String()
+		case "Seans": l = k + " : " + format.Value{Kind: format.String, Text: strings.TrimSuffix(v, ".uic") + ".epi"}.String()}
+		if strings.TrimSpace(l) != "" {ls = append(ls, l)}}
+	return strings.Join(ls, "\n") + "\n"}
+conv(filepath.Join(dir, "state.uic"), state)
+ps, _ := filepath.Glob(filepath.Join(dir, "thema", "*", "prtcl", "*.uic"))
+for _, p := range ps {
+	switch b := filepath.Base(p); {
+	case strings.HasPrefix(b, "seans-"): conv(p, seans)
+	case b == "ignor.uic": conv(p, same)
+	case b == "incog.uic": conv(p, params)}}
+old, _ := filepath.Glob(filepath.Join(dir, "proba", "*.uic"))
+for _, p := range old {if exists(strings.TrimSuffix(p, ".uic") + ".epi") {os.Remove(p)}}
+for _, c := range []string{"preposit", "numer", "xdict", "defnt"} {
+	filepath.WalkDir(filepath.Join(dir, "lexic", c), func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".uic") {conv(p, params)}; return nil})} }

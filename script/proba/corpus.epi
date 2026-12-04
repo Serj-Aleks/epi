@@ -8,4 +8,4 @@
 [ Scrib [ "thema/T/signum.json" [] ] ] -> @true
 [ lecfl "thema/T/signum.json" ] -> "{\n  \"7\": 2,\n  \"Nomen\": \"Signum\"\n}"
 [ "thema/T/fractum.json" notfl "{ не json" ] -> @true
-[ Scrib [ "thema/T/fractum.json" [ "1" ] ] ] -> ! "thema/T/fractum.json: json не читается"
+[ Scrib [ "thema/T/fractum.json" [ "1" ] ] ] -> mistk "thema/T/fractum.json: json не читается"

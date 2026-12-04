@@ -13,8 +13,8 @@
 [ txnin "42" ] -> 42
 [ txnin " 1.5 " ] -> 1.5
 [ ( txnin "40" ) + 2 ] -> 42
-[ txnin "abc" ] -> ? "не интерпретирует"
-[ [ "a" 1 ] combi "/" ] -> ? "не интерпретирует"
+[ txnin "abc" ] -> notintrprt "не интерпретирует"
+[ [ "a" 1 ] combi "/" ] -> notintrprt "не интерпретирует"
 [ Dispos [ [ "Ren" "Rel" "Reg" "Rek" "Ret" "Rep" ] [ "REP" ] ] ] -> [ "Rep" "Ren" "Rel" "Reg" "Rek" "Ret" ]
 [ Dispos [ [ "A" "B" "C" ] [ "c" "x" "a" "c" ] ] ] -> [ "C" "A" "B" ]
 [ Dispos [ [ "A" "B" ] [] ] ] -> [ "A" "B" ]

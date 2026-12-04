@@ -27,5 +27,5 @@
 [ [ "Num" "Nun" "Nor" "Re" "Rep" "Rel" "Квадрат" "Ромб" ] order Prior ] -> [ "Nun" "Num" "Nor" "Re" "Rel" "Rep" "Ромб" "Квадрат" ]
 [ Lt.In : [ A B ] . Lt : [ Lt.A < Lt.B ] ] -> @none
 [ [ 3 1 2 ] order Lt ] -> [ 1 2 3 ]
-[ [ 3 1 2 ] order Nihil ] -> ? "фрейм сравнения"
-[ [ 3 1 2 ] order Ordinal ] -> ? "фрейм сравнения"
+[ [ 3 1 2 ] order Nihil ] -> notintrprt "фрейм сравнения"
+[ [ 3 1 2 ] order Ordinal ] -> notintrprt "фрейм сравнения"

@@ -6,7 +6,7 @@
 [ rescr Simplex [ caput 1 2 3 ] ] -> [ 1 ]
 [ rescr Simplex [ final 1 2 3 ] ] -> [ [ 2 3 ] ]
 [ rescr Simplex [ final 1 ] ] -> [ [] ]
-[ rescr Simplex [ A.B - A.C ] ] -> ? "ни одно правило"
+[ rescr Simplex [ A.B - A.C ] ] -> notintrprt "ни одно правило"
 [ Simplex.Idem : @true ] -> @none
 [ rescr Simplex [ A.B - A.C ] ] -> [ A.B - A.C ]
 [ Simplex.Idem : @false ] -> @none

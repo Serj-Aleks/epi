@@ -3,7 +3,7 @@ package main
 import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
-func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.uic") }
+func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.epi") }
 func (q *Medium) seans(name string) string { return filepath.Join(q.themaDir(), "prtcl", name) }
 // list: сеансы протокола, новые первыми; закрытый — файл только для чтения — системный фрейм Seans (пары «имя, закрыт»)
 func (q *Medium) list() ([]SeansRow, error) {
@@ -12,55 +12,60 @@ v, err := q.core.Invoke("Seans", []format.Value{{Kind: format.String, Text: q.th
 if err != nil {return nil, err}
 var ss []SeansRow
 for _, p := range v.Items {if len(p.Items) == 2 {ss = append(ss, SeansRow{Name: p.Items[0].Text, Closed: p.Items[1].Text == "@true"})}}; return ss, nil }
-// switchTo: сделать сеанс текущим; строки сеанса — модели «[ предикация ] -> интерпретация», диалог показывается
-// каким был, заново не выполняется; ошибка отмечена «-> !»; строка, которую грамматика не читает, — как текст с ошибкой
+// switchTo: сделать сеанс текущим; строки сеанса — модели «[ предикация ] -> интерпретация» (ошибка — «-> mistk "текст"»), диалог показывается
+// каким был, заново не выполняется; строка, которую грамматика не читает, — как текст с ошибкой
 func (q *Medium) switchTo(name string) error {
 st, err := os.Stat(q.seans(name))
 if err != nil {return err}
 b, err := os.ReadFile(q.seans(name))
 if err != nil {return err}
-text, errLines := q.bangs(string(b))
 var turns []Turn
-vs, err := format.Parse(text)
-if err != nil {
-	vs = nil
-	for i, l := range strings.Split(text, "\n") {
-		if strings.TrimSpace(l) == "" {continue}
-		if ls, err := format.Parse(l); err == nil && len(ls) == 3 && ls[1].Kind == format.Op && ls[1].Text == "->" {ls[0].Line, ls[2].Line = i+1, i+1; vs = append(vs, ls...); continue}
-		p, a, _ := strings.Cut(l, " -> ")
-		vs = append(vs, format.Value{Kind: format.String, Text: strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(p), "["), "]")), Line: i + 1}, format.Value{Kind: format.Op, Text: "->"}, format.Value{Kind: format.String, Text: "строка не читается грамматикой: " + a, Line: i + 1})
-		errLines[i+1] = true}}
-for i := 0; i+2 < len(vs); i += 3 {
-	if vs[i+1].Kind != format.Op || vs[i+1].Text != "->" {return fmt.Errorf("%s: строка %d: ожидалась модель «[ … ] -> …»", name, vs[i].Line)}
-	t := Turn{Pred: vs[i].Text, Answer: vs[i+2].String()}
-	if vs[i].Kind == format.Array {t.Pred = format.Canon(vs[i].Items)}
-	if vs[i+2].Kind == format.String {t.Answer = vs[i+2].Text}
-	t.Error = errLines[vs[i+2].Line]
+for i, vs := range disp.EpiLines(b) {
+	if len(vs) == 1 && vs[0].Kind == format.String {
+		p, a, _ := strings.Cut(vs[0].Text, " -> ")
+		turns = append(turns, Turn{Pred: strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(p), "["), "]")), Answer: "строка не читается грамматикой: " + a, Error: true}); continue}
+	if len(vs) < 3 || vs[1].Kind != format.Op || vs[1].Text != "->" {return fmt.Errorf("%s: модель %d: ожидалась «[ … ] -> …»", name, i+1)}
+	t := Turn{Pred: vs[0].Text, Answer: format.Canon(vs[2:])}
+	if vs[0].Kind == format.Array {t.Pred = format.Canon(vs[0].Items)}
+	switch a := vs[2:]; {
+	case len(a) == 2 && a[0].Text == "mistk" && a[1].Kind == format.String: t.Answer, t.Error = a[1].Text, true
+	case len(a) == 1 && a[0].Kind == format.String: t.Answer = a[0].Text}
 	turns = append(turns, t)}
 q.cur, q.closed, q.turns = name, st.Mode().Perm()&0200 == 0, turns; q.saveState(); return nil }
-// newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.uic); в тот же день сеанс продолжается
+// newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.epi); в тот же день сеанс продолжается
 func (q *Medium) newSeans() error {
 v, err := q.core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, q.cenv)
 if err != nil || v.Kind != format.String {return fmt.Errorf("системный фрейм Novus (имя сеанса) не ответил: %v", err)}
 name := v.Text
 if st, err := os.Stat(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := os.WriteFile(q.seans(name), nil, 0644); err != nil {return err}; return q.switchTo(name) }
-// record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация» — системный фрейм Versus (нечитаемое и ошибка — строками, ошибка с «!»); не ответил — строка как есть (в журнал)
+// record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация» — системный фрейм Versus (нечитаемое и ошибка — строками, ошибка — «-> mistk "текст"»); не ответил — строка как есть (в журнал)
 func (q *Medium) record(t Turn) string {
 e := "@false"
 if t.Error {e = "@true"}
 v, err := q.core.Invoke("Versus", []format.Value{{Kind: format.String, Text: t.Pred}, {Kind: format.String, Text: t.Answer}, {Kind: format.Literal, Text: e}}, q.cenv)
 if err != nil || v.Kind != format.String {log.Printf("Versus: %v", err); return t.Pred + " -> " + t.Answer + "\n"}; return v.Text }
-// bangs: номера строк сеанса с ошибкой «-> !» и текст без этого знака (в ASON «!» не токен) — системный фрейм Lapsus; не ответил — текст как есть (в журнал)
-func (q *Medium) bangs(s string) (string, map[int]bool) {
-m := map[int]bool{}
-v, err := q.core.Invoke("Lapsus", []format.Value{{Kind: format.String, Text: s}}, q.cenv)
-if err != nil || len(v.Items) != 2 {log.Printf("Lapsus: %v", err); return s, m}
-for _, n := range v.Items[1].Items {if i, err := strconv.Atoi(n.Text); err == nil {m[i] = true}}; return v.Items[0].Text, m }
 // appendFile: дописать текст в файл
 func appendFile(path, text string) error {
 f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 if err != nil {return err}
 if _, err := f.WriteString(text); err != nil {f.Close(); return err}; return f.Close() }
+// epiParam: значение параметра key в потоке предикаций path («Ключ : значение»); нет — false
+func epiParam(path, key string) ([]format.Value, bool) {
+b, err := os.ReadFile(path)
+if err != nil {return nil, false}
+for _, vs := range disp.EpiLines(b) {if isEpiParam(vs) && format.SameTerm(vs[0].Text, key) {return vs[2:], true}}; return nil, false }
+// writeEpiParam: «Ключ : значение» в потоке предикаций path — заменяет строку параметра key или дописывается
+func writeEpiParam(path, key string, v []format.Value) error {
+line, found := key+" : "+format.Canon(v), false
+var ls []string
+if b, err := os.ReadFile(path); err == nil {
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.TrimSpace(l) == "" {continue}
+		if vs, err := format.Parse(l); err == nil && isEpiParam(vs) && format.SameTerm(vs[0].Text, key) {if found {continue}; l, found = line, true}
+		ls = append(ls, l)}}
+if !found {ls = append(ls, line)}; return writeLines(path, ls) }
+// isEpiParam: предикация — «Ключ : значение»
+func isEpiParam(vs []format.Value) bool { return len(vs) > 2 && vs[1].Kind == format.Op && vs[1].Text == ":" }
 // start: интерпретация в отдельной горутине — вопросы диспетчера уходят в браузер, ответы возвращаются
 // на каждую предикацию строки свой ответ, в сеанс — сразу (перезапуск сервера не теряет сделанного); непрочитанное — как нераспознанное (вопрос, не ошибка)
 func (q *Medium) start(text string) *job {
@@ -71,7 +76,7 @@ go func() {
 		q.in.Unreadable(text, err)
 		r.addTurn(q, Turn{Pred: text, Answer: "@none"})}
 	q.runPreds(r, preds, nil)}(); return r }
-// newJob: задание — вопросы диспетчера (Ask, choose) уходят в браузер; перед вопросом на границе записи — снимок машины в pendens.json (savePendens),
+// newJob: задание — вопросы диспетчера (Ask, choose) уходят в браузер; перед вопросом на границе записи — снимок машины в pendens.uic (savePendens),
 // вопрос из Go-кода (выбор, нечитаемое) — снимка нет; known — сколько нераспознанного было до задания
 func (q *Medium) newJob(known int) *job {
 r := &job{questions: make(chan ask), answers: make(chan string), done: make(chan []Turn, 1), known: known}
@@ -82,7 +87,7 @@ func (r *job) addTurn(q *Medium, t Turn) {
 r.turns, q.turns = append(r.turns, t), append(q.turns, t)
 if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)} }
 // runPreds: предикации строки по очереди, на каждую — ход; first — значение первой уже идёт (продолжение снимка, Contin);
-// в конце нераспознанное — в ignor.uic как есть, нечитаемое — строкой; снимка больше нет
+// в конце нераспознанное — в ignor.epi как есть, нечитаемое — строкой; снимка больше нет
 func (q *Medium) runPreds(r *job, preds []string, first func() (format.Value, error)) {
 for i, p := range preds {
 	r.rest = preds[i:]
