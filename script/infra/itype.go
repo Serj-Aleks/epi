@@ -1,6 +1,6 @@
 // epi/script/infra/itype.go
 package main
-import ("embed"; "regexp"; "sync"; "epi/script/disp")
+import ("embed"; "go/types"; "regexp"; "sync"; "epi/script/disp")
 // страница панели: разметка, стили, код
 //go:embed index.html style.css favicon.svg *.js
 var page embed.FS
@@ -89,6 +89,13 @@ type dicts struct{ obj map[string]string }
 var reImg = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)"`)
 // epicTranscl: трансклюзия {{Имя}} в концепте файла — сборка кода из темы (epic)
 var epicTranscl = regexp.MustCompile(`\{\{([^}]+)\}\}`)
+// epicSeg: часть собранного файла — концепт, чей это код, и номер первой строки части
+type epicSeg struct {name string; from int}
+// epicImp: пакеты для проверки типов связей (epicLinks) — epi/script из собранных файлов, остальные не проверяются
+type epicImp func(path string) (*types.Package, error)
+func (f epicImp) Import(path string) (*types.Package, error) {return f(path) }
+// reLinks: строка ссылок под кодом концепта — только [[Имя]] через пробел
+var reLinks = regexp.MustCompile(`^(\[\[[^\]]+\]\]\s*)+$`)
 // sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)
