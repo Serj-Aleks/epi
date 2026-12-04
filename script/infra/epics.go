@@ -26,12 +26,15 @@ for _, p := range idx {
 	if err != nil {out = append(out, rel+": "+err.Error())}}
 for _, rel := range epicSources(dir) {if !seen[rel] {out = append(out, rel+": нет концепта файла")}}
 return out, files, segs }
-// epicFile: файл из концепта файла p (epicPath) — собранный текст, путь от папки script и части (чей код с какой строки; имя — как в трансклюзии, с прописной: со строчной — препозиция); не концепт файла — rel пусто
+// epicFile: файл из концепта файла p (epicPath) — собранный текст, путь от папки script и части (чей код с какой строки; имя — как в трансклюзии, с прописной: со строчной — препозиция); кода в md нет — файл целиком в спутнике того же типа (favicon.svg — в svg); не концепт файла — rel пусто
 func epicFile(idx map[string]string, p string) (string, string, []epicSeg, error) {
 rel := epicPath(p)
 if rel == "" {return "", "", nil, nil}
 code, rest, ok := mdCode(p)
-if !ok {return "", rel, nil, fmt.Errorf("у концепта файла %s нет кода", conceptName(p, ""))}
+if !ok {
+	sat := strings.TrimSuffix(p, ".uic") + path.Ext(rel)
+	if b, err := os.ReadFile(sat); err == nil && path.Ext(rel) != ".md" {return string(b), rel, nil, nil}
+	return "", rel, nil, fmt.Errorf("у концепта файла %s нет кода", conceptName(p, ""))}
 own := conceptName(p, "")
 parts, segs, line := []string(nil), []epicSeg(nil), 1
 part := func(name, c string) {parts = append(parts, c); segs = append(segs, epicSeg{name, line}); line += strings.Count(c, "\n") + 1}

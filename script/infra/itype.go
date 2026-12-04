@@ -97,7 +97,7 @@ var reImg = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)
 // epicTranscl: трансклюзия {{Имя}} в концепте файла — сборка кода из темы (epic)
 var epicTranscl = regexp.MustCompile(`\{\{([^}]+)\}\}`)
 // epicGlobs: код script — файлы, которые собираются из темы (epic), шаблоны путей от папки script
-var epicGlobs = []string{"go.mod", "format/*.go", "disp/*.go", "infra/*.go", "infra/*.js", "infra/*.html", "infra/*.css", "proba/*.go", "proba/*.epi"}
+var epicGlobs = []string{"go.mod", "format/*.go", "disp/*.go", "infra/*.go", "infra/*.js", "infra/*.html", "infra/*.css", "infra/*.svg", "proba/*.go", "proba/*.epi"}
 // epicSeg: часть собранного файла — концепт, чей это код, и номер первой строки части
 type epicSeg struct {name string; from int}
 // epicImp: пакеты для проверки типов связей (epicLinks) — epi/script из собранных файлов, остальные не проверяются
