@@ -3,8 +3,8 @@ package main
 import ("fmt"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/format")
 // сборка кода из темы (epic): концепт файла — первая строка его кода путь «// epi/script/<файл>» или «// script/<файл>», за кодом — трансклюзии {{Имя}} и свои блоки ``` по порядку;
 // файл — код концепта файла, коды включённых концептов и свои блоки, построчно; сверка с файлом в папке script побайтно
-// epic: epic Тема — собрать код из темы и сверить с файлами script; ответ — расхождения строками, пусто — тема совпадает с кодом
-func (q *Medium) epic(arg format.Value) (format.Value, bool) {
+// epicC: epic Тема — собрать код из темы и сверить с файлами script; ответ — расхождения строками, пусто — тема совпадает с кодом
+func (q *Medium) epicC(arg format.Value) (format.Value, bool) {
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("epic Тема — имя темы"); return format.Value{}, false}
 dir := filepath.Join(q.themaRoot(), arg.Text)
 if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}

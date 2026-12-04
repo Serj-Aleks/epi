@@ -72,8 +72,8 @@ var reToken, reRefMark = regexp.MustCompile(`[\p{L}\p{N}_-]+`), regexp.MustCompi
 // linkOrder: связи локального контекста — оси (Radix, Attrib, Taxon, Preposit), затем Links
 var linkOrder = []string{"Radix", "Attrib", "Taxon", "Preposit", "Links"}
 // graphTypes: связи графа, затем Radix и вычисляемая Transcl (в списке всегда, на оси — по настройке)
-// graphCodes: коды связей в списке под графом; настройки N-west, West, S-west, Nord, List — именами связей
 var graphTypes = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Transcl"}
+// graphCodes: коды связей в списке под графом; настройки N-west, West, S-west, Nord, List — именами связей
 var graphCodes = map[string]string{"Themes": "TM", "Alias": "AL", "Attrib": "AT", "Preposit": "PP", "Taxon": "TX", "Links": "LK", "Radix": "RX", "Transcl": "TC"}
 // gnode: узел графа — имя, картинка, цвет, соседи (в подсказке); Type theme — узел-тема, Theme — тема соседа
 type gnode struct {
