@@ -1,6 +1,6 @@
 // epi/script/infra/cncpt.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
 // файлы концептов — фреймы .uic, модели «l-<g> …» / «r-<g> …» (dmodl.go); путь — из букв имени: <корень>/<буквы>/<имя>.uic
 //
 //	концепт автора  thema/<Тема>/X/x.uic
@@ -37,7 +37,7 @@ if format.SameTerm(param, "Locus") {return q.writeLocus(frame, pred)}
 path := q.conceptPath(frame)
 if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
 if !format.SameTerm(param, "Alias") {q.known(path); return q.writeParam(path, param, pred)}
-old, _ := readLink(path, "Alias")
+old := readLink(path, "Alias")
 if err := q.writeParam(path, "Alias", pred); err != nil {return err}
 q.known(path); return q.syncAlias(frame, old, names(pred)) }
 // writeRank: ранг концепта; пустой ранг (Rank :) — концепт больше не таксон, он убирается из Taxon всех дочерних
@@ -45,11 +45,11 @@ func (q *Medium) writeRank(frame string, pred []format.Value) error {
 path := q.conceptFile(frame); q.known(path)
 was := setting(path, "Rank") != ""
 if err := q.writeParam(path, "Rank", pred); err != nil || !was || setting(path, "Rank") != "" {return err}
-_, kids := readLink(path, "Taxon")
+kids := q.invOf("Taxon", frame)
 root, _ := q.linkRoot("Taxon")
 for _, k := range kids {
 	kp := q.conceptPath(k); if kp == "" {continue}
-	d, _ := readLink(kp, "Taxon")
+	d := readLink(kp, "Taxon")
 	var ns []format.Value
 	for _, n := range d {if !format.SameTerm(n, frame) {ns = append(ns, format.Value{Kind: format.Term, Text: n})}}
 	if err := q.writeLink(conceptName(kp, ""), "Taxon", ns, root, false); err != nil {return err}}; return nil }
@@ -126,20 +126,10 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
 // conceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
 func conceptName(path, root string) string { return capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }
-// known: файл концепта темы в указатель (новый концепт виден сразу, ссылки на него из контента — в его обратный Links), файлы лексикона — нет
+// known: файл концепта темы в указатель (новый концепт виден сразу; кто ссылался на него раньше — уже в обратных, invIndex), файлы лексикона — нет
 func (q *Medium) known(path string) {
 if q.theme == "" || !strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {return}
-k := strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".uic"))
-_, was := q.cidx[k]; q.cidx[k] = path
-if !was {q.backRefs(path)} }
-// backRefs: новый концепт получает в обратный список Links тех, кто уже ссылался на него в контенте ([[Имя]] до его появления)
-func (q *Medium) backRefs(path string) {
-name := conceptName(path, ""); var add []string
-for _, p := range q.cidx {if p == path {continue}; d, _ := readLink(p, "Links"); for _, n := range d {if strings.EqualFold(n, name) {add = append(add, conceptName(p, ""))}}}
-if len(add) == 0 {return}
-d, i := readLink(path, "Links")
-for _, n := range add {if !has(i, n) {i = append(i, n)}}
-sort.Strings(i); q.writeLists(path, "Links", d, i) }
+q.cidx[strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".uic"))] = path }
 // locus: место концепта темы — папка его файла от папки темы (N/U/M); у концепта лексикона — пусто
 func (q *Medium) locus(p string) string {
 rel, err := filepath.Rel(q.themaDir(), filepath.Dir(p))

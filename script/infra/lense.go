@@ -17,7 +17,7 @@ sort.Slice(out, func(i, j int) bool {return q.aLess(out[i]["name"], out[j]["name
 func (q *Medium) children(name string, tabs bool) []map[string]any {
 p := q.conceptPath(name)
 if p == "" {return []map[string]any{}}
-_, inv := readLink(p, "Taxon")
+inv := q.invOf("Taxon", conceptName(p, ""))
 out := []map[string]any{}
 for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": conceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
 sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
@@ -40,7 +40,7 @@ cell := func(n string) map[string]any {
 	c := map[string]any{"name": n, "exists": false}
 	if x := q.conceptPath(n); x != "" {
 		c["name"], c["exists"] = conceptName(x, ""), true
-		as, _ := readLink(x, "Alias")
+		as := readLink(x, "Alias")
 		var ok []string
 		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, conceptName(y, ""))}}
 		c["alias"] = ok}; return c}

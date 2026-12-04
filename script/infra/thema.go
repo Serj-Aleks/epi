@@ -1,6 +1,6 @@
 // epi/script/infra/thema.go
 package main
-import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "regexp"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
 // темы автора: тема — папка thema/<Имя> с протоколом prtcl и концептами (путь из букв имени, строки «Параметр : предикация»)
 // активная тема одна, системный лексикон lexic — общий
 // themaRoot, themaDir: папка тем и папка активной темы
@@ -94,8 +94,8 @@ for _, vs := range disp.EpiLines(b) {
 	case "Thema": t = v.Text
 	case "Seans": s = v.Text
 	case "Pendens": if len(v.Items) == 2 {p = []string{v.Items[0].Text, v.Items[1].Text}}}}; return t, s, p }
-// indexConcepts: указатель концептов темы
-func (q *Medium) indexConcepts() {q.cidx = themeIndex(q.themaDir()); q.indexTranscl() }
+// indexConcepts: указатель концептов темы, обратные связи (invIndex; корни — заново при обращении), трансклюзии
+func (q *Medium) indexConcepts() {q.cidx = themeIndex(q.themaDir()); q.inv, q.rinv = invIndex(q.cidx), nil; q.indexTranscl() }
 // themeIndex: указатель концептов темы в папке dir — имя (строчными) → файл
 func themeIndex(dir string) map[string]string {
 idx := map[string]string{}
@@ -131,43 +131,27 @@ for _, t := range ts {
 	r := map[string]any{"name": t, "concepts": nc, "taxa": nt, "sats": ns, "seans": nm, "last": strings.TrimSuffix(strings.TrimPrefix(last, "seans-"), ".epi")}
 	if q.themeIcon(t) != "" {r["icon"] = "/api/themeicon?name=" + t}
 	out = append(out, r)}; return out }
-// toEpi: разовый перенос в .epi (04.12.2026) — сеансы (ошибка «-> !» → «-> mistk»), ignor, incog тем, state, словари лексикона preposit, numer, xdict, defnt; прежние тесты proba/*.uic (пришли .epi) убираются; права сохраняются (закрытый сеанс — только чтение); убрать, когда переведены обе машины
-func toEpi(dir string) {
-conv := func(src string, fn func(string) string) {
-	dst := strings.TrimSuffix(src, ".uic") + ".epi"
-	st, err := os.Stat(src)
-	if err != nil || exists(dst) {return}
-	b, err := os.ReadFile(src)
-	if err == nil {err = os.WriteFile(dst, []byte(fn(string(b))), 0644)}
-	if err == nil {err = os.Chmod(dst, st.Mode().Perm())}
-	if err == nil {err = os.Remove(src)}
-	if err != nil {log.Printf("перенос в .epi %s: %v", src, err); return}
-	log.Printf("перенесено в .epi: %s", dst)}
-bang := regexp.MustCompile(`(?m)^(.*)-> ! `)
-seans := func(t string) string {return bang.ReplaceAllString(t, "$1-> mistk ")}
-same := func(t string) string {return t}
-params := func(t string) string {
-	ms, legacy, err := disp.ReadModels([]byte(t))
-	if err != nil || len(ms) == 0 {return t}
-	return strings.Join(append(disp.ParamLines(ms), legacy...), "\n") + "\n"}
-state := func(t string) string {
-	var ls []string
-	for _, l := range strings.Split(t, "\n") {
-		k, v, _ := strings.Cut(l, " : ")
-		switch v = strings.TrimSpace(v); k {
-		case "Thema": l = k + " : " + format.Value{Kind: format.String, Text: v}.String()
-		case "Seans": l = k + " : " + format.Value{Kind: format.String, Text: strings.TrimSuffix(v, ".uic") + ".epi"}.String()}
-		if strings.TrimSpace(l) != "" {ls = append(ls, l)}}
-	return strings.Join(ls, "\n") + "\n"}
-conv(filepath.Join(dir, "state.uic"), state)
-ps, _ := filepath.Glob(filepath.Join(dir, "thema", "*", "prtcl", "*.uic"))
-for _, p := range ps {
-	switch b := filepath.Base(p); {
-	case strings.HasPrefix(b, "seans-"): conv(p, seans)
-	case b == "ignor.uic": conv(p, same)
-	case b == "incog.uic": conv(p, params)}}
-old, _ := filepath.Glob(filepath.Join(dir, "proba", "*.uic"))
-for _, p := range old {if exists(strings.TrimSuffix(p, ".uic") + ".epi") {os.Remove(p)}}
-for _, c := range []string{"preposit", "numer", "xdict", "defnt"} {
-	filepath.WalkDir(filepath.Join(dir, "lexic", c), func(p string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".uic") {conv(p, params)}; return nil})} }
+// toDirect: разовый перевод (04.12.2026) — в связях концептов тем и корней lexic/radix остаётся только прямой список, обратный вычисляется; убрать, когда переведены обе машины
+func toDirect(dir string) {
+roots, _ := filepath.Glob(filepath.Join(dir, "thema", "*"))
+for _, root := range append(roots, filepath.Join(dir, "lexic", "radix")) {
+	n := 0
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {return nil}
+		if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
+		if d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
+		b, err := os.ReadFile(p)
+		if err != nil {return nil}
+		ls, done := strings.Split(string(b), "\n"), false
+		for i := 0; i+1 < len(ls); i++ {
+			g, k, ok := strings.Cut(ls[i], " ")
+			if !ok || !strings.HasPrefix(g, "l-") {continue}
+			if _, link := (&Medium{}).linkRoot(strings.TrimSpace(k)); !link {continue}
+			key := "r-" + g[2:]
+			r, ok := strings.CutPrefix(ls[i+1], key)
+			if !ok {continue}
+			vs, err := format.Parse(r)
+			if err != nil || len(vs) < 2 || vs[0].Kind != format.Array {continue}
+			ls[i+1], done = key+" "+format.Canon(vs[:1]), true}
+		if done {if err := os.WriteFile(p, []byte(strings.Join(ls, "\n")), 0644); err != nil {log.Print(err)} else {n++}}; return nil})
+	if n > 0 {log.Printf("обратные списки убраны: %s — %d концептов", root, n)}} }

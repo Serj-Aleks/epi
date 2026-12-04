@@ -1,8 +1,8 @@
 // epi/script/infra/nexus.go
 package main
 import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
-// связи концептов — Taxon, Links, Attrib, Preposit, Radix; в файле два списка «[ прямой ] [ обратный ]»
-// автор пишет прямой (Жёлтый.Taxon : [ Цвет ]), обратный script ведёт сам (Цвет: Taxon : [ ] [ Жёлтый ])
+// связи концептов — Taxon, Links, Attrib, Preposit, Radix; в файле — только прямой список (Жёлтый.Taxon : [ Цвет ]);
+// обратный вычисляется: у темы — указатель в памяти (invIndex), у корней лексикона — по всем темам (radixIndex)
 // linkRoot: где цели связи — Taxon, Links, Attrib, Preposit в теме; Radix — в теме, если есть, иначе в lexic
 func (q *Medium) linkRoot(param string) (string, bool) {
 switch format.Key(param) {
@@ -16,60 +16,102 @@ func names(vs []format.Value) []string {
 var ns []string
 for _, v := range vs {
 	if v.Kind == format.Array {ns = append(ns, names(v.Items)...)} else if v.Kind == format.Term {ns = append(ns, v.Text)}}; return ns }
-// readLink: прямой и обратный списки связи param в файле концепта path
-func readLink(path, param string) ([]string, []string) {
+// readLink: прямой список связи (и синонимов Alias) param в файле концепта path
+func readLink(path, param string) []string {
 b, err := os.ReadFile(path)
-if err != nil {return nil, nil}
+if err != nil {return nil}
 lines, err := conceptLines(b)
-if err != nil {return nil, nil}
+if err != nil {return nil}
 for _, l := range lines {
 	if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), param) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
-	if err != nil {return nil, nil}
-	var d, i []string
-	if len(vs) > 0 {d = names(vs[:1])}
-	if len(vs) > 1 {i = names(vs[1:2])}; return d, i}; return nil, nil }
-// writeLists: строка связи «Param : [ прямой ] [ обратный ]»
-func (q *Medium) writeLists(path, param string, d, i []string) error {return q.writeParam(path, param, []format.Value{listBlock(d), listBlock(i)}) }
+	if err != nil || len(vs) == 0 {return nil}; return names(vs[:1])}; return nil }
+// linkScan: прямые списки связей в тексте концепта — связь → имена; разбирается только правый слот связи (модели «l-<g> Связь» / «r-<g> [ … ]»)
+func linkScan(b []byte) map[string][]string {
+out := map[string][]string{}
+ls := strings.Split(string(b), "\n")
+for i := 0; i+1 < len(ls); i++ {
+	g, k, ok := strings.Cut(ls[i], " ")
+	if !ok || !strings.HasPrefix(g, "l-") {continue}
+	if _, link := (&Medium{}).linkRoot(strings.TrimSpace(k)); !link {continue}
+	r, ok := strings.CutPrefix(ls[i+1], "r-"+g[2:])
+	if !ok {continue}
+	if vs, err := format.Parse(r); err == nil && len(vs) > 0 {out[format.Key(strings.TrimSpace(k))] = names(vs[:1])}}; return out }
+// invIndex: обратные связи концептов files (имя → файл) — связь → цель (строчными) → кто ссылается, в алфавите
+func invIndex(files map[string]string) map[string]map[string][]string {
+inv := map[string]map[string][]string{}
+for _, p := range files {
+	b, err := os.ReadFile(p)
+	if err != nil {continue}
+	n := conceptName(p, "")
+	for l, ts := range linkScan(b) {
+		if inv[l] == nil {inv[l] = map[string][]string{}}
+		for _, t := range ts {k := strings.ToLower(t); if !has(inv[l][k], n) {inv[l][k] = append(inv[l][k], n)}}}}
+for _, m := range inv {for _, ns := range m {sort.Strings(ns)}}; return inv }
+// invOf: обратный список связи param у концепта name, в алфавите темы — в теме; у корня лексикона (концепта темы с таким именем нет) обратный Radix — по всем темам
+func (q *Medium) invOf(param, name string) []string {
+l, k := format.Key(param), strings.ToLower(name)
+out := append([]string(nil), q.inv[l][k]...)
+if l == "Radix" && q.cidx[k] == "" {out = q.rootInv(name)}
+sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i], out[j])}); return out }
+// rootInv: концепты всех тем, у которых корень name в Radix (radixIndex)
+func (q *Medium) rootInv(name string) []string {
+if q.rinv == nil {q.radixIndex()}
+return append([]string(nil), q.rinv[strings.ToLower(name)]...) }
+// radixIndex: обратный Radix корней лексикона — проход по прямым спискам всех тем; цель, которая в той теме концепт, — не корень
+func (q *Medium) radixIndex() {
+q.rinv = map[string][]string{}
+ts, _ := q.themes()
+for _, t := range ts {
+	idx := themeIndex(filepath.Join(q.themaRoot(), t))
+	for k, ns := range invIndex(idx)["Radix"] {
+		if idx[k] != "" {continue}
+		for _, n := range ns {if !has(q.rinv[k], n) {q.rinv[k] = append(q.rinv[k], n)}}}}
+for _, ns := range q.rinv {sort.Strings(ns)} }
+// moveInverse: у связи param концепт frame ссылался на old, теперь на now — обратные списки в памяти (тема; корни — Radix на корень)
+func (q *Medium) moveInverse(param, frame string, old, now []string) {
+l := format.Key(param)
+if q.inv[l] == nil {q.inv[l] = map[string][]string{}}
+put := func(m map[string][]string, t string, on bool) {
+	k := strings.ToLower(t)
+	if on {if !has(m[k], frame) {m[k] = append(m[k], frame); sort.Strings(m[k])}; return}
+	m[k] = without(m[k], frame)}
+for _, t := range old {if !has(now, t) {put(q.inv[l], t, false); if l == "Radix" && q.rinv != nil && q.cidx[strings.ToLower(t)] == "" {put(q.rinv, t, false)}}}
+for _, t := range now {put(q.inv[l], t, true); if l == "Radix" && q.rinv != nil && q.cidx[strings.ToLower(t)] == "" {put(q.rinv, t, true)}} }
+// writeLists: строка связи «Param : [ прямой ]»
+func (q *Medium) writeLists(path, param string, d []string) error {return q.writeParam(path, param, []format.Value{listBlock(d)}) }
 // has, without: имя в списке; список без имени
 func has(ns []string, n string) bool {for _, x := range ns {if format.SameTerm(x, n) {return true}}; return false }
 func without(ns []string, n string) []string {
 var out []string
 for _, x := range ns {if !format.SameTerm(x, n) {out = append(out, x)}}; return out }
-// writeLink: прямой список связи у frame, у целей обратный — добавленные получают frame, убранные теряют
-// strict — только у существующих целей (ссылки контента); цель без frame в обратном получает его и при неизменном прямом; Radix на себя — ошибка — у системного фрейма (sdict) в концепт темы
+// writeLink: прямой список связи у frame; обратные — в памяти (moveInverse); цели, которой нет, заводится пустой концепт (в теме или корень в lexic),
+// strict — не заводится (ссылки контента); Radix на себя — ошибка; у системного фрейма (sdict) — в концепт темы
 func (q *Medium) writeLink(frame, param string, pred []format.Value, root string, strict bool) error {
 if format.SameTerm(param, "Radix") {for _, n := range names(pred) {if format.SameTerm(n, frame) {return fmt.Errorf("%s не может быть своим корнем", frame)}}}
 path := q.conceptPath(frame)
 if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
-old, inv := readLink(path, param)
-d := names(pred)
-if err := q.writeLists(path, param, d, inv); err != nil {return err}
-for _, t := range old {
-	if has(d, t) {continue}
-	tp := q.targetPath(root, t)
-	if strict && !exists(tp) {continue}
-	q.known(tp)
-	td, ti := readLink(tp, param)
-	if err := q.writeLists(tp, param, td, without(ti, frame)); err != nil {return err}}
+old, d := readLink(path, param), names(pred)
+if err := q.writeLists(path, param, d); err != nil {return err}
+q.known(path)
+f := conceptName(path, "")
 for _, t := range d {
 	tp := q.targetPath(root, t)
-	if strict && !exists(tp) {continue}
-	q.known(tp)
-	td, ti := readLink(tp, param)
-	if has(ti, frame) {continue}
-	if err := q.writeLists(tp, param, td, append(ti, frame)); err != nil {return err}}; return nil }
+	if !exists(tp) && !strict {if err := writeLines(tp, nil); err != nil {return err}}
+	if exists(tp) {q.known(tp)}}
+q.moveInverse(param, f, old, d); return nil }
 // nexusData: синонимы и связи концепта name (прямой и обратный списки) по файлам темы и лексикона; найден ли концепт
 func (q *Medium) nexusData(name string) ([]string, map[string][2][]string, bool) {
 paths := []string{q.conceptFile(name), q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name)}
 found := false
 for _, p := range paths {if exists(p) {found = true}}
 var alias []string
-for _, p := range paths {pa, _ := readLink(p, "Alias"); alias = append(alias, pa...)}
+for _, p := range paths {pa := readLink(p, "Alias"); alias = append(alias, pa...)}
 links := map[string][2][]string{}
 for _, l := range linkOrder {
 	var d, i []string
-	for _, p := range paths {pd, pi := readLink(p, l); d, i = append(d, pd...), append(i, pi...)}
+	for _, p := range paths {d = append(d, readLink(p, l)...)}
+	if found {i = q.invOf(l, name)}
 	if len(d)+len(i) > 0 {links[l] = [2][]string{d, i}}}; return alias, links, found }
 // nexus: nexus Имя — ответ имя концепта, контекст показывает панель (граф и список)
 func (q *Medium) nexus(arg format.Value) (format.Value, bool) {
@@ -99,7 +141,7 @@ resolve := func(ns []string, slot string, inv bool) []gnode {
 	for _, n := range ns {
 		g, p, ok := mk(n)
 		if !ok {if slot == "Radix" {if t := other(n); t != "" {out = append(out, gnode{Name: n, Theme: t})}}; continue}
-		if slot != "" {nd, ni := readLink(p, slot); if slot == "Transcl" {nd, ni = q.inclLists(n)}; if inv {nd = ni}; for _, x := range nd {
+		if slot != "" {nd := readLink(p, slot); if inv {nd = q.invOf(slot, n)}; if slot == "Transcl" {d, i := q.inclLists(n); nd = d; if inv {nd = i}}; for _, x := range nd {
 			if xg, _, ok := mk(x); ok {g.Neighbors = append(g.Neighbors, gnode{Name: xg.Name})} else if slot == "Radix" {if t := other(x); t != "" {g.Neighbors = append(g.Neighbors, gnode{Name: x, Theme: t})}}}}
 		out = append(out, g)}; return out}
 alias, links, _ := q.nexusData(name)
@@ -136,7 +178,7 @@ row = func(n string, deep int) {
 	if seen[n] {return}
 	seen[n] = true
 	c, as := format.Value{Kind: format.Literal, Text: "@none"}, []string(nil)
-	if p := exist(n); p != "" {c = format.Value{Kind: format.String, Text: conceptName(p, "")}; as, _ = readLink(p, "Alias")}
+	if p := exist(n); p != "" {c = format.Value{Kind: format.String, Text: conceptName(p, "")}; as = readLink(p, "Alias")}
 	rows.Items = append(rows.Items, format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.String, Text: n}, c, strList(as)}})
 	if deep > 0 {for _, a := range as {row(a, deep-1)}}}
 for _, n := range append(append([]string{f}, old...), now...) {row(n, 2)}
@@ -166,7 +208,7 @@ if err != nil {log.Printf("Concord: %v", err); return false}; return v.Kind == f
 // nameTokens: слова имени концепта и его синонимов — список списков
 func (q *Medium) nameTokens(p string) format.Value {
 out := format.Value{Kind: format.Array, Items: []format.Value{q.tokens(conceptName(p, ""))}}
-as, _ := readLink(p, "Alias")
+as := readLink(p, "Alias")
 for _, a := range as {out.Items = append(out.Items, q.tokens(a))}; return out }
 // themeNodes: темы на оси север–юг — север: слово названия совпадает со словом имени концепта
 // юг: в теме концепты с совпадающими именами (соседи темы); глубина Deep (3), своя тема — нет
@@ -191,11 +233,11 @@ ts, _ := q.themes()
 idx := map[string]map[string]string{}
 for _, t := range ts {idx[t] = conceptIndex(filepath.Join(q.themaRoot(), t))}
 roots := []string{conceptName(p, "")}
-as, _ := readLink(p, "Alias")
+as := readLink(p, "Alias")
 for _, a := range as {if strings.HasPrefix(q.conceptPath(a), filepath.Join(q.dir, "lexic", "radix")) && !has(roots, a) {roots = append(roots, a)}}
 var out []map[string]any
 for _, r := range roots {
-	_, cs := readLink(q.conceptPath(r), "Radix")
+	cs := q.rootInv(r)
 	var nodes []gnode
 	for _, w := range cs {
 		n := 0

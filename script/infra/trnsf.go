@@ -3,7 +3,7 @@ package main
 import ("fmt"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
 // трансформации концептов: clone, rename, import, union — файлы, спутники и связи
 // clone: clone [ Исходный Новый ] — файл, спутники и img/<имя>.* под новым именем в папку исходного; у активного фрейма имя исходного в теле и параметрах — новое (swapBody)
-// прямые списки — те же, у целей клон в обратных, обратные клона пусты; ответ — имя клона
+// прямые списки — те же, клон — в обратных у их целей (relink); ответ — имя клона
 func (q *Medium) clone(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) != 2 || arg.Items[0].Kind != format.Term || arg.Items[1].Kind != format.Term {return format.Value{}, false}
 src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], capital(arg.Items[1].Text)
@@ -15,7 +15,7 @@ files := conceptFiles(src, dst)
 for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
 for _, f := range files {if err := copyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
 if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
-q.adopt(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
+q.relink(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
 // swapBody: у фрейма имя old в моделях (тело и параметры) — новое: Old.X → New.X, Old → New (вызов, Ex, значение фрейма); clone — у клона, rename — у всех фреймов темы (swapBodies)
 func (q *Medium) swapBody(path, old, name string) error {
 ms, legacy, err := readModelsAt(path)
@@ -103,8 +103,7 @@ for _, t := range satTypes {if exists(sb + "." + t) {files = append(files, [2]st
 sn, dn := filepath.Join(filepath.Dir(src), "img", filepath.Base(sb)), filepath.Join(filepath.Dir(dst), "img", filepath.Base(db))
 for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if exists(sn + "." + e) {files = append(files, [2]string{sn + "." + e, dn + "." + e})}}; return files }
 // importC: import [ Тема Имя … ] — названные концепты, их синонимы, Taxon и Links (прямые
-// и обратные) и ещё уровень связей; имеющиеся в теме пропускаются; файлы по тому же пути
-// сначала все обратные списки пусты, потом прямые — у целей; ответ — число перенесённых
+// и обратные — по указателю той темы) и ещё уровень связей; имеющиеся в теме пропускаются; файлы по тому же пути; ответ — число перенесённых
 func (q *Medium) importC(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) < 2 || arg.Items[0].Kind != format.Term {return format.Value{}, false}
 src, ok := q.themeExists(arg.Items[0].Text)
@@ -112,14 +111,15 @@ if !ok {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Items[0].Text); retur
 if src == q.theme {q.in.RawErr = fmt.Errorf("%s — текущая тема", src); return format.Value{}, false}
 sdir := filepath.Join(q.themaRoot(), src)
 sidx := themeIndex(sdir)
+sinv := invIndex(sidx)
 var got []string
 seen := map[string]bool{}
 add := func(n string) bool {k := strings.ToLower(n); if seen[k] || sidx[k] == "" {return false}; seen[k] = true; got = append(got, k); return true}
 links := func(k string) {
 	p := sidx[k]
-	as, _ := readLink(p, "Alias")
+	as := readLink(p, "Alias")
 	for _, a := range as {add(a)}
-	for _, l := range []string{"Taxon", "Links"} {d, i := readLink(p, l); for _, n := range append(d, i...) {add(n)}}}
+	for _, l := range []string{"Taxon", "Links"} {for _, n := range append(readLink(p, l), sinv[l][k]...) {add(n)}}}
 for _, v := range arg.Items[1:] {
 	if v.Kind != format.Term {return format.Value{}, false}
 	if sidx[strings.ToLower(v.Text)] == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме %s нет", v.Text, src); return format.Value{}, false}
@@ -135,28 +135,11 @@ for _, k := range got {
 	for _, f := range files {if exists(f[1]) {continue}; os.MkdirAll(filepath.Dir(f[1]), 0755); if err := copyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
 	q.cidx[k] = dst
 	done = append(done, [2]string{conceptName(dst, ""), dst})}
-for _, d := range done {q.clearInverse(d[1])}
 for _, d := range done {q.relink(d[0], d[1])}; return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(done))}, true }
-// adopt: скопированный концепт name (файл dst) — в указатель и контекст, обратные списки пусты, у целей — в обратных
-func (q *Medium) adopt(name, dst string) {q.clearInverse(dst); q.relink(name, dst) }
-// clearInverse: обратные списки связей концепта — пусты (на скопированный никто не ссылается)
-func (q *Medium) clearInverse(dst string) {
-b, _ := os.ReadFile(dst)
-lines, _ := conceptLines(b)
-for _, l := range lines {if _, ok := (&Medium{}).linkRoot(disp.LineKey(l)); ok {d, _ := readLink(dst, disp.LineKey(l)); q.writeLists(dst, disp.LineKey(l), d, nil)}} }
-// relink: у целей прямых списков концепт в обратных (свой обратный — как есть, прямой — заново); трансклюзии, контекст
+// relink: скопированный концепт name (файл dst) — в указатель, его прямые списки — в обратные темы (moveInverse), трансклюзии, контекст
 func (q *Medium) relink(name, dst string) {
 q.cidx[strings.ToLower(name)] = dst
-b, _ := os.ReadFile(dst)
-lines, _ := conceptLines(b)
-for _, l := range lines {
-	root, ok := q.linkRoot(disp.LineKey(l))
-	if !ok {continue}
-	d, inv := readLink(dst, disp.LineKey(l))
-	q.writeLists(dst, disp.LineKey(l), nil, inv)
-	var pred []format.Value
-	for _, n := range d {pred = append(pred, format.Value{Kind: format.Term, Text: n})}
-	q.writeLink(name, disp.LineKey(l), pred, root, true)}
+if b, err := os.ReadFile(dst); err == nil {for l, d := range linkScan(b) {q.moveInverse(l, name, nil, d)}}
 if ns := q.transcl(dst); len(ns) > 0 {q.tidx[strings.ToLower(name)] = ns}
 on, of := q.in.OnParam, q.in.OnFrame
 q.in.OnParam, q.in.OnFrame = nil, nil
@@ -181,7 +164,7 @@ md, _ := os.ReadFile(q.satFile(main, "md", false))
 text, refs := strings.TrimRight(string(md), "\n"), ""
 for _, n := range ns[1:] {
 	n = conceptName(q.cidx[strings.ToLower(n)], "")
-	ts, _ := readLink(q.conceptFile(n), "Taxon")
+	ts := readLink(q.conceptFile(n), "Taxon")
 	if !has(ts, main) {if err := q.writeConcept(n, "Taxon", []format.Value{listBlock(append(ts, main))}); err != nil {return fail(err)}}
 	if !strings.Contains(text, "{{"+n+"}}") {text += "\n{{" + n + "}}"}
 	if !strings.Contains(text, "[["+n+"]]") {refs += " [[" + n + "]]"}}
@@ -221,5 +204,6 @@ if dst != src {
 	for _, f := range conceptFiles(src, dst) {if err := os.Rename(f[0], f[1]); err != nil {return format.Value{}, false}}
 	for d := filepath.Dir(src); d != rad && os.Remove(d) == nil; d = filepath.Dir(d) {}}
 if err := q.replaceRefs(old, name, true); err != nil {return format.Value{}, false}
+q.indexConcepts()
 q.env = disp.NewEnv(nil)
 if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }

@@ -21,14 +21,24 @@ ct := strings.ToLower(setting(p, "Content"))
 if ct == "" {ct = "md"}
 lines, models := []string{}, []map[string]string{}
 ms, legacy, _ := readModelsAt(p)
-lines = append(append(lines, disp.ParamLines(ms)...), legacy...)
+lines = append(append(lines, q.withInverse(conceptName(p, ""), disp.ParamLines(ms), q.inSdict(p))...), legacy...)
 for _, m := range disp.SlotRows(ms) {models = append(models, map[string]string{"g": m.G, "l": m.L, "r": m.R})}
 next := append(append([]disp.Model{}, ms...), disp.Model{})
 _ = q.indexModels(next)
 _, cm := disp.CorpusOf(ms)
 c := map[string]any{"found": true, "name": q.sdictName(p), "content": ct, "sats": sats, "lines": lines, "models": models, "next": next[len(next)-1].G, "color": setting(p, "Color"), "locus": q.locus(p), "corpus": cm != nil, "system": q.inSdict(p)}
 if q.iconFile(name, sys) != "" {c["icon"] = "/api/icon?name=" + name; if sys {c["icon"] = "/api/icon?sys=1&name=" + name}}; return c }
-// writeSat: записать спутник; прямой список Links — ссылки [[ ]] спутников md и html вместе (в ссылке не имя концепта — ошибка, Links не меняются), обратные у целей ведёт writeLink; json проверяется на читаемость и перечитывает контекст темы (тело Corpus)
+// withInverse: строки параметров концепта name для линзы ⊞ — у связи за прямым списком вычисленный обратный «Связь : [ прямой ] [ обратный ]», связь только с обратным — «Связь : [] [ обратный ]»; системный фрейм — как есть
+func (q *Medium) withInverse(name string, lines []string, sys bool) []string {
+if sys {return lines}
+seen := map[string]bool{}
+for i, l := range lines {
+	k := disp.LineKey(l)
+	if _, ok := q.linkRoot(k); !ok || !disp.IsParam(l) {continue}
+	seen[format.Key(k)] = true
+	if inv := q.invOf(k, name); len(inv) > 0 {lines[i] = l + " " + listBlock(inv).String()}}
+for _, k := range linkOrder {if inv := q.invOf(k, name); !seen[k] && len(inv) > 0 {lines = append(lines, k+" : [] "+listBlock(inv).String())}}; return lines }
+// writeSat: записать спутник; прямой список Links — ссылки [[ ]] спутников md и html вместе (в ссылке не имя концепта — ошибка, Links не меняются), обратные — в памяти (writeLink); json проверяется на читаемость и перечитывает контекст темы (тело Corpus)
 func (q *Medium) writeSat(name, ext, text string) error {
 p := q.satFile(name, ext, false)
 if p == "" {return os.ErrNotExist}

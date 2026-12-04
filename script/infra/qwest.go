@@ -27,7 +27,7 @@ ts := qterms(query)
 out := []map[string]string{}
 for k, p := range idx {
 	name := conceptName(p, "")
-	alias, _ := readLink(p, "Alias")
+	alias := readLink(p, "Alias")
 	head := strings.ToLower(name + " " + strings.Join(alias, " "))
 	ct := strings.ToLower(setting(p, "Content"))
 	types := append([]string{}, qwestTypes...)
@@ -75,7 +75,7 @@ out := []map[string]string{}
 ts := qterms(query)
 if p == "" || len(ts) == 0 {return out}
 paths := []string{p}
-as, _ := readLink(p, "Alias")
+as := readLink(p, "Alias")
 for _, a := range as {if ap := q.conceptPath(a); ap != "" && !has(paths, ap) {paths = append(paths, ap)}}
 for _, cp := range paths {
 	n := conceptName(cp, "")
@@ -95,10 +95,10 @@ out := []map[string]any{}
 filepath.WalkDir(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
 	name := conceptName(p, "")
-	alias, _ := readLink(p, "Alias")
+	alias := readLink(p, "Alias")
 	head := strings.ToLower(name + " " + strings.Join(alias, " "))
 	for _, t := range ts {if !strings.Contains(head, t) {return nil}}
-	_, cs := readLink(p, "Radix")
+	cs := q.rootInv(name)
 	out = append(out, map[string]any{"name": name, "concepts": len(cs), "type": "концептов " + strconv.Itoa(len(cs))}); return nil})
 sort.Slice(out, func(i, j int) bool {a, b := out[i]["concepts"].(int), out[j]["concepts"].(int); if a != b {return a > b}; return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
 return out }
