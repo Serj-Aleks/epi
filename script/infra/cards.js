@@ -11,7 +11,7 @@ function cardShow(name, back, sys) { if (!back) pPush({ k: "c", a: name, sys: !!
 // cardHide: закрыть панель
 function cardHide() { cardName = null; qwestKey = null; pstack = []; cardBox.hidden = true; cardBox.innerHTML = ""; cardCss(""); favicon(""); }
 // favicon: картинка вкладки браузера — концепта открытой карточки; без неё — картинка текущей темы, у темы нет — знак APOTHEOS (favicon.svg); ответ сервера опоздал (открылась карточка, сменилась тема) — не ставится
-function favicon(url) { if (url || !last || !last.theme) return favSet(url); const th = last.theme, t = "/api/themeicon?name=" + encodeURIComponent(th); fetch(t, { method: "HEAD" }).then(r => r.ok, () => false).then(ok => { if (!cardName && last && last.theme === th) favSet(ok ? t : ""); }); }
+function favicon(url) { if (url || !last || !last.theme) return favSet(url); const th = last.theme, t = "/api/themeicon?name=" + encodeURIComponent(th); fetch(t).then(r => r.ok, () => false).then(ok => { if (!cardName && last && last.theme === th) favSet(ok ? t : ""); }); }
 // favSet: картинка вкладки — url, пусто — знак APOTHEOS (favicon.svg)
 function favSet(url) { let l = document.querySelector("link[rel=icon]"); if (!l) { l = document.createElement("link"); l.rel = "icon"; document.head.append(l); } l.href = url || "/favicon.svg"; }
 // cardCss: стиль концепта (спутник css) — body, html, :root относятся к карточке, остальное внутри неё
