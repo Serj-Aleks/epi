@@ -59,3 +59,4 @@ window.addEventListener("unhandledrejection", e => { note.textContent = "оши�
 document.body.classList.add(days[new Date().getDay()]);
 api("/api/state").then(show);
 ```
+[[Act]] [[Api]] [[AskName]] [[CloneSrc]] [[ConceptDone]] [[Days]] [[Hist]] [[Hpos]] [[Inp]] [[Last]] [[Mode]] [[Note]] [[NxGo]] [[NxIcon]] [[RunPred]] [[SdictShow]] [[Sel]] [[Show]] [[ThemeShow]] [[Tsel]] [[Writable]]

@@ -41,6 +41,7 @@ type Medium struct {
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
 	restart string // epic записал новый код — собранный сервер (epicBin); после ответа запускается он, этот выходит (restartWith)
+	epicErr map[string][]string // ошибки последней сборки epic по концептам (ключ — имя строчными) — карточка концепта показывает их сверху
 	env     *disp.Env
 	turns   []Turn
 	pending *job
@@ -103,6 +104,12 @@ var epicGlobs = []string{"go.mod", "format/*.go", "disp/*.go", "infra/*.go", "in
 type epicRes struct {out []string; files map[string]string; segs map[string][]epicSeg; changed []string; whole bool}
 // reGoErr: строка ошибки go vet, сборки и тестов — файл, строка, сообщение (перед файлом бывает «vet: », отступ теста)
 var reGoErr = regexp.MustCompile(`(?:\./)?([\w./-]+\.go):(\d+)(?::\d+)?: (.*)$`)
+// reJsDecl: объявление js — function, let, const, var и имя
+var reJsDecl = regexp.MustCompile(`^\s*(?:async\s+)?(?:function\s*\*?|let|const|var)\s+([A-Za-z_$][\w$]*)`)
+// reJsName: имя js
+var reJsName = regexp.MustCompile(`[A-Za-z_$][\w$]*`)
+// reJsParams: параметры функции js в строке объявления
+var reJsParams = regexp.MustCompile(`function\s*\*?\s*[\w$]*\s*\(([^)]*)\)`)
 // epicSeg: часть собранного файла — концепт, чей это код, и номер первой строки части
 type epicSeg struct {name string; from int}
 // epicImp: пакеты для проверки типов связей (epicLinks) — epi/script из собранных файлов, остальные не проверяются

@@ -9,6 +9,7 @@ type Medium struct {
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
 	restart string // epic записал новый код — собранный сервер (epicBin); после ответа запускается он, этот выходит (restartWith)
+	epicErr map[string][]string // ошибки последней сборки epic по концептам (ключ — имя строчными) — карточка концепта показывает их сверху
 	env     *disp.Env
 	turns   []Turn
 	pending *job

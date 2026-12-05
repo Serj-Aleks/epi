@@ -23,6 +23,7 @@ const mine = cardFind && cardFind.name.toLowerCase() === c.name.toLowerCase(); i
 const fbox = el("clens flist"); fbox.hidden = true;
 fi.onkeydown = e => { if (e.key === "Enter") findRun(fbox, c, fi.value.trim()); if (e.key === "Escape") { fi.value = ""; cardFind = null; cardOpen(c.name); } };
 head.append(fi, tools); root.append(head, fbox);
+if (c.errors) { const eb = el("cerr"); eb.title = "ошибки последней сборки epic"; c.errors.forEach(t => eb.append(el("cerrl", t))); root.append(eb); }
 if (mine && cardFind.q) findRun(fbox, c, cardFind.q);
 const sq = c.system ? "&sys=1" : "";
 const css = c.sats.includes("css") ? (await api("/api/sat?name=" + encodeURIComponent(c.name) + "&ext=css" + sq).catch(() => ({}))).text : "";

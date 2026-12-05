@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Cards-js Func ]
+r-OOO Cards-js Func
 l-OOI Links
-r-OOI []
+r-OOI CardName FavSet Last
 l-OOZ West
 r-OOZ
 l-OOT Nord

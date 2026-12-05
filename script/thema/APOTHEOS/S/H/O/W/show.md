@@ -25,4 +25,4 @@ inp.disabled = !writable;
 if (st.pending && st.pending.question) { inp.disabled = true; respond(addPred(st.pending.pred), { question: st.pending.question, options: st.pending.options }); }
 else if (writable) inp.focus(); }
 ```
-[[Addanswer]] [[Addpred]] [[Asking]] [[Cardbox]] [[Cardhide]] [[Cardshow]] [[Hist]] [[Hpos]] [[Inp]] [[Last]] [[Log]] [[Mode]] [[Note]] [[Nxicon]] [[Respond]] [[Scroll]] [[Sel]] [[Tsel]] [[Writable]]
+[[Addanswer]] [[Addpred]] [[Asking]] [[CardBox]] [[CardHide]] [[CardName]] [[CardShow]] [[Favicon]] [[Hist]] [[Hpos]] [[Inp]] [[Last]] [[Log]] [[Mode]] [[Note]] [[NxIcon]] [[Respond]] [[Scroll]] [[Sel]] [[Tsel]] [[Writable]]

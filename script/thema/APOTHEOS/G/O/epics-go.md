@@ -18,4 +18,7 @@ import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "log"; "os"; "os/e
 {{EpicPath}}
 {{EpicSources}}
 {{EpicLinks}}
+{{EpicAllLinks}}
+{{EpicLinksJS}}
+{{JsCode}}
 {{EpicLinked}}

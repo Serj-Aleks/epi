@@ -31,6 +31,9 @@ import ("embed"; "go/types"; "regexp"; "sync"; "epi/script/disp")
 {{EpicGlobs}}
 {{EpicRes}}
 {{ReGoErr}}
+{{ReJsDecl}}
+{{ReJsName}}
+{{ReJsParams}}
 {{EpicSeg}}
 {{EpicImp}}
 {{EpicImp-import}}

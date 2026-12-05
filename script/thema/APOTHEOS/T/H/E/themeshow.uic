@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Qwest-js Func ]
+r-OOO Qwest-js Func
 l-OOI Links
-r-OOI [ Cardname Cardtimer Ppush Qwestkey Themeopen ]
+r-OOI CardName CardTimer Favicon PPush QwestKey ThemeOpen
 l-OOZ West
 r-OOZ
 l-OOT Nord

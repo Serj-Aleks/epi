@@ -12,13 +12,14 @@ if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); retur
 idx := themeIndex(dir)
 r := epicCheck(idx, q.dir)
 cur, out := format.SameTerm(arg.Text, q.theme), r.out
+if cur && r.whole {q.epicErr = nil}
 if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {
 		out = b
 		if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
 	} else {out = append(out, b...)}}
-out = append(out, q.epicLinked(idx, r.segs, epicLinks(r.files, r.segs), cur)...)
+out = append(out, q.epicLinked(idx, r.segs, epicAllLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
 // epicCheck: собрать код из темы idx и сверить с файлами папки script dir
 func epicCheck(idx map[string]string, dir string) epicRes {
@@ -34,7 +35,7 @@ for _, p := range idx {
 for _, rel := range epicSources(dir) {if !seen[rel] {r.out, r.whole = append(r.out, rel+": нет концепта файла"), false}}
 sort.Strings(r.changed); return r }
 // epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
-// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …»), script не меняется
+// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …», они же — в карточках: epicErr), script не меняется
 func (q *Medium) epicBuild(r epicRes) ([]string, bool) {
 gobin, err := exec.LookPath("go")
 if err != nil {return []string{"сборка: нет go"}, false}
@@ -49,7 +50,7 @@ for _, rel := range r.changed {
 for _, args := range [][]string{{"vet", "./..."}, {"test", "./format/...", "./disp/...", "./proba/..."}} {
 	cmd := exec.Command(gobin, args...)
 	cmd.Dir = tmp
-	if b, err := cmd.CombinedOutput(); err != nil {return epicErrs("go "+args[0], string(b), r.segs), false}}
+	if b, err := cmd.CombinedOutput(); err != nil {out, by := epicErrs("go "+args[0], string(b), r.segs); q.epicErr = by; return out, false}}
 var out []string
 for _, rel := range r.changed {
 	p := filepath.Join(q.dir, rel)
@@ -76,9 +77,11 @@ c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 if err := c.Start(); err != nil {log.Printf("перезапуск: %v", err); return}
 log.Printf("перезапуск: новый код")
 os.Exit(0) }
-// epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода
-func epicErrs(step, text string, segs map[string][]epicSeg) []string {
+// epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода;
+// второй ответ — те же ошибки по концептам (ключ — имя строчными, «шаг, строка N: сообщение») для карточки
+func epicErrs(step, text string, segs map[string][]epicSeg) ([]string, map[string][]string) {
 var out, raw []string
+by := map[string][]string{}
 for _, l := range strings.Split(strings.TrimSpace(text), "\n") {
 	raw = append(raw, l)
 	m := reGoErr.FindStringSubmatch(l)
@@ -89,10 +92,11 @@ for _, l := range strings.Split(strings.TrimSpace(text), "\n") {
 	name, from := "", 0
 	for _, s := range segs[rel] {if s.from <= n {name, from = s.name, s.from}}
 	if name == "" {out = append(out, step+": "+rel+":"+m[2]+": "+m[3]); continue}
-	out = append(out, fmt.Sprintf("%s: %s, строка %d: %s", step, name, n-from+1, m[3]))}
-if len(out) > 0 {return out}
+	out = append(out, fmt.Sprintf("%s: %s, строка %d: %s", step, name, n-from+1, m[3]))
+	by[strings.ToLower(name)] = append(by[strings.ToLower(name)], fmt.Sprintf("%s, строка %d: %s", step, n-from+1, m[3]))}
+if len(out) > 0 {return out, by}
 if len(raw) > 10 {raw = raw[len(raw)-10:]}
-for i := range raw {raw[i] = step + ": " + raw[i]}; return raw }
+for i := range raw {raw[i] = step + ": " + raw[i]}; return raw, by }
 // copyTree: копия файла или папки src в dst со всем содержимым (epicBuild)
 func copyTree(src, dst string) error {
 return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
@@ -213,13 +217,78 @@ for k, m := range set {
 	for _, n := range m {out[k] = append(out[k], n)}
 	sort.Slice(out[k], func(i, j int) bool {return strings.ToLower(out[k][i]) < strings.ToLower(out[k][j])})}
 return out }
-// epicLinked: строка ссылок под кодом концептов Go — вычисленные связи ls; строка ссылок — последняя после кода, только из [[Имя]];
-// write — записать md (Links следом, writeSat), иначе — только расхождения; после кода не только ссылки — не записывается
+// epicAllLinks: связи концептов кода — Go (epicLinks) и js (epicLinksJS)
+func epicAllLinks(files map[string]string, segs map[string][]epicSeg) map[string][]string {
+ls := epicLinks(files, segs)
+for k, v := range epicLinksJS(files, segs) {ls[k] = v}
+return ls }
+// epicLinksJS: связи концептов кода js по собранным файлам files и частям segs — имя верхнего уровня (первое объявление в коде концепта) — концепт;
+// концепт → концепты, чьи имена встречаются в его коде (не в строках и комментариях, не после точки, не объявленные в нём самом и не его параметры); ключ — имя концепта строчными
+func epicLinksJS(files map[string]string, segs map[string][]epicSeg) map[string][]string {
+decl, body := map[string]string{}, map[string][]string{}
+for rel, text := range files {
+	if !strings.HasSuffix(rel, ".js") {continue}
+	ls, ss := strings.Split(jsCode(text), "\n"), segs[rel]
+	for i, s := range ss {
+		end := len(ls)
+		if i+1 < len(ss) {end = ss[i+1].from - 1}
+		if s.from-1 >= end || s.from < 1 {continue}
+		part := ls[s.from-1 : end]
+		body[s.name] = append(body[s.name], part...)
+		if i == 0 {continue}
+		for _, l := range part {if strings.TrimSpace(l) == "" {continue}; if m := reJsDecl.FindStringSubmatch(l); m != nil {decl[m[1]] = s.name}; break}}}
+out := map[string][]string{}
+for name, ls := range body {
+	own := map[string]bool{}
+	first := true
+	for _, l := range ls {
+		if strings.TrimSpace(l) == "" {continue}
+		if first {first = false; if m := reJsParams.FindStringSubmatch(l); m != nil {for _, w := range reJsName.FindAllString(m[1], -1) {own[w] = true}}; continue}
+		for _, m := range reJsDecl.FindAllStringSubmatch(l, -1) {own[m[1]] = true}}
+	seen := map[string]bool{}
+	for _, l := range ls {
+		for _, loc := range reJsName.FindAllStringIndex(l, -1) {
+			if loc[0] > 0 && l[loc[0]-1] == '.' {continue}
+			w := l[loc[0]:loc[1]]
+			to, ok := decl[w]
+			if !ok || own[w] || format.SameTerm(to, name) || seen[strings.ToLower(to)] {continue}
+			seen[strings.ToLower(to)] = true
+			out[strings.ToLower(name)] = append(out[strings.ToLower(name)], to)}}
+	k := strings.ToLower(name)
+	sort.Slice(out[k], func(i, j int) bool {return strings.ToLower(out[k][i]) < strings.ToLower(out[k][j])})}
+return out }
+// jsCode: текст js без строк и комментариев — их символы заменяются пробелами, переводы строк остаются (номера строк те же); в шаблоне `…${…}…` код подстановки остаётся
+func jsCode(text string) string {
+b := []rune(text)
+blank := func(i int) {if b[i] != '\n' {b[i] = ' '}}
+var tpl []int // глубина скобок в подстановках открытых шаблонов
+for i := 0; i < len(b); i++ {
+	c := b[i]
+	switch {
+	case c == '/' && i+1 < len(b) && b[i+1] == '/':
+		for ; i < len(b) && b[i] != '\n'; i++ {blank(i)}
+	case c == '/' && i+1 < len(b) && b[i+1] == '*':
+		for ; i < len(b) && !(b[i] == '*' && i+1 < len(b) && b[i+1] == '/'); i++ {blank(i)}
+		if i+1 < len(b) {blank(i); i++; blank(i)}
+	case c == '"' || c == '\'':
+		blank(i)
+		for i++; i < len(b) && b[i] != c && b[i] != '\n'; i++ {if b[i] == '\\' && i+1 < len(b) {blank(i); i++}; blank(i)}
+		if i < len(b) {blank(i)}
+	case c == '`' || (c == '}' && len(tpl) > 0 && tpl[len(tpl)-1] == 0):
+		if c == '}' {tpl = tpl[:len(tpl)-1]}
+		blank(i)
+		for i++; i < len(b) && b[i] != '`' && !(b[i] == '$' && i+1 < len(b) && b[i+1] == '{'); i++ {if b[i] == '\\' && i+1 < len(b) {blank(i); i++}; blank(i)}
+		if i < len(b) && b[i] == '$' {blank(i); i++; blank(i); tpl = append(tpl, 0)} else if i < len(b) {blank(i)}
+	case c == '{' && len(tpl) > 0: tpl[len(tpl)-1]++
+	case c == '}' && len(tpl) > 0: tpl[len(tpl)-1]--}}
+return string(b) }
+// epicLinked: строка ссылок под кодом концептов Go и js — вычисленные связи ls; строка ссылок — последняя после кода, только из [[Имя]];
+// write — записать md (Links следом, writeSat), иначе — только расхождения; прочий текст после кода (трансклюзии концепта файла) остаётся, строка ссылок — последней
 func (q *Medium) epicLinked(idx map[string]string, segs map[string][]epicSeg, ls map[string][]string, write bool) []string {
 var out []string
 done := map[string]bool{}
 for rel, ss := range segs {
-	if !strings.HasSuffix(rel, ".go") {continue}
+	if !strings.HasSuffix(rel, ".go") && !strings.HasSuffix(rel, ".js") {continue}
 	for _, s := range ss {
 		k := strings.ToLower(s.name)
 		if done[k] {continue}
@@ -236,9 +305,9 @@ for rel, ss := range segs {
 		if len(diff) == 0 {continue}
 		d := strings.Join(diff, " ")
 		if !write {out = append(out, s.name+": связи "+d); continue}
-		if strings.TrimSpace(strings.Join(lines, "\n")) != "" {out = append(out, s.name+": связи не записаны — после кода не только ссылки; "+d); continue}
 		text := "```\n" + code + "\n```"
-		if len(want) > 0 {text += "\n[[" + strings.Join(want, "]] [[") + "]]\n"}
+		if b := strings.TrimRight(strings.Join(lines, "\n"), "\n"); strings.TrimSpace(b) != "" {text += "\n" + b + "\n"} else if len(want) > 0 {text += "\n"}
+		if len(want) > 0 {text += "[[" + strings.Join(want, "]] [[") + "]]\n"}
 		if err := q.writeSat(s.name, "md", text); err != nil {out = append(out, s.name+": "+err.Error()); continue}
 		out = append(out, s.name+": связи записаны "+d)}}
 return out }

@@ -50,6 +50,8 @@ form::before { content: "›"; color: var(--acc); padding: 12px 0 12px 16px; }
 .chead .cfind + .ctools { margin-left: 0; }
 .cicon { width: 28px; height: 28px; flex: none; }
 .cname { font-weight: 700; color: var(--acc); }
+.cerr { margin: 6px 10px; padding: 6px 8px; border-left: 3px solid #b42318; background: #fdeceb; color: #7a1a10; }
+.cerrl { white-space: pre-wrap; }
 .ctools { margin-left: auto; display: flex; gap: 4px; }
 .ctools button.on { background: var(--acc); color: var(--g1); border-color: var(--acc); }
 .clens { border-bottom: 1px solid var(--line); padding: 8px 0; overflow-x: auto; }

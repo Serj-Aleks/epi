@@ -3,6 +3,6 @@ r-OOO Transcl
 l-OOI N-west
 r-OOI Links
 l-OOZ Links
-r-OOZ [ PPush SdictOpen ]
+r-OOZ CardName CardTimer Favicon PPush QwestKey SdictOpen
 l-OOT Taxon
-r-OOT [ Qwest-js Func ]
+r-OOT Qwest-js Func
