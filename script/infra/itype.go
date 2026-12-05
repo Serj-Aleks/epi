@@ -40,7 +40,6 @@ type Medium struct {
 	theme   string // активная тема (папка thema/<имя>) или ""
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
-	epicErr map[string][]string // ошибки последней сборки epic по концептам (ключ — имя строчными) — карточка концепта показывает их сверху
 	env     *disp.Env
 	turns   []Turn
 	pending *job

@@ -9,7 +9,6 @@ if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); retur
 idx := themeIndex(dir)
 r := epicCheck(idx, q.dir)
 cur, out := format.SameTerm(arg.Text, q.theme), r.out
-if cur && r.whole {q.epicErr = nil}
 if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {out = append(b, "перезапустите сервер")} else {out = append(out, b...)}}

@@ -13,7 +13,6 @@ if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); retur
 idx := themeIndex(dir)
 r := epicCheck(idx, q.dir)
 cur, out := format.SameTerm(arg.Text, q.theme), r.out
-if cur && r.whole {q.epicErr = nil}
 if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {out = append(b, "перезапустите сервер")} else {out = append(out, b...)}}
@@ -33,7 +32,7 @@ for _, p := range idx {
 for _, rel := range epicSources(dir) {if !seen[rel] {r.out, r.whole = append(r.out, rel+": нет концепта файла"), false}}
 sort.Strings(r.changed); return r }
 // epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
-// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …», они же — в карточках: epicErr), script не меняется
+// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …»), script не меняется
 func (q *Medium) epicBuild(r epicRes) ([]string, bool) {
 gobin, err := exec.LookPath("go")
 if err != nil {return []string{"сборка: нет go"}, false}
@@ -48,7 +47,7 @@ for _, rel := range r.changed {
 for _, args := range [][]string{{"vet", "./..."}, {"test", "./format/...", "./disp/...", "./proba/..."}} {
 	cmd := exec.Command(gobin, args...)
 	cmd.Dir = tmp
-	if b, err := cmd.CombinedOutput(); err != nil {out, by := epicErrs("go "+args[0], string(b), r.segs); q.epicErr = by; return out, false}}
+	if b, err := cmd.CombinedOutput(); err != nil {return epicErrs("go "+args[0], string(b), r.segs), false}}
 var out []string
 for _, rel := range r.changed {
 	p := filepath.Join(q.dir, rel)
@@ -56,11 +55,9 @@ for _, rel := range r.changed {
 		if err == nil {out = append(out, rel+": записан"); continue}}
 	out = append(out, rel+": не записан — "+err.Error())}
 return out, true }
-// epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода;
-// второй ответ — те же ошибки по концептам (ключ — имя строчными, «шаг, строка N: сообщение») для карточки
-func epicErrs(step, text string, segs map[string][]epicSeg) ([]string, map[string][]string) {
+// epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода
+func epicErrs(step, text string, segs map[string][]epicSeg) []string {
 var out, raw []string
-by := map[string][]string{}
 for _, l := range strings.Split(strings.TrimSpace(text), "\n") {
 	raw = append(raw, l)
 	m := reGoErr.FindStringSubmatch(l)
@@ -71,11 +68,10 @@ for _, l := range strings.Split(strings.TrimSpace(text), "\n") {
 	name, from := "", 0
 	for _, s := range segs[rel] {if s.from <= n {name, from = s.name, s.from}}
 	if name == "" {out = append(out, step+": "+rel+":"+m[2]+": "+m[3]); continue}
-	out = append(out, fmt.Sprintf("%s: %s, строка %d: %s", step, name, n-from+1, m[3]))
-	by[strings.ToLower(name)] = append(by[strings.ToLower(name)], fmt.Sprintf("%s, строка %d: %s", step, n-from+1, m[3]))}
-if len(out) > 0 {return out, by}
+	out = append(out, fmt.Sprintf("%s: %s, строка %d: %s", step, name, n-from+1, m[3]))}
+if len(out) > 0 {return out}
 if len(raw) > 10 {raw = raw[len(raw)-10:]}
-for i := range raw {raw[i] = step + ": " + raw[i]}; return raw, by }
+for i := range raw {raw[i] = step + ": " + raw[i]}; return raw }
 // copyTree: копия файла или папки src в dst со всем содержимым (epicBuild)
 func copyTree(src, dst string) error {
 return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {

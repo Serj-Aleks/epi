@@ -1,6 +1,6 @@
 ```
 // epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
-// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …», они же — в карточках: epicErr), script не меняется
+// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …»), script не меняется
 func (q *Medium) epicBuild(r epicRes) ([]string, bool) {
 gobin, err := exec.LookPath("go")
 if err != nil {return []string{"сборка: нет go"}, false}
@@ -15,7 +15,7 @@ for _, rel := range r.changed {
 for _, args := range [][]string{{"vet", "./..."}, {"test", "./format/...", "./disp/...", "./proba/..."}} {
 	cmd := exec.Command(gobin, args...)
 	cmd.Dir = tmp
-	if b, err := cmd.CombinedOutput(); err != nil {out, by := epicErrs("go "+args[0], string(b), r.segs); q.epicErr = by; return out, false}}
+	if b, err := cmd.CombinedOutput(); err != nil {return epicErrs("go "+args[0], string(b), r.segs), false}}
 var out []string
 for _, rel := range r.changed {
 	p := filepath.Join(q.dir, rel)
