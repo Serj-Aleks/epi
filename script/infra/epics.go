@@ -1,10 +1,11 @@
 // epi/script/infra/epics.go
 package main
-import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "log"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
+import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
 // сборка кода из темы (epic): концепт файла — в Taxon File и папка (Script — сама папка script), имя файла — имя концепта, последний «-» — точка (clstr_test-go → clstr_test.go);
 // файл — код концепта файла, за ним трансклюзии {{Имя}} и свои блоки ``` по порядку, построчно; код script — файлы по шаблонам epicGlobs; сверка с файлом побайтно
 // epicC: epic Тема — собрать код из темы и сверить с файлами script; ответ — расхождения строками, пусто — тема совпадает с кодом;
-// ссылки [[ ]] под кодом концептов Go — из вызовов (epicLinks): тема текущая — записываются (в ответе — что изменилось), иначе — только расхождения
+// тема текущая и у каждого файла кода есть концепт, а код разошёлся — сборка и проверка в копии (epicBuild): прошло — файлы script записаны, ответ — «перезапустите сервер»;
+// ссылки [[ ]] под кодом концептов Go и js — из кода (epicAllLinks): тема текущая — записываются (в ответе — что изменилось), иначе — только расхождения
 func (q *Medium) epicC(arg format.Value) (format.Value, bool) {
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("epic Тема — имя темы"); return format.Value{}, false}
 dir := filepath.Join(q.themaRoot(), arg.Text)
@@ -15,10 +16,7 @@ cur, out := format.SameTerm(arg.Text, q.theme), r.out
 if cur && r.whole {q.epicErr = nil}
 if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
-	if ok {
-		out = b
-		if os.Getenv("EPI_NEXT") == "" {out = append(out, "перезапустите сервер")} else if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
-	} else {out = append(out, b...)}}
+	if ok {out = append(b, "перезапустите сервер")} else {out = append(out, b...)}}
 out = append(out, q.epicLinked(idx, r.segs, epicAllLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
 // epicCheck: собрать код из темы idx и сверить с файлами папки script dir
@@ -58,25 +56,6 @@ for _, rel := range r.changed {
 		if err == nil {out = append(out, rel+": записан"); continue}}
 	out = append(out, rel+": не записан — "+err.Error())}
 return out, true }
-// epicBin: сервер из записанного кода — go build ./infra в папку времени (прежние сборки, кроме запущенной, удаляются); ответ — путь собранного
-func (q *Medium) epicBin() (string, error) {
-self, _ := os.Executable()
-olds, _ := filepath.Glob(filepath.Join(os.TempDir(), "epi-script-*"))
-for _, o := range olds {if !strings.HasPrefix(self, o+string(filepath.Separator)) {os.RemoveAll(o)}}
-d, err := os.MkdirTemp("", "epi-script-")
-if err != nil {return "", err}
-bin := filepath.Join(d, "script")
-cmd := exec.Command("go", "build", "-o", bin, "./infra")
-cmd.Dir = q.dir
-if b, err := cmd.CombinedOutput(); err != nil {return "", fmt.Errorf("%v %s", err, strings.TrimSpace(string(b)))}
-return bin, nil }
-// restartWith: перезапуск — путь собранного сервера bin сторожу (файл EPI_NEXT, supervise) и выход с кодом 3: сторож запускает новый сервер; сторожа нет — этот работает дальше
-func restartWith(bin string) {
-next := os.Getenv("EPI_NEXT")
-if next == "" {log.Printf("перезапуск: нет сторожа — перезапустите сервер"); return}
-if err := os.WriteFile(next, []byte(bin), 0644); err != nil {log.Printf("перезапуск: %v", err); return}
-log.Printf("перезапуск: новый код")
-os.Exit(3) }
 // epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода;
 // второй ответ — те же ошибки по концептам (ключ — имя строчными, «шаг, строка N: сообщение») для карточки
 func epicErrs(step, text string, segs map[string][]epicSeg) ([]string, map[string][]string) {

@@ -8,7 +8,6 @@ type Medium struct {
 	theme   string // активная тема (папка thema/<имя>) или ""
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
-	restart string // epic записал новый код — собранный сервер (epicBin); после ответа его путь — сторожу, этот выходит (restartWith, supervise)
 	epicErr map[string][]string // ошибки последней сборки epic по концептам (ключ — имя строчными) — карточка концепта показывает их сверху
 	env     *disp.Env
 	turns   []Turn

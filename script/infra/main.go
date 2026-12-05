@@ -1,6 +1,6 @@
 // epi/script/infra/main.go
 package main
-import ("encoding/json"; "flag"; "fmt"; "log"; "net"; "net/http"; "os"; "os/exec"; "path/filepath"; "runtime"; "strings"; "time"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "flag"; "fmt"; "log"; "net/http"; "os"; "path/filepath"; "runtime"; "strings"; "time"; "epi/script/disp"; "epi/script/format")
 // сервер панели — интерфейс среды: строка предикаций в браузере, ответ диспетчера — следующей строкой диалога
 // данные в папке script: sdict — системный словарь: системные фреймы и описания интерпретаторов (с кодом, апдейт заменяет), lexic — лексикон, thema — темы автора (концепты и протокол prtcl)
 // запуск из папки script: go run ./infra [-addr localhost:5832]
@@ -28,10 +28,9 @@ if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
 // situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>
 // icon с theme — концепт другой темы (qwizt); в новой теме сразу открывается сеанс; закрытый сеанс — файл только для чтения
-// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания); epic записал новый код — после ответа перезапуск (restartWith)
+// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания)
 func (q *Medium) serve(w http.ResponseWriter, req *http.Request) {
 w.Header().Set("Content-Type", "application/json")
-defer func() {if bin := q.restart; bin != "" {q.restart = ""; go func() {time.Sleep(300 * time.Millisecond); restartWith(bin)}()}}()
 q.mu.Lock()
 defer q.mu.Unlock()
 done := make(chan struct{})
@@ -143,11 +142,10 @@ case "/api/answer":
 	json.NewEncoder(w).Encode(q.wait(r))
 default:
 	http.NotFound(w, req)} }
-// main: сервер панели — из папки script; запущен из терминала (нет EPI_SERVER) — сторож (supervise), сервер — его дочерний процесс; адрес занят (прежний сервер ещё не вышел) — ждёт до 10 с
+// main: сервер панели — из папки script
 func main() {
 addr := flag.String("addr", "localhost:5832", "адрес")
 flag.Parse()
-if os.Getenv("EPI_SERVER") != "1" {os.Exit(supervise())}
 dir, err := os.Getwd()
 if err != nil {log.Fatal(err)}
 if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {log.Fatal("запуск — из папки script: go run ./infra")}
@@ -156,29 +154,6 @@ if err != nil {log.Fatal(err)}
 http.HandleFunc("/api/", q.serve)
 http.Handle("/", noCache(http.FileServer(http.FS(page))))
 log.Printf("script: http://%s (данные: %s)", *addr, dir)
-ln, err := net.Listen("tcp", *addr)
-for i := 0; err != nil && i < 50; i++ {time.Sleep(200 * time.Millisecond); ln, err = net.Listen("tcp", *addr)}
-if err != nil {log.Fatal(err)}
-log.Fatal(http.Serve(ln, nil)) }
-// supervise: сторож в терминале — сервер (тот же исполняемый, EPI_SERVER=1) дочерним процессом с тем же выводом; сервер вышел с кодом 3 (epic записал новый код и собрал сервер, путь — в файле EPI_NEXT) — запускается новый,
-// иначе сторож выходит с кодом сервера; Ctrl+C останавливает обоих — сторож остаётся на переднем плане терминала
-func supervise() int {
-bin, err := os.Executable()
-if err != nil {log.Print(err); return 1}
-nf, err := os.CreateTemp("", "epi-next-")
-if err != nil {log.Print(err); return 1}
-next := nf.Name()
-nf.Close()
-defer os.Remove(next)
-for {
-	c := exec.Command(bin, os.Args[1:]...)
-	c.Env = append(os.Environ(), "EPI_SERVER=1", "EPI_NEXT="+next)
-	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
-	err := c.Run()
-	if c.ProcessState == nil {log.Print(err); return 1}
-	if code := c.ProcessState.ExitCode(); code != 3 {return code}
-	b, err := os.ReadFile(next)
-	if err != nil || len(b) == 0 {log.Printf("перезапуск: нет пути нового сервера"); return 1}
-	bin = string(b)}}
+log.Fatal(http.ListenAndServe(*addr, nil)) }
 // noCache: страница панели всегда свежая — браузер не берёт прежние стили и код из кэша после обновления
 func noCache(h http.Handler) http.Handler {return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {w.Header().Set("Cache-Control", "no-cache"); h.ServeHTTP(w, r)}) }

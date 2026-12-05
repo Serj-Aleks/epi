@@ -2,10 +2,9 @@
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
 // situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>
 // icon с theme — концепт другой темы (qwizt); в новой теме сразу открывается сеанс; закрытый сеанс — файл только для чтения
-// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания); epic записал новый код — после ответа перезапуск (restartWith)
+// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания)
 func (q *Medium) serve(w http.ResponseWriter, req *http.Request) {
 w.Header().Set("Content-Type", "application/json")
-defer func() {if bin := q.restart; bin != "" {q.restart = ""; go func() {time.Sleep(300 * time.Millisecond); restartWith(bin)}()}}()
 q.mu.Lock()
 defer q.mu.Unlock()
 done := make(chan struct{})
@@ -118,4 +117,4 @@ case "/api/answer":
 default:
 	http.NotFound(w, req)} }
 ```
-[[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[RenameTheme]] [[RestartWith]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Value]] [[Wait]] [[WriteSat]]
+[[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Value]] [[Wait]] [[WriteSat]]
