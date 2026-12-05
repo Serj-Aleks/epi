@@ -8,7 +8,7 @@ type Medium struct {
 	theme   string // активная тема (папка thema/<имя>) или ""
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
-	restart bool // epic записал новый код — после ответа выход с кодом 3: infra/epi.sh собирает и запускает заново
+	restart string // epic записал новый код — собранный сервер (epicBin); после ответа запускается он, этот выходит (restartWith)
 	env     *disp.Env
 	turns   []Turn
 	pending *job

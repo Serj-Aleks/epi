@@ -40,7 +40,7 @@ type Medium struct {
 	theme   string // активная тема (папка thema/<имя>) или ""
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
-	restart bool // epic записал новый код — после ответа выход с кодом 3: infra/epi.sh собирает и запускает заново
+	restart string // epic записал новый код — собранный сервер (epicBin); после ответа запускается он, этот выходит (restartWith)
 	env     *disp.Env
 	turns   []Turn
 	pending *job
@@ -98,7 +98,7 @@ var reImg = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)
 // epicTranscl: трансклюзия {{Имя}} в концепте файла — сборка кода из темы (epic)
 var epicTranscl = regexp.MustCompile(`\{\{([^}]+)\}\}`)
 // epicGlobs: код script — файлы, которые собираются из темы (epic), шаблоны путей от папки script
-var epicGlobs = []string{"go.mod", "format/*.go", "disp/*.go", "infra/*.go", "infra/*.js", "infra/*.html", "infra/*.css", "infra/*.svg", "infra/*.sh", "proba/*.go", "proba/*.epi"}
+var epicGlobs = []string{"go.mod", "format/*.go", "disp/*.go", "infra/*.go", "infra/*.js", "infra/*.html", "infra/*.css", "infra/*.svg", "proba/*.go", "proba/*.epi"}
 // epicRes: сверка темы с кодом — расхождения строками, собранные файлы (путь → текст) и части, файлы, отличные от script, и тема — весь код (собралась без ошибок, концепт у каждого файла)
 type epicRes struct {out []string; files map[string]string; segs map[string][]epicSeg; changed []string; whole bool}
 // reGoErr: строка ошибки go vet, сборки и тестов — файл, строка, сообщение (перед файлом бывает «vet: », отступ теста)

@@ -1,6 +1,6 @@
 // epi/script/infra/main.go
 package main
-import ("encoding/json"; "flag"; "fmt"; "log"; "net/http"; "os"; "path/filepath"; "runtime"; "strings"; "time"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "flag"; "fmt"; "log"; "net"; "net/http"; "os"; "path/filepath"; "runtime"; "strings"; "time"; "epi/script/disp"; "epi/script/format")
 // сервер панели — интерфейс среды: строка предикаций в браузере, ответ диспетчера — следующей строкой диалога
 // данные в папке script: sdict — системный словарь: системные фреймы и описания интерпретаторов (с кодом, апдейт заменяет), lexic — лексикон, thema — темы автора (концепты и протокол prtcl)
 // запуск из папки script: go run ./infra [-addr localhost:5832]
@@ -28,10 +28,10 @@ if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
 // situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>
 // icon с theme — концепт другой темы (qwizt); в новой теме сразу открывается сеанс; закрытый сеанс — файл только для чтения
-// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания); epic записал новый код — после ответа выход с кодом 3 (перезапуск, infra/epi.sh)
+// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания); epic записал новый код — после ответа перезапуск (restartWith)
 func (q *Medium) serve(w http.ResponseWriter, req *http.Request) {
 w.Header().Set("Content-Type", "application/json")
-defer func() {if q.restart {go func() {time.Sleep(300 * time.Millisecond); os.Exit(3)}()}}()
+defer func() {if bin := q.restart; bin != "" {q.restart = ""; go func() {time.Sleep(300 * time.Millisecond); restartWith(bin)}()}}()
 q.mu.Lock()
 defer q.mu.Unlock()
 done := make(chan struct{})
@@ -143,18 +143,21 @@ case "/api/answer":
 	json.NewEncoder(w).Encode(q.wait(r))
 default:
 	http.NotFound(w, req)} }
-// main: сервер панели — из папки script
+// main: сервер панели — из папки script; адрес занят (перезапуск: прежний сервер ещё не вышел) — ждёт до 10 с
 func main() {
 addr := flag.String("addr", "localhost:5832", "адрес")
 flag.Parse()
 dir, err := os.Getwd()
 if err != nil {log.Fatal(err)}
-if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {log.Fatal("запуск — из папки script: sh infra/epi.sh (или go run ./infra)")}
+if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {log.Fatal("запуск — из папки script: go run ./infra")}
 q, err := open(dir)
 if err != nil {log.Fatal(err)}
 http.HandleFunc("/api/", q.serve)
 http.Handle("/", noCache(http.FileServer(http.FS(page))))
 log.Printf("script: http://%s (данные: %s)", *addr, dir)
-log.Fatal(http.ListenAndServe(*addr, nil)) }
+ln, err := net.Listen("tcp", *addr)
+for i := 0; err != nil && i < 50; i++ {time.Sleep(200 * time.Millisecond); ln, err = net.Listen("tcp", *addr)}
+if err != nil {log.Fatal(err)}
+log.Fatal(http.Serve(ln, nil)) }
 // noCache: страница панели всегда свежая — браузер не берёт прежние стили и код из кэша после обновления
 func noCache(h http.Handler) http.Handler {return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {w.Header().Set("Cache-Control", "no-cache"); h.ServeHTTP(w, r)}) }

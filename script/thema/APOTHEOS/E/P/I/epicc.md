@@ -12,9 +12,9 @@ if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {
 		out = b
-		if os.Getenv("EPI_RUN") == "1" {q.restart = true; out = append(out, "перезапуск")} else {out = append(out, "перезапустите сервер: запуск — sh infra/epi.sh, тогда перезапуск сам")}
+		if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
 	} else {out = append(out, b...)}}
 out = append(out, q.epicLinked(idx, r.segs, epicLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
 ```
-[[EpicBuild]] [[EpicCheck]] [[EpicLinked]] [[EpicLinks]] [[Exists]] [[Kind]] [[Medium]] [[SameTerm]] [[Strlist]] [[ThemaRoot]] [[ThemeIndex]] [[Value]]
+[[EpicBin]] [[EpicBuild]] [[EpicCheck]] [[EpicLinked]] [[EpicLinks]] [[Exists]] [[Kind]] [[Medium]] [[SameTerm]] [[Strlist]] [[ThemaRoot]] [[ThemeIndex]] [[Value]]

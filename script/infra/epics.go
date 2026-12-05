@@ -1,6 +1,6 @@
 // epi/script/infra/epics.go
 package main
-import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
+import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "log"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
 // сборка кода из темы (epic): концепт файла — в Taxon File и папка (Script — сама папка script), имя файла — имя концепта, последний «-» — точка (clstr_test-go → clstr_test.go);
 // файл — код концепта файла, за ним трансклюзии {{Имя}} и свои блоки ``` по порядку, построчно; код script — файлы по шаблонам epicGlobs; сверка с файлом побайтно
 // epicC: epic Тема — собрать код из темы и сверить с файлами script; ответ — расхождения строками, пусто — тема совпадает с кодом;
@@ -16,7 +16,7 @@ if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {
 		out = b
-		if os.Getenv("EPI_RUN") == "1" {q.restart = true; out = append(out, "перезапуск")} else {out = append(out, "перезапустите сервер: запуск — sh infra/epi.sh, тогда перезапуск сам")}
+		if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
 	} else {out = append(out, b...)}}
 out = append(out, q.epicLinked(idx, r.segs, epicLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
@@ -57,6 +57,25 @@ for _, rel := range r.changed {
 		if err == nil {out = append(out, rel+": записан"); continue}}
 	out = append(out, rel+": не записан — "+err.Error())}
 return out, true }
+// epicBin: сервер из записанного кода — go build ./infra в папку времени (прежние сборки, кроме запущенной, удаляются); ответ — путь собранного
+func (q *Medium) epicBin() (string, error) {
+self, _ := os.Executable()
+olds, _ := filepath.Glob(filepath.Join(os.TempDir(), "epi-script-*"))
+for _, o := range olds {if !strings.HasPrefix(self, o+string(filepath.Separator)) {os.RemoveAll(o)}}
+d, err := os.MkdirTemp("", "epi-script-")
+if err != nil {return "", err}
+bin := filepath.Join(d, "script")
+cmd := exec.Command("go", "build", "-o", bin, "./infra")
+cmd.Dir = q.dir
+if b, err := cmd.CombinedOutput(); err != nil {return "", fmt.Errorf("%v %s", err, strings.TrimSpace(string(b)))}
+return bin, nil }
+// restartWith: перезапуск — собранный сервер bin запускается с теми же параметрами и выводом, этот выходит; новый ждёт, пока адрес освободится (main); не запустился — этот работает дальше
+func restartWith(bin string) {
+c := exec.Command(bin, os.Args[1:]...)
+c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+if err := c.Start(); err != nil {log.Printf("перезапуск: %v", err); return}
+log.Printf("перезапуск: новый код")
+os.Exit(0) }
 // epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода
 func epicErrs(step, text string, segs map[string][]epicSeg) []string {
 var out, raw []string

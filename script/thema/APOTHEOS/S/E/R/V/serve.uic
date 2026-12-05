@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Main-go Func
 l-OOI Links
-r-OOI Card Children ConceptName ConceptPath Corpus CreateTheme Dict Exists FindIn IconFile IconOther Invoke Kind Medium NewSeans NexusGraph ParamValues Params Pathof Process QwestFind QwizFind RadixFind RenameTheme SatFile SdictList SdictUpdate Seans Situation Start State SwitchTheme SwitchTo Taxa ThemaDir ThemeExists ThemeIcon Themesinfo Value Wait WriteSat
+r-OOI Card Children ConceptName ConceptPath Corpus CreateTheme Dict Exists FindIn IconFile IconOther Invoke Kind Medium NewSeans NexusGraph ParamValues Params Pathof Process QwestFind QwizFind RadixFind RenameTheme RestartWith SatFile SdictList SdictUpdate Seans Situation Start State SwitchTheme SwitchTo Taxa ThemaDir ThemeExists ThemeIcon Themesinfo Value Wait WriteSat
 l-OOZ West
 r-OOZ
 l-OOT Nord
