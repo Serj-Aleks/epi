@@ -1,6 +1,6 @@
 // epi/script/infra/epics.go
 package main
-import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "path"; "path/filepath"; "sort"; "strings"; "epi/script/format")
+import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
 // сборка кода из темы (epic): концепт файла — в Taxon File и папка (Script — сама папка script), имя файла — имя концепта, последний «-» — точка (clstr_test-go → clstr_test.go);
 // файл — код концепта файла, за ним трансклюзии {{Имя}} и свои блоки ``` по порядку, построчно; код script — файлы по шаблонам epicGlobs; сверка с файлом побайтно
 // epicC: epic Тема — собрать код из темы и сверить с файлами script; ответ — расхождения строками, пусто — тема совпадает с кодом;
@@ -10,22 +10,77 @@ if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("epic Тема — имя �
 dir := filepath.Join(q.themaRoot(), arg.Text)
 if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}
 idx := themeIndex(dir)
-out, files, segs := epicCheck(idx, q.dir)
-out = append(out, q.epicLinked(idx, segs, epicLinks(files, segs), format.SameTerm(arg.Text, q.theme))...)
+r := epicCheck(idx, q.dir)
+cur, out := format.SameTerm(arg.Text, q.theme), r.out
+if cur && r.whole && len(r.changed) > 0 {
+	b, ok := q.epicBuild(r)
+	if ok {
+		out = b
+		if os.Getenv("EPI_RUN") == "1" {q.restart = true; out = append(out, "перезапуск")} else {out = append(out, "перезапустите сервер: запуск — sh infra/epi.sh, тогда перезапуск сам")}
+	} else {out = append(out, b...)}}
+out = append(out, q.epicLinked(idx, r.segs, epicLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
-// epicCheck: собрать код из темы idx и сверить с файлами папки script dir — расхождения, собранные файлы (путь → текст) и части
-func epicCheck(idx map[string]string, dir string) ([]string, map[string]string, map[string][]epicSeg) {
-var out []string
+// epicCheck: собрать код из темы idx и сверить с файлами папки script dir
+func epicCheck(idx map[string]string, dir string) epicRes {
+r := epicRes{files: map[string]string{}, segs: map[string][]epicSeg{}, whole: true}
 seen := map[string]bool{}
-files, segs := map[string]string{}, map[string][]epicSeg{}
 for _, p := range idx {
 	text, rel, ss, err := epicFile(idx, p)
 	if rel == "" {continue}
 	seen[rel] = true
-	if err == nil {files[rel], segs[rel] = text, ss; err = epicSame(text, filepath.Join(dir, rel))}
-	if err != nil {out = append(out, rel+": "+err.Error())}}
-for _, rel := range epicSources(dir) {if !seen[rel] {out = append(out, rel+": нет концепта файла")}}
-return out, files, segs }
+	if err != nil {r.out, r.whole = append(r.out, rel+": "+err.Error()), false; continue}
+	r.files[rel], r.segs[rel] = text, ss
+	if err := epicSame(text, filepath.Join(dir, rel)); err != nil {r.out, r.changed = append(r.out, rel+": "+err.Error()), append(r.changed, rel)}}
+for _, rel := range epicSources(dir) {if !seen[rel] {r.out, r.whole = append(r.out, rel+": нет концепта файла"), false}}
+sort.Strings(r.changed); return r }
+// epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
+// прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …»), script не меняется
+func (q *Medium) epicBuild(r epicRes) ([]string, bool) {
+gobin, err := exec.LookPath("go")
+if err != nil {return []string{"сборка: нет go"}, false}
+tmp, err := os.MkdirTemp("", "epic-")
+if err != nil {return []string{"сборка: " + err.Error()}, false}
+defer os.RemoveAll(tmp)
+for _, d := range []string{"go.mod", "format", "disp", "infra", "proba", "sdict"} {
+	if err := copyTree(filepath.Join(q.dir, d), filepath.Join(tmp, d)); err != nil {return []string{"сборка: " + err.Error()}, false}}
+for _, rel := range r.changed {
+	if err := os.MkdirAll(filepath.Dir(filepath.Join(tmp, rel)), 0755); err != nil {return []string{"сборка: " + err.Error()}, false}
+	if err := os.WriteFile(filepath.Join(tmp, rel), []byte(r.files[rel]), 0644); err != nil {return []string{"сборка: " + err.Error()}, false}}
+for _, args := range [][]string{{"vet", "./..."}, {"test", "./format/...", "./disp/...", "./proba/..."}} {
+	cmd := exec.Command(gobin, args...)
+	cmd.Dir = tmp
+	if b, err := cmd.CombinedOutput(); err != nil {return epicErrs("go "+args[0], string(b), r.segs), false}}
+var out []string
+for _, rel := range r.changed {
+	p := filepath.Join(q.dir, rel)
+	if err := os.MkdirAll(filepath.Dir(p), 0755); err == nil {err = os.WriteFile(p+".tmp", []byte(r.files[rel]), 0644); if err == nil {err = os.Rename(p+".tmp", p)}
+		if err == nil {out = append(out, rel+": записан"); continue}}
+	out = append(out, rel+": не записан — "+err.Error())}
+return out, true }
+// epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода
+func epicErrs(step, text string, segs map[string][]epicSeg) []string {
+var out, raw []string
+for _, l := range strings.Split(strings.TrimSpace(text), "\n") {
+	raw = append(raw, l)
+	m := reGoErr.FindStringSubmatch(l)
+	if m == nil {continue}
+	rel := m[1]
+	if _, ok := segs[rel]; !ok {for k := range segs {if strings.HasSuffix(k, "/"+rel) {rel = k}}}
+	n, _ := strconv.Atoi(m[2])
+	name, from := "", 0
+	for _, s := range segs[rel] {if s.from <= n {name, from = s.name, s.from}}
+	if name == "" {out = append(out, step+": "+rel+":"+m[2]+": "+m[3]); continue}
+	out = append(out, fmt.Sprintf("%s: %s, строка %d: %s", step, name, n-from+1, m[3]))}
+if len(out) > 0 {return out}
+if len(raw) > 10 {raw = raw[len(raw)-10:]}
+for i := range raw {raw[i] = step + ": " + raw[i]}; return raw }
+// copyTree: копия файла или папки src в dst со всем содержимым (epicBuild)
+func copyTree(src, dst string) error {
+return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
+	if err != nil {return err}
+	if d.IsDir() {return nil}
+	rel, _ := filepath.Rel(src, p)
+	return copyFile(p, filepath.Join(dst, rel)) }) }
 // epicFile: файл из концепта файла p (epicPath) — собранный текст, путь от папки script и части (чей код с какой строки; имя — как в трансклюзии, с прописной: со строчной — препозиция); кода в md нет — файл целиком в спутнике того же типа (favicon.svg — в svg); не концепт файла — rel пусто
 func epicFile(idx map[string]string, p string) (string, string, []epicSeg, error) {
 rel := epicPath(p)

@@ -4,3 +4,4 @@ thema/*
 lexic/preposit/A/R/I/F/M/arifm.uic
 lexic/preposit/L/O/G/I/C/logic.uic
 *.tmp
+.bin/

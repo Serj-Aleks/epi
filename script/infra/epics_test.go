@@ -5,7 +5,7 @@ import ("path/filepath"; "sort"; "strings"; "testing")
 func TestEpic(t *testing.T) {
 idx := themeIndex(filepath.Join("..", "thema", "APOTHEOS"))
 if len(idx) == 0 {t.Fatal("нет темы thema/APOTHEOS")}
-out, files, segs := epicCheck(idx, "..")
-out = append(out, (&Medium{}).epicLinked(idx, segs, epicLinks(files, segs), false)...)
+r := epicCheck(idx, "..")
+out := append(r.out, (&Medium{}).epicLinked(idx, r.segs, epicLinks(r.files, r.segs), false)...)
 sort.Strings(out)
 if len(out) > 0 {t.Error("\n" + strings.Join(out, "\n"))} }

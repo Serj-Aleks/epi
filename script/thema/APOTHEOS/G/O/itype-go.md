@@ -29,6 +29,8 @@ import ("embed"; "go/types"; "regexp"; "sync"; "epi/script/disp")
 {{ReImg}}
 {{EpicTranscl}}
 {{EpicGlobs}}
+{{EpicRes}}
+{{ReGoErr}}
 {{EpicSeg}}
 {{EpicImp}}
 {{EpicImp-import}}

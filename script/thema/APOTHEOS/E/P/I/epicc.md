@@ -6,8 +6,15 @@ if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("epic Тема — имя �
 dir := filepath.Join(q.themaRoot(), arg.Text)
 if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}
 idx := themeIndex(dir)
-out, files, segs := epicCheck(idx, q.dir)
-out = append(out, q.epicLinked(idx, segs, epicLinks(files, segs), format.SameTerm(arg.Text, q.theme))...)
+r := epicCheck(idx, q.dir)
+cur, out := format.SameTerm(arg.Text, q.theme), r.out
+if cur && r.whole && len(r.changed) > 0 {
+	b, ok := q.epicBuild(r)
+	if ok {
+		out = b
+		if os.Getenv("EPI_RUN") == "1" {q.restart = true; out = append(out, "перезапуск")} else {out = append(out, "перезапустите сервер: запуск — sh infra/epi.sh, тогда перезапуск сам")}
+	} else {out = append(out, b...)}}
+out = append(out, q.epicLinked(idx, r.segs, epicLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
 ```
-[[EpicCheck]] [[EpicLinked]] [[EpicLinks]] [[Exists]] [[Kind]] [[Medium]] [[SameTerm]] [[Strlist]] [[ThemaRoot]] [[ThemeIndex]] [[Value]]
+[[EpicBuild]] [[EpicCheck]] [[EpicLinked]] [[EpicLinks]] [[Exists]] [[Kind]] [[Medium]] [[SameTerm]] [[Strlist]] [[ThemaRoot]] [[ThemeIndex]] [[Value]]

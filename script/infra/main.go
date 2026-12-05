@@ -28,9 +28,10 @@ if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
 // situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>
 // icon с theme — концепт другой темы (qwizt); в новой теме сразу открывается сеанс; закрытый сеанс — файл только для чтения
-// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания)
+// запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания); epic записал новый код — после ответа выход с кодом 3 (перезапуск, infra/epi.sh)
 func (q *Medium) serve(w http.ResponseWriter, req *http.Request) {
 w.Header().Set("Content-Type", "application/json")
+defer func() {if q.restart {go func() {time.Sleep(300 * time.Millisecond); os.Exit(3)}()}}()
 q.mu.Lock()
 defer q.mu.Unlock()
 done := make(chan struct{})
@@ -148,7 +149,7 @@ addr := flag.String("addr", "localhost:5832", "адрес")
 flag.Parse()
 dir, err := os.Getwd()
 if err != nil {log.Fatal(err)}
-if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {log.Fatal("запуск — из папки script: go run ./infra")}
+if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {log.Fatal("запуск — из папки script: sh infra/epi.sh (или go run ./infra)")}
 q, err := open(dir)
 if err != nil {log.Fatal(err)}
 http.HandleFunc("/api/", q.serve)
