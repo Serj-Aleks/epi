@@ -13,7 +13,7 @@ if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {
 		out = b
-		if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
+		if os.Getenv("EPI_NEXT") == "" {out = append(out, "перезапустите сервер")} else if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
 	} else {out = append(out, b...)}}
 out = append(out, q.epicLinked(idx, r.segs, epicAllLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }

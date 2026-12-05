@@ -17,7 +17,7 @@ if cur && r.whole && len(r.changed) > 0 {
 	b, ok := q.epicBuild(r)
 	if ok {
 		out = b
-		if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
+		if os.Getenv("EPI_NEXT") == "" {out = append(out, "перезапустите сервер")} else if bin, err := q.epicBin(); err != nil {out = append(out, "сервер не собрался: "+err.Error())} else {q.restart = bin; out = append(out, "перезапуск")}
 	} else {out = append(out, b...)}}
 out = append(out, q.epicLinked(idx, r.segs, epicAllLinks(r.files, r.segs), cur)...)
 sort.Strings(out); return strList(out), true }
@@ -70,13 +70,13 @@ cmd := exec.Command("go", "build", "-o", bin, "./infra")
 cmd.Dir = q.dir
 if b, err := cmd.CombinedOutput(); err != nil {return "", fmt.Errorf("%v %s", err, strings.TrimSpace(string(b)))}
 return bin, nil }
-// restartWith: перезапуск — собранный сервер bin запускается с теми же параметрами и выводом, этот выходит; новый ждёт, пока адрес освободится (main); не запустился — этот работает дальше
+// restartWith: перезапуск — путь собранного сервера bin сторожу (файл EPI_NEXT, supervise) и выход с кодом 3: сторож запускает новый сервер; сторожа нет — этот работает дальше
 func restartWith(bin string) {
-c := exec.Command(bin, os.Args[1:]...)
-c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
-if err := c.Start(); err != nil {log.Printf("перезапуск: %v", err); return}
+next := os.Getenv("EPI_NEXT")
+if next == "" {log.Printf("перезапуск: нет сторожа — перезапустите сервер"); return}
+if err := os.WriteFile(next, []byte(bin), 0644); err != nil {log.Printf("перезапуск: %v", err); return}
 log.Printf("перезапуск: новый код")
-os.Exit(0) }
+os.Exit(3) }
 // epicErrs: вывод go с ошибкой — строки «файл:строка: сообщение» переводятся в «Концепт, строка N: сообщение» по частям сборки segs (тесты пишут файл без папки); таких нет — последние строки вывода;
 // второй ответ — те же ошибки по концептам (ключ — имя строчными, «шаг, строка N: сообщение») для карточки
 func epicErrs(step, text string, segs map[string][]epicSeg) ([]string, map[string][]string) {
