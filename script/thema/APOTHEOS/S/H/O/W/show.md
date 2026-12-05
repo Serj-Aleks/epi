@@ -8,7 +8,7 @@ tsel.innerHTML = "";
 if (!st.theme) { const o = document.createElement("option"); o.textContent = "—"; o.value = ""; tsel.append(o); }
 for (const t of st.themes || []) { const o = document.createElement("option"); o.value = o.textContent = t; o.selected = t === st.theme; tsel.append(o); }
 document.getElementById("tren").disabled = !st.theme;
-{ const ti = document.getElementById("ticon"); ti.innerHTML = ""; ti.disabled = !st.theme; if (st.theme) nxIcon(ti, "/api/themeicon?name=" + encodeURIComponent(st.theme)); }
+{ const ti = document.getElementById("ticon"); ti.innerHTML = ""; ti.disabled = !st.theme; if (st.theme) nxIcon(ti, "/api/themeicon?name=" + encodeURIComponent(st.theme)); if (!cardName) favicon(""); }
 document.getElementById("cnew").disabled = !st.theme || !st.current || st.closed;
 document.getElementById("new").disabled = !st.theme;
 if (!st.theme) note.textContent = "создайте тему ＋";

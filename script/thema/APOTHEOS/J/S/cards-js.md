@@ -8,6 +8,7 @@
 {{CardShow}}
 {{CardHide}}
 {{Favicon}}
+{{FavSet}}
 {{CardCss}}
 {{Esc}}
 {{RefLinks}}
