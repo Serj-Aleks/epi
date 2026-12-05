@@ -1,6 +1,6 @@
 // script/infra/qwest.js — поиск qwest, qwizt, карточка темы, поиск внутри концепта
 // qwestShow: список найденного в панели; all — qwizt, во всех темах; "r" — radix, корни лексикона
-function qwestShow(qs, back, all) { if (!back) pPush({ k: "q", a: qs, f: "", all }); cardName = null; qwestKey = (all === "r" ? "\u0002" : all ? "\u0001" : "") + qs; clearTimeout(cardTimer); cardTimer = setTimeout(() => qwestOpen(qs, all), 0); }
+function qwestShow(qs, back, all) { if (!back) pPush({ k: "q", a: qs, f: "", all }); cardName = null; favicon(""); qwestKey = (all === "r" ? "\u0002" : all ? "\u0001" : "") + qs; clearTimeout(cardTimer); cardTimer = setTimeout(() => qwestOpen(qs, all), 0); }
 // qinfo: подсказка строки списка — число параметров, спутники, ранг таксона
 function qinfo(r) { return ["параметров " + (r.params || 0), r.sats ? "спутники " + r.sats : "", r.rank ? "Rank " + r.rank : ""].filter(Boolean).join(" · "); }
 // mark: подсветить слова в тексте
@@ -28,7 +28,7 @@ const draw = () => { list.innerHTML = ""; const fs = flt.value.toLowerCase().spl
     list.append(row); }); };
 flt.value = st.f || ""; flt.oninput = () => { st.f = flt.value; draw(); }; draw(); }
 // themeShow: карточка темы — картинка темы в шапке
-function themeShow(back) { if (!back) pPush({ k: "t", a: "", f: "" }); cardName = null; qwestKey = "\u0000t"; clearTimeout(cardTimer); cardTimer = setTimeout(themeOpen, 0); }
+function themeShow(back) { if (!back) pPush({ k: "t", a: "", f: "" }); cardName = null; favicon(""); qwestKey = "\u0000t"; clearTimeout(cardTimer); cardTimer = setTimeout(themeOpen, 0); }
 // themeOpen: сверху текущая тема, щелчок по иконке в шапке — все темы (щелчок по теме — переключить); ниже концепты текущей темы с фильтром (⬡ — таксон, ▪ — концепт)
 async function themeOpen() {
 const ts = await api("/api/themes").catch(() => []), rs = last && last.theme ? await api("/api/qwest?q=").catch(() => []) : [];
@@ -73,7 +73,7 @@ const re = new RegExp("(" + ts.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 nodes.forEach(n => { if (!re.test(n.textContent)) return; re.lastIndex = 0; const s = document.createElement("span"); s.innerHTML = esc(n.textContent).replace(re, "<mark>$1</mark>"); n.replaceWith(...s.childNodes); });
 const m = root.querySelector("mark"); if (m) setTimeout(() => m.scrollIntoView({ block: "center" }), 50); }
 // sdictShow: список системных фреймов sdict в панели (кнопка S в шапке)
-function sdictShow(back) { if (!back) pPush({ k: "s", a: "", f: "" }); cardName = null; qwestKey = "\u0000s"; clearTimeout(cardTimer); cardTimer = setTimeout(sdictOpen, 0); }
+function sdictShow(back) { if (!back) pPush({ k: "s", a: "", f: "" }); cardName = null; favicon(""); qwestKey = "\u0000s"; clearTimeout(cardTimer); cardTimer = setTimeout(sdictOpen, 0); }
 // sdictOpen: системные фреймы с фильтром — только чтение; ↻ — sdict из репозитория (проверка Sdir, иначе прежний), ответ — в строке сообщений
 async function sdictOpen() {
 const sd = await api("/api/sdict").catch(() => []);
