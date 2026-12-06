@@ -1,6 +1,6 @@
 // epi/script/infra/cncpt.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // файлы концептов — фреймы .uic, модели «l-<g> …» / «r-<g> …» (dmodl.go); путь — из букв имени: <корень>/<буквы>/<имя>.uic
 //
 //	концепт автора  thema/<Тема>/X/x.uic
@@ -15,11 +15,6 @@ if err != nil || v.Kind != format.String {log.Printf("Sdir %q: %v", name, err); 
 func (q *Medium) epiPath(root, name string) string {
 p := q.letterPath(root, name)
 if p == "" {return ""}; return strings.TrimSuffix(p, ".uic") + ".epi" }
-// writeLines: файл целиком через временный файл
-func writeLines(path string, lines []string) error {
-if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {return err}
-tmp := path + ".tmp"
-if err := os.WriteFile(tmp, []byte(strings.Join(lines, "\n")+"\n"), 0644); err != nil {return err}; return os.Rename(tmp, path) }
 // conceptFile: файл концепта темы — по указателю (клон лежит по пути другого концепта), иначе по буквам имени
 func (q *Medium) conceptFile(name string) string {
 if p, ok := q.cidx[strings.ToLower(name)]; ok {return p}; return q.letterPath(q.themaDir(), name) }
@@ -56,7 +51,7 @@ for _, k := range kids {
 // writeParam: параметр концепта path — модель «Параметр : предикация» (пустое значение — «Параметр :»); есть — меняется на месте с прежним индексом, нет — новая в конце; повтор параметра убирается
 func (q *Medium) writeParam(path, param string, pred []format.Value) error {
 var lines []string
-if b, err := os.ReadFile(path); err == nil {if lines, err = conceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
+if b, err := arca.Read(path); err == nil {if lines, err = conceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
 text := strings.TrimRight(param + " : " + strings.ReplaceAll(format.Canon(pred), "\n", " . "), " ")
 found := false
 out := lines[:0]
@@ -112,12 +107,12 @@ defer func() {q.in.OnParam, q.in.OnFrame, q.in.Ask = on, of, ak}()
 if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict")); err != nil {return err}
 if t, ok := q.themeExists(sysTheme); ok && !format.SameTerm(t, q.theme) {if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.themaRoot(), t)); err != nil {return err}}; return q.loadConceptsIn(q.in, q.env, q.themaDir()) }
 // loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — модели по Corpus (LoadFrame)
-func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {return filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {return arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if os.IsNotExist(err) && path == root {return nil}
 	if err != nil {return err}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
-	b, err := os.ReadFile(path)
+	b, err := arca.Read(path)
 	if err != nil {return err}
 	name := conceptName(path, root)
 	ms, _, err := disp.ReadModels(b)
@@ -146,22 +141,22 @@ for _, s := range parts {if s == "" || s == "." || s == ".." || strings.EqualFol
 dir := filepath.Join(append([]string{q.themaDir()}, parts...)...)
 dst := filepath.Join(dir, filepath.Base(src))
 if dst == src {return nil}
-if exists(dst) {return fmt.Errorf("Locus: в %s уже есть %s", loc, filepath.Base(src))}
+if arca.Exists(dst) {return fmt.Errorf("Locus: в %s уже есть %s", loc, filepath.Base(src))}
 old := filepath.Dir(src)
 files := conceptFiles(src, dst)
-for _, t := range []string{"md", "html"} {if b, err := os.ReadFile(strings.TrimSuffix(src, ".uic") + "." + t); err == nil {for _, m := range reImg.FindAllStringSubmatch(string(b), -1) {f := m[1] + m[2]; if f == filepath.Base(f) && exists(filepath.Join(old, "img", f)) {files = append(files, [2]string{filepath.Join(old, "img", f), filepath.Join(dir, "img", f)})}}}}
+for _, t := range []string{"md", "html"} {if b, err := arca.Read(strings.TrimSuffix(src, ".uic") + "." + t); err == nil {for _, m := range reImg.FindAllStringSubmatch(string(b), -1) {f := m[1] + m[2]; if f == filepath.Base(f) && arca.Exists(filepath.Join(old, "img", f)) {files = append(files, [2]string{filepath.Join(old, "img", f), filepath.Join(dir, "img", f)})}}}}
 alone := true
-if es, err := os.ReadDir(old); err == nil {for _, e := range es {if strings.HasSuffix(e.Name(), ".uic") && e.Name() != filepath.Base(src) {alone = false}}}
+if es, err := arca.Catalog(old); err == nil {for _, e := range es {if strings.HasSuffix(e.Name(), ".uic") && e.Name() != filepath.Base(src) {alone = false}}}
 for i, f := range files {
-	if exists(f[1]) {continue}
-	if err := os.MkdirAll(filepath.Dir(f[1]), 0755); err != nil {return err}
-	if i > 0 && !alone && strings.Contains(f[0], string(filepath.Separator)+"img"+string(filepath.Separator)) && !strings.HasPrefix(filepath.Base(f[0]), strings.TrimSuffix(filepath.Base(src), ".uic")+".") {if err := copyFile(f[0], f[1]); err != nil {return err}; continue}
-	if err := os.Rename(f[0], f[1]); err != nil {return err}}
-for d := filepath.Join(old, "img"); ; d = filepath.Dir(d) {if d == q.themaDir() || os.Remove(d) != nil && d != filepath.Join(old, "img") {break}}
+	if arca.Exists(f[1]) {continue}
+	if err := arca.MkDir(filepath.Dir(f[1])); err != nil {return err}
+	if i > 0 && !alone && strings.Contains(f[0], string(filepath.Separator)+"img"+string(filepath.Separator)) && !strings.HasPrefix(filepath.Base(f[0]), strings.TrimSuffix(filepath.Base(src), ".uic")+".") {if err := arca.CopyFile(f[0], f[1]); err != nil {return err}; continue}
+	if err := arca.Move(f[0], f[1]); err != nil {return err}}
+for d := filepath.Join(old, "img"); ; d = filepath.Dir(d) {if d == q.themaDir() || arca.Remove(d) != nil && d != filepath.Join(old, "img") {break}}
 q.cidx[strings.ToLower(strings.TrimSuffix(filepath.Base(dst), ".uic"))] = dst; return nil }
 // setting: значение настройки концепта (Nord : Links) без кавычек
 func setting(path, key string) string {
-b, err := os.ReadFile(path)
+b, err := arca.Read(path)
 if err != nil {return ""}
 lines, _ := conceptLines(b)
 for _, l := range lines {
@@ -170,8 +165,8 @@ for _, l := range lines {
 	if err == nil && len(vs) == 1 {return vs[0].Text}}; return "" }
 // conceptPath: файл существующего концепта в теме, в лексиконе (radix) или системный фрейм (sdict); "" — концепта нет
 func (q *Medium) conceptPath(name string) string {
-if p := q.conceptFile(name); exists(p) {return p}
-if p := q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name); exists(p) {return p}; return q.sdictFile(name) }
+if p := q.conceptFile(name); arca.Exists(p) {return p}
+if p := q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name); arca.Exists(p) {return p}; return q.sdictFile(name) }
 // pathOf: файл концепта — системного фрейма (sys: только sdict) или по conceptPath (тема, лексикон корней, sdict)
 func (q *Medium) pathOf(name string, sys bool) string {
 if sys {return q.sdictFile(name)}; return q.conceptPath(name) }
@@ -179,17 +174,17 @@ if sys {return q.sdictFile(name)}; return q.conceptPath(name) }
 func (q *Medium) iconFile(name string, sys bool) string {
 if name == "" || strings.ContainsAny(name, "/\\") {return ""}
 roots := []string{q.themaDir()}
-if p := q.pathOf(name, sys); q.inSdict(p) {if s := strings.TrimSuffix(p, ".uic") + ".svg"; exists(s) {return s}; if s := filepath.Join(q.dir, "sdict", "sdict.svg"); exists(s) {return s}}
+if p := q.pathOf(name, sys); q.inSdict(p) {if s := strings.TrimSuffix(p, ".uic") + ".svg"; arca.Exists(s) {return s}; if s := filepath.Join(q.dir, "sdict", "sdict.svg"); arca.Exists(s) {return s}}
 for _, c := range []string{"radix", "preposit"} {roots = append(roots, filepath.Join(q.dir, "lexic", c))}
 base := strings.ToLower(name)
 for _, r := range roots {
 	dir := filepath.Dir(q.letterPath(r, name))
 	if r == q.themaDir() {dir = filepath.Dir(q.conceptFile(name))}
-	if p := filepath.Join(dir, base+".svg"); exists(p) {return p}
-	for _, ext := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", base+"."+ext); exists(p) {return p}}}; return "" }
+	if p := filepath.Join(dir, base+".svg"); arca.Exists(p) {return p}
+	for _, ext := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", base+"."+ext); arca.Exists(p) {return p}}}; return "" }
 // settingList: имена в настройке-блоке концепта (Graph : [ nr ], List : [ Taxon ]); одно значение строкой — тоже (Graph : "nr")
 func settingList(path, key string) []string {
-b, err := os.ReadFile(path)
+b, err := arca.Read(path)
 if err != nil {return nil}
 lines, _ := conceptLines(b)
 for _, l := range lines {
@@ -198,7 +193,5 @@ for _, l := range lines {
 	if err != nil {continue}
 	if len(vs) == 1 && vs[0].Kind == format.String {return []string{vs[0].Text}}
 	return names(vs)}; return nil }
-// exists: файл есть
-func exists(path string) bool {_, err := os.Stat(path); return err == nil }
 // capital: имя объекта с прописной
 func capital(w string) string {r, n := utf8.DecodeRuneInString(w); return string(unicode.ToUpper(r)) + w[n:] }

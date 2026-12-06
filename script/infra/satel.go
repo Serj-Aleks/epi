@@ -1,6 +1,6 @@
 // epi/script/infra/satel.go
 package main
-import ("encoding/json"; "fmt"; "io"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // спутники концепта — файлы рядом с ним: то же имя, другое расширение (md, json, svg, css, xml, html, txt)
 // Content — тип спутника по умолчанию (md); карточка концепта, включения {{ }}, слияние спутников при union
 // satFile: файл спутника ext концепта name; "" — концепта нет или тип не спутника
@@ -16,7 +16,7 @@ func (q *Medium) card(name string, sys bool) map[string]any {
 p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"found": false}}
 sats := []string{}
-for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
+for _, t := range satTypes {if arca.Exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 ct := strings.ToLower(setting(p, "Content"))
 if ct == "" {ct = "md"}
 lines, models := []string{}, []map[string]string{}
@@ -44,13 +44,13 @@ p := q.satFile(name, ext, false)
 if p == "" {return os.ErrNotExist}
 if q.inSdict(p) {return fmt.Errorf("%s — системный фрейм (sdict): спутники меняются через репозиторий", name)}
 if ext == "json" && !json.Valid([]byte(text)) {return fmt.Errorf("json не читается — нужны фигурные скобки { … } вокруг пар «ключ : значение»")}
-if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {return err}
-if err := os.WriteFile(p, []byte(text), 0644); err != nil {return err}
+if err := arca.MkDir(filepath.Dir(p)); err != nil {return err}
+if err := arca.Write(p, []byte(text)); err != nil {return err}
 if ext == "json" {q.env = disp.NewEnv(nil); if err := q.loadAliases(); err != nil {return err}; if err := q.loadConcepts(); err != nil {return err}}
 if k := strings.ToLower(name); q.cidx[k] != "" {if ns := q.transcl(q.cidx[k]); len(ns) > 0 {q.tidx[k] = ns} else {delete(q.tidx, k)}}
 if (ext != "md" && ext != "html") || !strings.HasPrefix(q.conceptPath(name), q.themaDir()) {return nil}
 text = ""
-for _, t := range []string{"md", "html"} {if b, err := os.ReadFile(q.satFile(name, t, false)); err == nil {text += string(b) + "\n"}}
+for _, t := range []string{"md", "html"} {if b, err := arca.Read(q.satFile(name, t, false)); err == nil {text += string(b) + "\n"}}
 v, err := q.core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: text}}, q.cenv)
 if err != nil {return fmt.Errorf("%v; md записан, Links не изменены", err)}
 var pred []format.Value
@@ -58,7 +58,7 @@ for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, T
 // transcl: трансклюзии концепта по файлу p — из спутников md, html, json (в стилях и svg их нет) — системный фрейм Includ (без блоков кода, без повторов); не ответил — нет (в журнал)
 func (q *Medium) transcl(p string) []string {
 var ts []string
-for _, t := range []string{"md", "html", "json"} {if b, err := os.ReadFile(strings.TrimSuffix(p, ".uic") + "." + t); err == nil {ts = append(ts, string(b))}}
+for _, t := range []string{"md", "html", "json"} {if b, err := arca.Read(strings.TrimSuffix(p, ".uic") + "." + t); err == nil {ts = append(ts, string(b))}}
 if len(ts) == 0 {return nil}
 v, err := q.core.Invoke("Includ", []format.Value{strList(ts)}, q.cenv)
 if err != nil {log.Printf("Includ: %v", err); return nil}
@@ -74,12 +74,3 @@ k := strings.ToLower(name)
 var inv []string
 for o, ns := range q.tidx {if o != k && has(ns, name) {inv = append(inv, conceptName(q.cidx[o], ""))}}
 sort.Strings(inv); return q.tidx[k], inv }
-// copyFile: копия файла src в dst, папки создаются (clone, import, union)
-func copyFile(src, dst string) error {
-if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {return err}
-in, err := os.Open(src)
-if err != nil {return err}
-defer in.Close()
-out, err := os.Create(dst)
-if err != nil {return err}
-if _, err = io.Copy(out, in); err != nil {out.Close(); return err}; return out.Close() }

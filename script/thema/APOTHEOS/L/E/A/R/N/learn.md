@@ -4,19 +4,19 @@
 func (q *Medium) learn(w, answer string, d dicts) (string, string) {
 switch answer {
 case "preposit", "xdict", "defnt":
-	if err := writeLines(q.dictFile(answer, w), nil); err != nil {return "", ""}; return answer, ""}
+	if err := arca.WriteLines(q.dictFile(answer, w), nil); err != nil {return "", ""}; return answer, ""}
 if t, ok := strings.CutPrefix(answer, "preposit:"); ok {
 	switch t = strings.TrimSpace(t); {
 	case t == "" || strings.ContainsAny(t, " \t"): return "", ""
 	case strings.EqualFold(t, w): return q.learn(w, "preposit", d)
 	case t == "—" || t == "–" || t == "-": return q.learn(w, "defnt", d)}
-	if err := writeLines(q.dictFile("preposit", w), []string{w + " : " + t}); err != nil {return "", ""}; return "preposit", ""}
+	if err := arca.WriteLines(q.dictFile("preposit", w), []string{w + " : " + t}); err != nil {return "", ""}; return "preposit", ""}
 if name, ok := strings.CutPrefix(answer, "thema:"); ok && q.theme != "" {
 	name = capital(strings.TrimSpace(name))
 	if q.learnName(q.themaDir(), w, name, d.obj) {q.indexConcepts(); return "thema", name}}
 if n, ok := strings.CutPrefix(answer, "numer:"); ok {
 	n = strings.TrimSpace(n)
 	if vs, err := format.Parse(n); err != nil || len(vs) != 1 || vs[0].Kind != format.Integer && vs[0].Kind != format.Decimal {return "", ""}
-	if err := writeLines(q.dictFile("numer", w), []string{w + " : " + n}); err != nil {return "", ""}; return "numer", n}; return "", "" }
+	if err := arca.WriteLines(q.dictFile("numer", w), []string{w + " : " + n}); err != nil {return "", ""}; return "numer", n}; return "", "" }
 ```
 [[Capital]] [[Dictfile]] [[Dicts]] [[Indexconcepts]] [[Kind]] [[Learnname]] [[Medium]] [[Parse]] [[Themadir]] [[Writelines]]

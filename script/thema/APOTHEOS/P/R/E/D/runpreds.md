@@ -14,7 +14,7 @@ for i, p := range preds {
 for _, u := range q.in.Unknown[min(r.known, len(q.in.Unknown)):] {
 	line := u
 	if _, err := format.Parse(u); err != nil {line = format.Value{Kind: format.String, Text: u}.String()}
-	if e := appendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
+	if e := arca.AppendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
 q.dropPendens()
 r.done <- r.turns }
 ```

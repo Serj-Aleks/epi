@@ -1,12 +1,12 @@
 // epi/script/infra/sdict.go
 package main
-import ("archive/tar"; "compress/gzip"; "fmt"; "io"; "net/http"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("archive/tar"; "compress/gzip"; "fmt"; "io"; "net/http"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // sdict: системные фреймы — папка sdict рядом с кодом (апдейт заменяет её целиком), на машине не меняется
 // sdictFile: файл системного фрейма — sdict/<первая буква>/<имя>.uic; нет — пусто
 func (q *Medium) sdictFile(name string) string {
 r, n := utf8.DecodeRuneInString(name)
 if n == 0 {return ""}
-if p := filepath.Join(q.dir, "sdict", strings.ToUpper(string(r)), strings.ToLower(name)+".uic"); exists(p) {return p}; return "" }
+if p := filepath.Join(q.dir, "sdict", strings.ToUpper(string(r)), strings.ToLower(name)+".uic"); arca.Exists(p) {return p}; return "" }
 // inSdict: файл лежит в системной папке sdict (не меняется в script)
 func (q *Medium) inSdict(p string) bool { return p != "" && strings.HasPrefix(p, filepath.Join(q.dir, "sdict")+string(filepath.Separator)) }
 // sdictName: имя по файлу sdict — интерпретатор со строчной, как пишется (arifm), фрейм — с прописной (Sdir)
@@ -15,11 +15,11 @@ if f := q.in.FrameOf(strings.TrimSuffix(filepath.Base(p), ".uic")); f != nil && 
 // sdictList: системные фреймы и интерпретаторы (имя со строчной, как пишется) для карточки темы — имя, картинка, число параметров, спутники; в алфавите темы
 func (q *Medium) sdictList() []map[string]string {
 out := []map[string]string{}
-filepath.WalkDir(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, err error) error {
+arca.Walk(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
 	name, np, sats := q.sdictName(p), 0, []string{}
-	if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
-	for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
+	if b, err := arca.Read(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
+	for _, t := range satTypes {if arca.Exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r := map[string]string{"name": name, "params": strconv.Itoa(np), "sats": strings.Join(sats, " ")}
 	if q.iconFile(name, true) != "" {r["icon"] = "/api/icon?sys=1&name=" + name}
 	out = append(out, r); return nil})
@@ -34,8 +34,8 @@ if resp.StatusCode != http.StatusOK {return 0, fmt.Errorf("репозитори�
 gz, err := gzip.NewReader(resp.Body)
 if err != nil {return 0, fmt.Errorf("архив не читается: %v", err)}
 dir, tmp := filepath.Join(q.dir, "sdict"), filepath.Join(q.dir, "sdict.new")
-os.RemoveAll(tmp)
-defer os.RemoveAll(tmp)
+arca.RemoveAll(tmp)
+defer arca.RemoveAll(tmp)
 tr, n := tar.NewReader(gz), 0
 for {
 	h, err := tr.Next()
@@ -45,10 +45,10 @@ for {
 	rel, ok := strings.CutPrefix(rel, "script/sdict/")
 	if !ok || h.Typeflag != tar.TypeReg || rel == "" || strings.Contains(rel, "..") {continue}
 	dst := filepath.Join(tmp, filepath.FromSlash(rel))
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {return 0, err}
+	if err := arca.MkDir(filepath.Dir(dst)); err != nil {return 0, err}
 	b, err := io.ReadAll(tr)
 	if err != nil {return 0, err}
-	if err := os.WriteFile(dst, b, 0644); err != nil {return 0, err}
+	if err := arca.Write(dst, b); err != nil {return 0, err}
 	if strings.HasSuffix(rel, ".uic") {n++}}
 if n == 0 {return 0, fmt.Errorf("в репозитории нет фреймов sdict — sdict не изменён")}
 core, cenv := disp.New(coreLimit, nil), disp.NewEnv(nil)
@@ -56,10 +56,10 @@ core.Root = q.dir
 if err := q.loadConceptsIn(core, cenv, tmp); err != nil {return 0, fmt.Errorf("новый sdict не загрузился: %v — sdict не изменён", err)}
 if err := sdictCheck(core, cenv); err != nil {return 0, fmt.Errorf("в новом sdict не работает %v — sdict не изменён", err)}
 old := filepath.Join(q.dir, "sdict.old")
-os.RemoveAll(old)
-if err := os.Rename(dir, old); err != nil && !os.IsNotExist(err) {return 0, err}
-if err := os.Rename(tmp, dir); err != nil {os.Rename(old, dir); return 0, err}
-os.RemoveAll(old)
+arca.RemoveAll(old)
+if err := arca.Move(dir, old); err != nil && !os.IsNotExist(err) {return 0, err}
+if err := arca.Move(tmp, dir); err != nil {arca.Move(old, dir); return 0, err}
+arca.RemoveAll(old)
 q.core, q.cenv, q.env, q.lords = core, cenv, disp.NewEnv(nil), nil
 if err := q.loadAliases(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }

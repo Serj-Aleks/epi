@@ -1,6 +1,6 @@
 // epi/script/infra/lense.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "slices"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "path/filepath"; "slices"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // данные линз карточки: таксоны, дочерние, процесс и ситуации, словари, алфавит темы
 // taxa: таксоны темы — концепты с параметром Rank, имя, цвет, картинка, в алфавите темы
 func (q *Medium) taxa() []map[string]string {
@@ -96,14 +96,14 @@ func (q *Medium) params() []string {
 seen, out := map[string]bool{}, []string{}
 add := func(k string) {if l := strings.ToLower(k); !seen[l] {seen[l] = true; out = append(out, k)}}
 for _, k := range sysParams {add(k)}
-for _, p := range q.cidx {if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {add(disp.LineKey(l))}}}}
+for _, p := range q.cidx {if b, err := arca.Read(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {add(disp.LineKey(l))}}}}
 sort.Slice(out, func(i, j int) bool {return strings.ToLower(out[i]) < strings.ToLower(out[j])}); return out }
 // paramValues: для ⊞ — системный фрейм Spectr: допустимые значения параметров (параметр → варианты) и Plura — параметры-списки
 func (q *Medium) paramValues() map[string]any {
 vals := map[string][]string{}
 p := q.sdictFile("Spectr")
 out := map[string]any{"values": vals, "plura": settingList(p, "Plura")}
-b, err := os.ReadFile(p)
+b, err := arca.Read(p)
 if err != nil {return out}
 ls, _ := conceptLines(b)
 for _, l := range ls {if k := disp.LineKey(l); disp.IsParam(l) && !format.SameTerm(k, "Plura") {vals[k] = settingList(p, k)}}; return out }
@@ -115,7 +115,7 @@ for _, l := range ls {if k := disp.LineKey(l); disp.IsParam(l) && !format.SameTe
 func (q *Medium) corpus(name string, args map[string]string, sys bool) map[string]any {
 p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"error": "концепта " + name + " нет"}}
-b, err := os.ReadFile(p)
+b, err := arca.Read(p)
 if err != nil {return map[string]any{"error": err.Error()}}
 lines, err := conceptLines(b)
 if err != nil {return map[string]any{"error": err.Error()}}

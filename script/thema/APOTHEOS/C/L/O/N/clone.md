@@ -10,8 +10,8 @@ if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с проп
 if q.conceptPath(name) != "" {q.in.RawErr = fmt.Errorf("концепт %s уже есть", name); return format.Value{}, false}
 dst := filepath.Join(filepath.Dir(src), strings.ToLower(name)+".uic")
 files := conceptFiles(src, dst)
-for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
-for _, f := range files {if err := copyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
+for _, f := range files {if arca.Exists(f[1]) {return format.Value{}, false}}
+for _, f := range files {if err := arca.CopyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
 if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.relink(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
 ```

@@ -1,6 +1,6 @@
 // epi/script/infra/trans.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // транслятор trans "текст": слова по словарям — preposit, xdict (шум), defnt (определение), numer (числительные: слово : число),
 // объекты — концепты темы (формы слова — Alias); результат — блок предикации; нераспознанное в одном предложении — вопрос с выбором,
 // в нескольких — отметка ?слово в результате и запись в словарь нераспознанных incog темы
@@ -25,13 +25,13 @@ func (q *Medium) dictFile(class, word string) string { return q.epiPath(filepath
 // conceptIndex: слово → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
 func conceptIndex(root string) map[string]string {
 idx, al := map[string]string{}, map[string]string{}
-filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
 	name := conceptName(path, root)
 	idx[strings.ToLower(name)] = name
-	b, err := os.ReadFile(path)
+	b, err := arca.Read(path)
 	if err != nil {return nil}
 	for _, l := range strings.Split(string(b), "\n") {
 		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Alias") {continue}
@@ -44,7 +44,7 @@ for w, n := range al {if _, ok := idx[w]; !ok {idx[w] = n}}; return idx }
 func (q *Medium) classify(w string, d dicts) (string, string) {
 if w == "—" {return "defnt", ""}
 if r, _ := utf8.DecodeRuneInString(w); unicode.IsDigit(r) {return "number", ""}
-for _, c := range []string{"xdict", "defnt", "preposit"} {if exists(q.dictFile(c, w)) {return c, ""}}
+for _, c := range []string{"xdict", "defnt", "preposit"} {if arca.Exists(q.dictFile(c, w)) {return c, ""}}
 for _, f := range q.in.Frames {if _, ok := f.Kernel[w]; ok {return "preposit", ""}}
 if v, ok := epiParam(q.dictFile("numer", w), w); ok {return "numer", format.Canon(v)}
 if n, ok := d.obj[w]; ok {return "thema", n}; return "", "" }
@@ -53,7 +53,7 @@ func (q *Medium) learnName(root, w, name string, idx map[string]string) bool {
 if q.checkName(name) != nil {return false}
 path := q.letterPath(root, name)
 if strings.EqualFold(name, w) {
-	if !exists(path) {if err := writeLines(path, nil); err != nil {return false}}
+	if !arca.Exists(path) {if err := arca.WriteLines(path, nil); err != nil {return false}}
 	idx[w] = name; return true}
 var al []format.Value
 for k, n := range idx {if n == name && !strings.EqualFold(k, name) {al = append(al, format.Value{Kind: format.Term, Text: k})}}
@@ -65,20 +65,20 @@ idx[w], idx[strings.ToLower(name)] = name, name; return true }
 func (q *Medium) learn(w, answer string, d dicts) (string, string) {
 switch answer {
 case "preposit", "xdict", "defnt":
-	if err := writeLines(q.dictFile(answer, w), nil); err != nil {return "", ""}; return answer, ""}
+	if err := arca.WriteLines(q.dictFile(answer, w), nil); err != nil {return "", ""}; return answer, ""}
 if t, ok := strings.CutPrefix(answer, "preposit:"); ok {
 	switch t = strings.TrimSpace(t); {
 	case t == "" || strings.ContainsAny(t, " \t"): return "", ""
 	case strings.EqualFold(t, w): return q.learn(w, "preposit", d)
 	case t == "—" || t == "–" || t == "-": return q.learn(w, "defnt", d)}
-	if err := writeLines(q.dictFile("preposit", w), []string{w + " : " + t}); err != nil {return "", ""}; return "preposit", ""}
+	if err := arca.WriteLines(q.dictFile("preposit", w), []string{w + " : " + t}); err != nil {return "", ""}; return "preposit", ""}
 if name, ok := strings.CutPrefix(answer, "thema:"); ok && q.theme != "" {
 	name = capital(strings.TrimSpace(name))
 	if q.learnName(q.themaDir(), w, name, d.obj) {q.indexConcepts(); return "thema", name}}
 if n, ok := strings.CutPrefix(answer, "numer:"); ok {
 	n = strings.TrimSpace(n)
 	if vs, err := format.Parse(n); err != nil || len(vs) != 1 || vs[0].Kind != format.Integer && vs[0].Kind != format.Decimal {return "", ""}
-	if err := writeLines(q.dictFile("numer", w), []string{w + " : " + n}); err != nil {return "", ""}; return "numer", n}; return "", "" }
+	if err := arca.WriteLines(q.dictFile("numer", w), []string{w + " : " + n}); err != nil {return "", ""}; return "numer", n}; return "", "" }
 // trans: ядро интерпретатора trans "текст" → [ предикация ]; атрибут — параметр следующего объекта, иначе предыдущего;
 // объект перед объектом без препозиции — атрибут второго («прямыми углами» → Угол.Прямой); числительное — число перед объектом
 func (q *Medium) trans(a, b *format.Value) (format.Value, bool) {

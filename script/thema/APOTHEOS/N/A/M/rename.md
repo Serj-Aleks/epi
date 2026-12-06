@@ -11,12 +11,12 @@ old := conceptName(src, "")
 dst := filepath.Join(filepath.Dir(src), strings.ToLower(name)+".uic")
 if dst != src {
 	files := conceptFiles(src, dst)
-	for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
-	for _, f := range files {if err := os.Rename(f[0], f[1]); err != nil {return format.Value{}, false}}}
+	for _, f := range files {if arca.Exists(f[1]) {return format.Value{}, false}}
+	for _, f := range files {if err := arca.Move(f[0], f[1]); err != nil {return format.Value{}, false}}}
 if err := q.replaceRefs(old, name, false); err != nil {return format.Value{}, false}
 if err := q.swapBodies(old, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
 if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
 ```
-[[Capital]] [[CheckName]] [[ConceptFiles]] [[ConceptName]] [[ConceptPath]] [[Exists]] [[IndexConcepts]] [[Kind]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[NewEnv]] [[RenameRoot]] [[ReplaceRefs]] [[SwapBodies]] [[Value]]
+[[Capital]] [[Checkname]] [[ConceptFiles]] [[ConceptName]] [[ConceptPath]] [[Exists]] [[IndexConcepts]] [[Kind]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[Move]] [[NewEnv]] [[Renameroot]] [[Replacerefs]] [[SwapBodies]] [[Value]]

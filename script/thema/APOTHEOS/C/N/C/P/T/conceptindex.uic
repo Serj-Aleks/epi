@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Trans-go Func ]
+r-OOO Trans-go Func
 l-OOI Links
-r-OOI [ Conceptname Isparam Kind Linekey Parse Sameterm ]
+r-OOI ConceptName IsParam Kind LineKey Parse Read SameTerm Walk
 l-OOZ West
 r-OOZ
 l-OOT Nord

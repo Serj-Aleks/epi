@@ -3,7 +3,7 @@
 func (q *Medium) nexusData(name string) ([]string, map[string][2][]string, bool) {
 paths := []string{q.conceptFile(name), q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name)}
 found := false
-for _, p := range paths {if exists(p) {found = true}}
+for _, p := range paths {if arca.Exists(p) {found = true}}
 var alias []string
 for _, p := range paths {pa := readLink(p, "Alias"); alias = append(alias, pa...)}
 links := map[string][2][]string{}

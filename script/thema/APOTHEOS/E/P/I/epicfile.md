@@ -6,7 +6,7 @@ if rel == "" {return "", "", nil, nil}
 code, rest, ok := mdCode(p)
 if !ok {
 	sat := strings.TrimSuffix(p, ".uic") + path.Ext(rel)
-	if b, err := os.ReadFile(sat); err == nil && path.Ext(rel) != ".md" {return string(b), rel, nil, nil}
+	if b, err := arca.Read(sat); err == nil && path.Ext(rel) != ".md" {return string(b), rel, nil, nil}
 	return "", rel, nil, fmt.Errorf("у концепта файла %s нет кода", conceptName(p, ""))}
 own := conceptName(p, "")
 parts, segs, line := []string(nil), []epicSeg(nil), 1
@@ -26,4 +26,4 @@ for _, l := range strings.Split(rest, "\n") {
 		part(capital(m[1]), c)}}
 return strings.Join(parts, "\n") + "\n", rel, segs, nil }
 ```
-[[Capital]] [[ConceptName]] [[EpicPath]] [[EpicSeg]] [[EpicTranscl]] [[MdCode]]
+[[Capital]] [[ConceptName]] [[EpicPath]] [[EpicSeg]] [[EpicTranscl]] [[MdCode]] [[Read]]

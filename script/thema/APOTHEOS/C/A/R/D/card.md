@@ -4,7 +4,7 @@ func (q *Medium) card(name string, sys bool) map[string]any {
 p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"found": false}}
 sats := []string{}
-for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
+for _, t := range satTypes {if arca.Exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 ct := strings.ToLower(setting(p, "Content"))
 if ct == "" {ct = "md"}
 lines, models := []string{}, []map[string]string{}

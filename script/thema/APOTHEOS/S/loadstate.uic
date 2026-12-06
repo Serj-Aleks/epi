@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Thema-go Func
 l-OOI Links
-r-OOI EpiLines IsEpiParam Medium StatePath
+r-OOI EpiLines IsEpiParam Medium Read StatePath
 l-OOZ West
 r-OOZ
 l-OOT Nord

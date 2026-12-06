@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Cncpt-go Func
 l-OOI Links
-r-OOI ConceptLines IsParam Kind LineKey Names Parse SameTerm
+r-OOI ConceptLines IsParam Kind LineKey Names Parse Read SameTerm
 l-OOZ West
 r-OOZ
 l-OOT Nord

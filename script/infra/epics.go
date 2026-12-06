@@ -1,6 +1,6 @@
 // epi/script/infra/epics.go
 package main
-import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/format")
+import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "os/exec"; "path"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/format")
 // сборка кода из темы (epic): концепт файла — в Taxon File и папка (Script — сама папка script), имя файла — имя концепта, последний «-» — точка (clstr_test-go → clstr_test.go);
 // файл — код концепта файла, за ним трансклюзии {{Имя}} и свои блоки ``` по порядку, построчно; код script — файлы по шаблонам epicGlobs; сверка с файлом побайтно
 // epicC: epic Тема — собрать код из темы и сверить с файлами script; ответ — расхождения строками, пусто — тема совпадает с кодом;
@@ -9,7 +9,7 @@ import ("fmt"; "go/ast"; "go/parser"; "go/token"; "go/types"; "os"; "os/exec"; "
 func (q *Medium) epicC(arg format.Value) (format.Value, bool) {
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("epic Тема — имя темы"); return format.Value{}, false}
 dir := filepath.Join(q.themaRoot(), arg.Text)
-if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}
+if !arca.Exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}
 idx := themeIndex(dir)
 r := epicCheck(idx, q.dir)
 cur, out := format.SameTerm(arg.Text, q.theme), r.out
@@ -31,7 +31,7 @@ for _, p := range idx {
 	if err := epicSame(text, filepath.Join(dir, rel)); err != nil {r.out, r.changed = append(r.out, rel+": "+err.Error()), append(r.changed, rel)}}
 for _, rel := range epicSources(dir) {if !seen[rel] {r.out, r.whole = append(r.out, rel+": нет концепта файла"), false}}
 sort.Strings(r.changed); return r }
-// epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
+// epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, arca, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
 // прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …»), script не меняется
 func (q *Medium) epicBuild(r epicRes) ([]string, bool) {
 gobin, err := exec.LookPath("go")
@@ -39,7 +39,7 @@ if err != nil {return []string{"сборка: нет go"}, false}
 tmp, err := os.MkdirTemp("", "epic-")
 if err != nil {return []string{"сборка: " + err.Error()}, false}
 defer os.RemoveAll(tmp)
-for _, d := range []string{"go.mod", "format", "disp", "infra", "proba", "sdict"} {
+for _, d := range []string{"go.mod", "arca", "format", "disp", "infra", "proba", "sdict"} {
 	if err := copyTree(filepath.Join(q.dir, d), filepath.Join(tmp, d)); err != nil {return []string{"сборка: " + err.Error()}, false}}
 for _, rel := range r.changed {
 	if err := os.MkdirAll(filepath.Dir(filepath.Join(tmp, rel)), 0755); err != nil {return []string{"сборка: " + err.Error()}, false}
@@ -78,7 +78,7 @@ return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
 	if err != nil {return err}
 	if d.IsDir() {return nil}
 	rel, _ := filepath.Rel(src, p)
-	return copyFile(p, filepath.Join(dst, rel)) }) }
+	return arca.CopyFile(p, filepath.Join(dst, rel)) }) }
 // epicFile: файл из концепта файла p (epicPath) — собранный текст, путь от папки script и части (чей код с какой строки; имя — как в трансклюзии, с прописной: со строчной — препозиция); кода в md нет — файл целиком в спутнике того же типа (favicon.svg — в svg); не концепт файла — rel пусто
 func epicFile(idx map[string]string, p string) (string, string, []epicSeg, error) {
 rel := epicPath(p)
@@ -86,7 +86,7 @@ if rel == "" {return "", "", nil, nil}
 code, rest, ok := mdCode(p)
 if !ok {
 	sat := strings.TrimSuffix(p, ".uic") + path.Ext(rel)
-	if b, err := os.ReadFile(sat); err == nil && path.Ext(rel) != ".md" {return string(b), rel, nil, nil}
+	if b, err := arca.Read(sat); err == nil && path.Ext(rel) != ".md" {return string(b), rel, nil, nil}
 	return "", rel, nil, fmt.Errorf("у концепта файла %s нет кода", conceptName(p, ""))}
 own := conceptName(p, "")
 parts, segs, line := []string(nil), []epicSeg(nil), 1
@@ -128,7 +128,7 @@ cut := func(r []rune, end bool) string {
 return fmt.Errorf("строка %d — в теме «%s», в коде «%s»", i+1, cut(x, i >= len(a)), cut(y, i >= len(c))) }
 // mdCode: код концепта — первый блок ``` в начале его md (до строки ```) и текст после блока; нет — false
 func mdCode(p string) (string, string, bool) {
-b, err := os.ReadFile(strings.TrimSuffix(p, ".uic") + ".md")
+b, err := arca.Read(strings.TrimSuffix(p, ".uic") + ".md")
 if err != nil || !strings.HasPrefix(string(b), "```\n") {return "", "", false}
 ls := strings.Split(string(b)[4:], "\n")
 for i, l := range ls {if l == "```" {return strings.Join(ls[:i], "\n"), strings.Join(ls[i+1:], "\n"), true}}

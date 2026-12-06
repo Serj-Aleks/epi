@@ -9,11 +9,11 @@ mark := func(s string) string {return reRefMark.ReplaceAllStringFunc(s, func(m s
 roots := []string{q.themaDir(), filepath.Join(q.dir, "lexic", "radix")}
 if ts, _ := q.themes(); all {roots = roots[1:]; for _, t := range ts {roots = append(roots, filepath.Join(q.themaRoot(), t))}}
 for _, r := range roots {
-	err := filepath.WalkDir(r, func(path string, d os.DirEntry, err error) error {
+	err := arca.Walk(r, func(path string, d os.DirEntry, err error) error {
 		if err != nil {return nil}
 		if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 		if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
-		b, err := os.ReadFile(path)
+		b, err := arca.Read(path)
 		if err != nil {return err}
 		lines, err := conceptLines(b)
 		if err != nil {return nil}
@@ -25,9 +25,9 @@ for _, r := range roots {
 		if changed {if err := q.writeParamLines(path, lines); err != nil {return err}}
 		for _, t := range qwestTypes {
 			sp := strings.TrimSuffix(path, ".uic") + "." + t
-			sb, err := os.ReadFile(sp)
+			sb, err := arca.Read(sp)
 			if err != nil {continue}
-			if v := mark(string(sb)); v != string(sb) {if err := os.WriteFile(sp, []byte(v), 0644); err != nil {return err}}}; return nil})
+			if v := mark(string(sb)); v != string(sb) {if err := arca.Write(sp, []byte(v)); err != nil {return err}}}; return nil})
 	if err != nil {return err}}; return nil }
 ```
-[[ConceptLines]] [[Dedupe]] [[Has]] [[IsParam]] [[LineKey]] [[Medium]] [[QwestTypes]] [[RefKeys]] [[ReRefMark]] [[ReToken]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[Themes]] [[WriteParamLines]]
+[[ConceptLines]] [[Dedupe]] [[Has]] [[IsParam]] [[LineKey]] [[Medium]] [[QwestTypes]] [[Read]] [[RefKeys]] [[ReRefMark]] [[ReToken]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[Themes]] [[Walk]] [[Write]] [[WriteParamLines]]

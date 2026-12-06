@@ -3,7 +3,7 @@
 func (q *Medium) radixFind(query string) []map[string]any {
 ts := qterms(query)
 out := []map[string]any{}
-filepath.WalkDir(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
+arca.Walk(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
 	name := conceptName(p, "")
 	alias := readLink(p, "Alias")
@@ -14,4 +14,4 @@ filepath.WalkDir(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.Dir
 sort.Slice(out, func(i, j int) bool {a, b := out[i]["concepts"].(int), out[j]["concepts"].(int); if a != b {return a > b}; return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
 return out }
 ```
-[[ALess]] [[ConceptName]] [[Medium]] [[Qterms]] [[ReadLink]] [[RootInv]]
+[[ALess]] [[ConceptName]] [[Medium]] [[Qterms]] [[ReadLink]] [[RootInv]] [[Walk]]

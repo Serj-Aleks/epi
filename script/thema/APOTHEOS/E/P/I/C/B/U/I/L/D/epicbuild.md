@@ -1,5 +1,5 @@
 ```
-// epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
+// epicBuild: собранные из темы файлы r.changed — в копию кода script (go.mod, arca, format, disp, infra, proba, sdict), там go vet ./... и тесты format, disp, proba;
 // прошло — файлы в script заменяются, ответ — записанные файлы и true; нет — ошибки по концептам («Концепт, строка N: …»), script не меняется
 func (q *Medium) epicBuild(r epicRes) ([]string, bool) {
 gobin, err := exec.LookPath("go")
@@ -7,7 +7,7 @@ if err != nil {return []string{"сборка: нет go"}, false}
 tmp, err := os.MkdirTemp("", "epic-")
 if err != nil {return []string{"сборка: " + err.Error()}, false}
 defer os.RemoveAll(tmp)
-for _, d := range []string{"go.mod", "format", "disp", "infra", "proba", "sdict"} {
+for _, d := range []string{"go.mod", "arca", "format", "disp", "infra", "proba", "sdict"} {
 	if err := copyTree(filepath.Join(q.dir, d), filepath.Join(tmp, d)); err != nil {return []string{"сборка: " + err.Error()}, false}}
 for _, rel := range r.changed {
 	if err := os.MkdirAll(filepath.Dir(filepath.Join(tmp, rel)), 0755); err != nil {return []string{"сборка: " + err.Error()}, false}

@@ -5,7 +5,7 @@
 func (q *Medium) epicC(arg format.Value) (format.Value, bool) {
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("epic Тема — имя темы"); return format.Value{}, false}
 dir := filepath.Join(q.themaRoot(), arg.Text)
-if !exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}
+if !arca.Exists(dir) {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Text); return format.Value{}, false}
 idx := themeIndex(dir)
 r := epicCheck(idx, q.dir)
 cur, out := format.SameTerm(arg.Text, q.theme), r.out

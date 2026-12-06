@@ -1,6 +1,6 @@
 // epi/script/infra/trnsf.go
 package main
-import ("fmt"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // трансформации концептов: clone, rename, import, union — файлы, спутники и связи
 // clone: clone [ Исходный Новый ] — файл, спутники и img/<имя>.* под новым именем в папку исходного; у активного фрейма имя исходного в теле и параметрах — новое (swapBody)
 // прямые списки — те же, клон — в обратных у их целей (relink); ответ — имя клона
@@ -12,8 +12,8 @@ if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с проп
 if q.conceptPath(name) != "" {q.in.RawErr = fmt.Errorf("концепт %s уже есть", name); return format.Value{}, false}
 dst := filepath.Join(filepath.Dir(src), strings.ToLower(name)+".uic")
 files := conceptFiles(src, dst)
-for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
-for _, f := range files {if err := copyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
+for _, f := range files {if arca.Exists(f[1]) {return format.Value{}, false}}
+for _, f := range files {if err := arca.CopyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
 if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.relink(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
 // swapBody: у фрейма имя old в моделях (тело и параметры) — новое: Old.X → New.X, Old → New (вызов, Ex, значение фрейма); clone — у клона, rename — у всех фреймов темы (swapBodies)
@@ -50,11 +50,11 @@ mark := func(s string) string {return reRefMark.ReplaceAllStringFunc(s, func(m s
 roots := []string{q.themaDir(), filepath.Join(q.dir, "lexic", "radix")}
 if ts, _ := q.themes(); all {roots = roots[1:]; for _, t := range ts {roots = append(roots, filepath.Join(q.themaRoot(), t))}}
 for _, r := range roots {
-	err := filepath.WalkDir(r, func(path string, d os.DirEntry, err error) error {
+	err := arca.Walk(r, func(path string, d os.DirEntry, err error) error {
 		if err != nil {return nil}
 		if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 		if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
-		b, err := os.ReadFile(path)
+		b, err := arca.Read(path)
 		if err != nil {return err}
 		lines, err := conceptLines(b)
 		if err != nil {return nil}
@@ -66,9 +66,9 @@ for _, r := range roots {
 		if changed {if err := q.writeParamLines(path, lines); err != nil {return err}}
 		for _, t := range qwestTypes {
 			sp := strings.TrimSuffix(path, ".uic") + "." + t
-			sb, err := os.ReadFile(sp)
+			sb, err := arca.Read(sp)
 			if err != nil {continue}
-			if v := mark(string(sb)); v != string(sb) {if err := os.WriteFile(sp, []byte(v), 0644); err != nil {return err}}}; return nil})
+			if v := mark(string(sb)); v != string(sb) {if err := arca.Write(sp, []byte(v)); err != nil {return err}}}; return nil})
 	if err != nil {return err}}; return nil }
 // rename: rename [ Старое Новое ] — файлы концепта, спутников и img/<имя>.* под новым именем; в телах активных фреймов темы — новое имя (swapBodies)
 // в той же папке, имя заменяется во всех связях и в контенте, контекст темы заново; ответ — новое имя; концепта в теме нет — корень лексикона
@@ -82,8 +82,8 @@ old := conceptName(src, "")
 dst := filepath.Join(filepath.Dir(src), strings.ToLower(name)+".uic")
 if dst != src {
 	files := conceptFiles(src, dst)
-	for _, f := range files {if exists(f[1]) {return format.Value{}, false}}
-	for _, f := range files {if err := os.Rename(f[0], f[1]); err != nil {return format.Value{}, false}}}
+	for _, f := range files {if arca.Exists(f[1]) {return format.Value{}, false}}
+	for _, f := range files {if err := arca.Move(f[0], f[1]); err != nil {return format.Value{}, false}}}
 if err := q.replaceRefs(old, name, false); err != nil {return format.Value{}, false}
 if err := q.swapBodies(old, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.indexConcepts()
@@ -91,7 +91,7 @@ q.env = disp.NewEnv(nil)
 if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
 // swapBodies: имя old → name в телах и параметрах активных фреймов темы (вызовы, полные имена)
 func (q *Medium) swapBodies(old, name string) error {
-return filepath.WalkDir(q.themaDir(), func(path string, d os.DirEntry, err error) error {
+return arca.Walk(q.themaDir(), func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}; return q.swapBody(path, old, name)}) }
@@ -99,9 +99,9 @@ return filepath.WalkDir(q.themaDir(), func(path string, d os.DirEntry, err error
 func conceptFiles(src, dst string) [][2]string {
 sb, db := strings.TrimSuffix(src, ".uic"), strings.TrimSuffix(dst, ".uic")
 files := [][2]string{{src, dst}}
-for _, t := range satTypes {if exists(sb + "." + t) {files = append(files, [2]string{sb + "." + t, db + "." + t})}}
+for _, t := range satTypes {if arca.Exists(sb + "." + t) {files = append(files, [2]string{sb + "." + t, db + "." + t})}}
 sn, dn := filepath.Join(filepath.Dir(src), "img", filepath.Base(sb)), filepath.Join(filepath.Dir(dst), "img", filepath.Base(db))
-for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if exists(sn + "." + e) {files = append(files, [2]string{sn + "." + e, dn + "." + e})}}; return files }
+for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if arca.Exists(sn + "." + e) {files = append(files, [2]string{sn + "." + e, dn + "." + e})}}; return files }
 // importC: import [ Тема Имя … ] — названные концепты, их синонимы, Taxon и Links (прямые
 // и обратные — по указателю той темы) и ещё уровень связей; имеющиеся в теме пропускаются; файлы по тому же пути; ответ — число перенесённых
 func (q *Medium) importC(arg format.Value) (format.Value, bool) {
@@ -131,15 +131,15 @@ for _, k := range got {
 	rel, _ := filepath.Rel(sdir, sidx[k])
 	dst := filepath.Join(q.themaDir(), rel)
 	files := conceptFiles(sidx[k], dst)
-	if exists(dst) {continue}
-	for _, f := range files {if exists(f[1]) {continue}; os.MkdirAll(filepath.Dir(f[1]), 0755); if err := copyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
+	if arca.Exists(dst) {continue}
+	for _, f := range files {if arca.Exists(f[1]) {continue}; arca.MkDir(filepath.Dir(f[1])); if err := arca.CopyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
 	q.cidx[k] = dst
 	done = append(done, [2]string{conceptName(dst, ""), dst})}
 for _, d := range done {q.relink(d[0], d[1])}; return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(done))}, true }
 // relink: скопированный концепт name (файл dst) — в указатель, его прямые списки — в обратные темы (moveInverse), трансклюзии, контекст
 func (q *Medium) relink(name, dst string) {
 q.cidx[strings.ToLower(name)] = dst
-if b, err := os.ReadFile(dst); err == nil {for l, d := range linkScan(b) {q.moveInverse(l, name, nil, d)}}
+if b, err := arca.Read(dst); err == nil {for l, d := range linkScan(b) {q.moveInverse(l, name, nil, d)}}
 if ns := q.transcl(dst); len(ns) > 0 {q.tidx[strings.ToLower(name)] = ns}
 on, of := q.in.OnParam, q.in.OnFrame
 q.in.OnParam, q.in.OnFrame = nil, nil
@@ -160,7 +160,7 @@ fail := func(err error) (format.Value, bool) {q.in.RawErr = err; return format.V
 main := ns[0]
 if p := q.cidx[strings.ToLower(main)]; p != "" {main = conceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
 if setting(q.conceptFile(main), "Rank") == "" {if err := q.writeConcept(main, "Rank", []format.Value{{Kind: format.Integer, Text: "0"}}); err != nil {return fail(err)}}
-md, _ := os.ReadFile(q.satFile(main, "md", false))
+md, _ := arca.Read(q.satFile(main, "md", false))
 text, refs := strings.TrimRight(string(md), "\n"), ""
 for _, n := range ns[1:] {
 	n = conceptName(q.cidx[strings.ToLower(n)], "")
@@ -194,15 +194,15 @@ for i, v := range vs {
 func (q *Medium) renameRoot(old, name string) (format.Value, bool) {
 rad := filepath.Join(q.dir, "lexic", "radix")
 src := q.letterPath(rad, old)
-if !exists(src) {q.in.RawErr = fmt.Errorf("концепта %s в теме нет, корня в лексиконе нет", old); return format.Value{}, false}
+if !arca.Exists(src) {q.in.RawErr = fmt.Errorf("концепта %s в теме нет, корня в лексиконе нет", old); return format.Value{}, false}
 if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
 dst := q.letterPath(rad, name)
-if exists(dst) && !strings.EqualFold(old, name) {q.in.RawErr = fmt.Errorf("корень %s уже есть", name); return format.Value{}, false}
+if arca.Exists(dst) && !strings.EqualFold(old, name) {q.in.RawErr = fmt.Errorf("корень %s уже есть", name); return format.Value{}, false}
 old = conceptName(src, "")
 if dst != src {
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {return format.Value{}, false}
-	for _, f := range conceptFiles(src, dst) {if err := os.Rename(f[0], f[1]); err != nil {return format.Value{}, false}}
-	for d := filepath.Dir(src); d != rad && os.Remove(d) == nil; d = filepath.Dir(d) {}}
+	if err := arca.MkDir(filepath.Dir(dst)); err != nil {return format.Value{}, false}
+	for _, f := range conceptFiles(src, dst) {if err := arca.Move(f[0], f[1]); err != nil {return format.Value{}, false}}
+	for d := filepath.Dir(src); d != rad && arca.Remove(d) == nil; d = filepath.Dir(d) {}}
 if err := q.replaceRefs(old, name, true); err != nil {return format.Value{}, false}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)

@@ -1,7 +1,7 @@
 ```
 // epi/script/infra/trans.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 ```
 {{TransTokens}}
 {{TransSentences}}

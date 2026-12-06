@@ -13,10 +13,10 @@ for _, cp := range paths {
 	n := conceptName(cp, "")
 	if every(strings.ToLower(n), ts) {out = append(out, map[string]string{"name": n, "type": "", "excerpt": ""})}
 	for _, ty := range qwestTypes {
-		b, err := os.ReadFile(strings.TrimSuffix(cp, ".uic") + "." + ty)
+		b, err := arca.Read(strings.TrimSuffix(cp, ".uic") + "." + ty)
 		if err != nil {continue}
 		text := qtext(string(b))
 		low := strings.ToLower(text)
 		if every(low, ts) {out = append(out, map[string]string{"name": n, "type": ty, "excerpt": excerpt(text, low, ts[0])})}}}; return out }
 ```
-[[ConceptName]] [[ConceptPath]] [[Every]] [[Excerpt]] [[Has]] [[Medium]] [[Qterms]] [[Qtext]] [[QwestTypes]] [[ReadLink]]
+[[ConceptName]] [[ConceptPath]] [[Every]] [[Excerpt]] [[Has]] [[Medium]] [[Qterms]] [[Qtext]] [[QwestTypes]] [[Read]] [[ReadLink]]

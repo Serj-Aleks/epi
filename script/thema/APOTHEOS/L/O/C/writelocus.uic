@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Cncpt-go Func ]
+r-OOO Cncpt-go Func
 l-OOI Links
-r-OOI [ Canon Conceptfiles Conceptpath Copyfile Exists Locus Medium Reimg Themadir Value ]
+r-OOI Canon Catalog ConceptFiles ConceptPath CopyFile Exists Locus Medium MkDir Move ReImg Read Remove ThemaDir Value
 l-OOZ West
 r-OOZ
 l-OOT Nord

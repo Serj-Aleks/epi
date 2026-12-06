@@ -3,13 +3,13 @@
 func (q *Medium) iconFile(name string, sys bool) string {
 if name == "" || strings.ContainsAny(name, "/\\") {return ""}
 roots := []string{q.themaDir()}
-if p := q.pathOf(name, sys); q.inSdict(p) {if s := strings.TrimSuffix(p, ".uic") + ".svg"; exists(s) {return s}; if s := filepath.Join(q.dir, "sdict", "sdict.svg"); exists(s) {return s}}
+if p := q.pathOf(name, sys); q.inSdict(p) {if s := strings.TrimSuffix(p, ".uic") + ".svg"; arca.Exists(s) {return s}; if s := filepath.Join(q.dir, "sdict", "sdict.svg"); arca.Exists(s) {return s}}
 for _, c := range []string{"radix", "preposit"} {roots = append(roots, filepath.Join(q.dir, "lexic", c))}
 base := strings.ToLower(name)
 for _, r := range roots {
 	dir := filepath.Dir(q.letterPath(r, name))
 	if r == q.themaDir() {dir = filepath.Dir(q.conceptFile(name))}
-	if p := filepath.Join(dir, base+".svg"); exists(p) {return p}
-	for _, ext := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", base+"."+ext); exists(p) {return p}}}; return "" }
+	if p := filepath.Join(dir, base+".svg"); arca.Exists(p) {return p}
+	for _, ext := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", base+"."+ext); arca.Exists(p) {return p}}}; return "" }
 ```
 [[ConceptFile]] [[Exists]] [[InSdict]] [[LetterPath]] [[Medium]] [[PathOf]] [[ThemaDir]]

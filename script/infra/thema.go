@@ -1,6 +1,6 @@
 // epi/script/infra/thema.go
 package main
-import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // темы автора: тема — папка thema/<Имя> с протоколом prtcl и концептами (путь из букв имени, строки «Параметр : предикация»)
 // активная тема одна, системный лексикон lexic — общий
 // themaRoot, themaDir: папка тем и папка активной темы
@@ -8,7 +8,7 @@ func (q *Medium) themaRoot() string { return filepath.Join(q.dir, "thema") }
 func (q *Medium) themaDir() string  { return filepath.Join(q.themaRoot(), q.theme) }
 // themes: имена тем по алфавиту
 func (q *Medium) themes() ([]string, error) {
-es, err := os.ReadDir(q.themaRoot())
+es, err := arca.Catalog(q.themaRoot())
 if os.IsNotExist(err) {return nil, nil}
 if err != nil {return nil, err}
 var ts []string
@@ -27,14 +27,14 @@ for _, t := range ts {if format.SameTerm(t, name) {return t, true}}; return "", 
 func (q *Medium) createTheme(name string) error {
 if err := q.checkName(name); err != nil {return err}
 if t, ok := q.themeExists(name); ok {return fmt.Errorf("тема %s уже есть", t)}
-if err := os.MkdirAll(filepath.Join(q.themaRoot(), name, "prtcl"), 0755); err != nil {return err}; return q.switchTheme(name) }
+if err := arca.MkDir(filepath.Join(q.themaRoot(), name, "prtcl")); err != nil {return err}; return q.switchTheme(name) }
 // renameTheme: переименование папки темы; ссылок на имя темы внутри нет; у активной темы — указатель концептов и контекст заново (путь файлов другой, имя может стать или перестать быть системной темой)
 func (q *Medium) renameTheme(old, name string) error {
 if err := q.checkName(name); err != nil {return err}
 cur, ok := q.themeExists(old)
 if !ok {return fmt.Errorf("темы %s нет", old)}
 if t, ok := q.themeExists(name); ok && t != cur {return fmt.Errorf("тема %s уже есть", t)}
-if err := os.Rename(filepath.Join(q.themaRoot(), cur), filepath.Join(q.themaRoot(), name)); err != nil {return err}
+if err := arca.Move(filepath.Join(q.themaRoot(), cur), filepath.Join(q.themaRoot(), name)); err != nil {return err}
 if q.theme != cur {return nil}
 q.theme = name; q.indexConcepts()
 q.env = disp.NewEnv(nil)
@@ -44,9 +44,9 @@ func (q *Medium) switchTheme(name string) error {
 pt, pc := q.theme, q.cur
 back := func(err error) error {
 	q.theme = ""
-	if pt != "" && pt != name && q.switchTheme(pt) == nil && pc != "" && pc != q.cur && exists(q.seans(pc)) {q.switchTo(pc)}; return err}
+	if pt != "" && pt != name && q.switchTheme(pt) == nil && pc != "" && pc != q.cur && arca.Exists(q.seans(pc)) {q.switchTo(pc)}; return err}
 q.theme, q.cur, q.closed, q.turns = name, "", false, nil
-if err := os.MkdirAll(filepath.Join(q.themaDir(), "prtcl"), 0755); err != nil {return back(err)}
+if err := arca.MkDir(filepath.Join(q.themaDir(), "prtcl")); err != nil {return back(err)}
 q.indexConcepts()
 q.in.Unknown = nil
 if err := q.loadIgnor(); err != nil {return back(err)}
@@ -64,7 +64,7 @@ if err != nil || len(ts) == 0 {return err}
 if t, s, p := q.loadState(); t != "" {
 	if cur, ok := q.themeExists(t); ok {
 		if err := q.switchTheme(cur); err == nil {
-			if s != "" && s != q.cur && exists(q.seans(s)) {if err := q.switchTo(s); err != nil {return err}}
+			if s != "" && s != q.cur && arca.Exists(q.seans(s)) {if err := q.switchTo(s); err != nil {return err}}
 			if s == q.cur && !q.resumePendens() && p != nil {q.interrupted(p[0], p[1]); q.saveState()}; return nil} else {log.Printf("тема %s не загрузилась: %v", cur, err); q.theme = ""}}}
 best, last := ts[0], ""
 for _, t := range ts {
@@ -84,10 +84,10 @@ func (q *Medium) saveState() {
 str := func(t string) string {return format.Value{Kind: format.String, Text: t}.String()}
 ls := []string{"Thema : " + str(q.theme), "Seans : " + str(q.cur)}
 if q.pRest != "" {ls = append(ls, "Pendens : "+format.Canon([]format.Value{strList([]string{q.pRest, q.pQuest})}))}
-writeLines(q.statePath(), ls) }
+arca.WriteLines(q.statePath(), ls) }
 func (q *Medium) loadState() (string, string, []string) {
 t, s, p := "", "", []string(nil)
-b, err := os.ReadFile(q.statePath())
+b, err := arca.Read(q.statePath())
 if err != nil {return "", "", nil}
 for _, vs := range disp.EpiLines(b) {
 	if !isEpiParam(vs) || len(vs) != 3 {continue}
@@ -100,7 +100,7 @@ func (q *Medium) indexConcepts() {q.cidx = themeIndex(q.themaDir()); q.inv, q.ri
 // themeIndex: указатель концептов темы в папке dir — имя (строчными) → файл
 func themeIndex(dir string) map[string]string {
 idx := map[string]string{}
-filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+arca.Walk(dir, func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if !d.IsDir() && strings.HasSuffix(path, ".uic") {idx[strings.ToLower(strings.TrimSuffix(d.Name(), ".uic"))] = path}; return nil}); return idx }
@@ -113,8 +113,8 @@ for _, u := range v.Items {q.in.Unknown = append(q.in.Unknown, u.Text)}; return 
 func (q *Medium) themeIcon(name string) string {
 dir := filepath.Join(q.themaRoot(), name)
 for _, n := range []string{name, strings.ToLower(name)} {
-	if p := filepath.Join(dir, n+".svg"); exists(p) {return p}
-	for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", n+"."+e); exists(p) {return p}}}; return "" }
+	if p := filepath.Join(dir, n+".svg"); arca.Exists(p) {return p}
+	for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if p := filepath.Join(dir, "img", n+"."+e); arca.Exists(p) {return p}}}; return "" }
 // themesInfo: темы для карточки темы — имя, картинка, число концептов, таксонов, спутников и сеансов, последний сеанс
 func (q *Medium) themesInfo() []map[string]any {
 ts, _ := q.themes()
@@ -122,10 +122,10 @@ out := []map[string]any{}
 for _, t := range ts {
 	dir := filepath.Join(q.themaRoot(), t)
 	nc, nt, ns, nm, last := 0, 0, 0, 0, ""
-	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+	arca.Walk(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {return nil}
 		if d.IsDir() && d.Name() == "prtcl" {
-			es, _ := os.ReadDir(path)
+			es, _ := arca.Catalog(path)
 			for _, e := range es {if strings.HasPrefix(e.Name(), "seans-") {nm++; if e.Name() > last {last = e.Name()}}}; return filepath.SkipDir}
 		if d.IsDir() || filepath.Dir(path) == dir {return nil}
 		if strings.HasSuffix(path, ".uic") {nc++; if setting(path, "Rank") != "" {nt++}} else {ns++}; return nil})

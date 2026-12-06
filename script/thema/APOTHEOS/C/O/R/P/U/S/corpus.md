@@ -7,7 +7,7 @@
 func (q *Medium) corpus(name string, args map[string]string, sys bool) map[string]any {
 p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"error": "концепта " + name + " нет"}}
-b, err := os.ReadFile(p)
+b, err := arca.Read(p)
 if err != nil {return map[string]any{"error": err.Error()}}
 lines, err := conceptLines(b)
 if err != nil {return map[string]any{"error": err.Error()}}
@@ -50,4 +50,4 @@ if err := fresh(); err != nil {out["error"] = err.Error(); return out}
 s, bad := show(q.in.Run(out["name"].(string), q.env))
 out["result"], out["rerror"] = s, bad; return out }
 ```
-[[BodyLines]] [[Canon]] [[ConceptLines]] [[ConceptName]] [[ImplLeft]] [[IsParam]] [[Kind]] [[Limit]] [[LineKey]] [[LoadAliases]] [[LoadConcepts]] [[LoadConceptsIn]] [[Medium]] [[Names]] [[New]] [[NewEnv]] [[Parse]] [[Pathof]] [[Run]] [[SameTerm]] [[Value]]
+[[BodyLines]] [[Canon]] [[ConceptLines]] [[ConceptName]] [[ImplLeft]] [[IsParam]] [[Kind]] [[Limit]] [[LineKey]] [[LoadAliases]] [[LoadConcepts]] [[LoadConceptsIn]] [[Medium]] [[Names]] [[New]] [[NewEnv]] [[Parse]] [[Pathof]] [[Read]] [[Run]] [[SameTerm]] [[Value]]

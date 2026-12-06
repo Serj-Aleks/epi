@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Trnsf-go Func
 l-OOI Links
-r-OOI ConceptFile ConceptName Has IndexConcepts Kind ListBlock LoadAliases LoadConcepts Medium NewEnv ReadLink SatFile Setting Value WriteBody WriteConcept WriteSat
+r-OOI ConceptFile ConceptName Has IndexConcepts Kind ListBlock LoadAliases LoadConcepts Medium NewEnv Read ReadLink SatFile Setting Value WriteBody WriteConcept WriteSat
 l-OOZ West
 r-OOZ
 l-OOT Nord

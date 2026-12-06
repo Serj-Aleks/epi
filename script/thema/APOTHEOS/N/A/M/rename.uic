@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Trnsf-go Func ]
+r-OOO Trnsf-go Func
 l-OOI Links
-r-OOI [ Capital CheckName ConceptFiles ConceptName ConceptPath Exists IndexConcepts Kind LoadAliases LoadConcepts Medium NewEnv RenameRoot ReplaceRefs SwapBodies Value ]
+r-OOI Capital Checkname ConceptFiles ConceptName ConceptPath Exists IndexConcepts Kind LoadAliases LoadConcepts Medium Move NewEnv Renameroot Replacerefs SwapBodies Value
 l-OOZ West
 r-OOZ
 l-OOT Nord

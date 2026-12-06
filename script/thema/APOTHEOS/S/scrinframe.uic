@@ -1,8 +1,8 @@
 l-OOO Links
-r-OOO [ Frame Interp Kind None Prep ScrinPath Text Value ]
+r-OOO Catalog Frame Info Interp Kind MkDir Move None Prep Read Remove ScrinPath Text Value Write
 l-OOI Nord
 r-OOI Transcl
 l-OOZ N-west
 r-OOZ Links
 l-OOT Taxon
-r-OOT [ Scrin-go Func ]
+r-OOT Scrin-go Func

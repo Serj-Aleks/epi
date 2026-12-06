@@ -16,7 +16,7 @@ q.in.OnParam = q.writeConcept
 q.in.OnFrame = func(name string, body []format.Value) {if err := q.writeBody(name, body); err != nil {log.Print(err)}}
 q.in.OnAlias = func(name, target string) {
 	if q.in.FrameOf(name) != nil {return}
-	if err := writeLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
+	if err := arca.WriteLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
 q.env = disp.NewEnv(nil)
 if err := q.loadAliases(); err != nil {return nil, err}
 if err := q.startTheme(); err != nil {return nil, err}; return q, nil }

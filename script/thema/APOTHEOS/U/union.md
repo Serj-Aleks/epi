@@ -14,7 +14,7 @@ fail := func(err error) (format.Value, bool) {q.in.RawErr = err; return format.V
 main := ns[0]
 if p := q.cidx[strings.ToLower(main)]; p != "" {main = conceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
 if setting(q.conceptFile(main), "Rank") == "" {if err := q.writeConcept(main, "Rank", []format.Value{{Kind: format.Integer, Text: "0"}}); err != nil {return fail(err)}}
-md, _ := os.ReadFile(q.satFile(main, "md", false))
+md, _ := arca.Read(q.satFile(main, "md", false))
 text, refs := strings.TrimRight(string(md), "\n"), ""
 for _, n := range ns[1:] {
 	n = conceptName(q.cidx[strings.ToLower(n)], "")
@@ -28,4 +28,4 @@ q.indexConcepts()
 q.env = disp.NewEnv(nil)
 if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
 ```
-[[ConceptFile]] [[ConceptName]] [[Has]] [[IndexConcepts]] [[Kind]] [[ListBlock]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[NewEnv]] [[ReadLink]] [[SatFile]] [[Setting]] [[Value]] [[WriteBody]] [[WriteConcept]] [[WriteSat]]
+[[ConceptFile]] [[ConceptName]] [[Has]] [[IndexConcepts]] [[Kind]] [[ListBlock]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[NewEnv]] [[Read]] [[ReadLink]] [[SatFile]] [[Setting]] [[Value]] [[WriteBody]] [[WriteConcept]] [[WriteSat]]

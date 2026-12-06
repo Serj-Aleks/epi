@@ -4,9 +4,9 @@ func (q *Medium) paramValues() map[string]any {
 vals := map[string][]string{}
 p := q.sdictFile("Spectr")
 out := map[string]any{"values": vals, "plura": settingList(p, "Plura")}
-b, err := os.ReadFile(p)
+b, err := arca.Read(p)
 if err != nil {return out}
 ls, _ := conceptLines(b)
 for _, l := range ls {if k := disp.LineKey(l); disp.IsParam(l) && !format.SameTerm(k, "Plura") {vals[k] = settingList(p, k)}}; return out }
 ```
-[[ConceptLines]] [[IsParam]] [[LineKey]] [[Medium]] [[SameTerm]] [[SdictFile]] [[SettingList]]
+[[ConceptLines]] [[IsParam]] [[LineKey]] [[Medium]] [[Read]] [[SameTerm]] [[SdictFile]] [[SettingList]]

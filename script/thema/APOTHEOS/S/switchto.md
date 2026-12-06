@@ -2,9 +2,9 @@
 // switchTo: сделать сеанс текущим; строки сеанса — модели «[ предикация ] -> интерпретация» (ошибка — «-> mistk "текст"»), диалог показывается
 // каким был, заново не выполняется; строка, которую грамматика не читает, — как текст с ошибкой
 func (q *Medium) switchTo(name string) error {
-st, err := os.Stat(q.seans(name))
+st, err := arca.Info(q.seans(name))
 if err != nil {return err}
-b, err := os.ReadFile(q.seans(name))
+b, err := arca.Read(q.seans(name))
 if err != nil {return err}
 var turns []Turn
 for i, vs := range disp.EpiLines(b) {
@@ -20,4 +20,4 @@ for i, vs := range disp.EpiLines(b) {
 	turns = append(turns, t)}
 q.cur, q.closed, q.turns = name, st.Mode().Perm()&0200 == 0, turns; q.saveState(); return nil }
 ```
-[[Canon]] [[EpiLines]] [[Kind]] [[Medium]] [[SaveState]] [[Seans]] [[Turn]]
+[[Canon]] [[EpiLines]] [[Info]] [[Kind]] [[Medium]] [[Read]] [[SaveState]] [[Seans]] [[Turn]]

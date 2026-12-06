@@ -37,7 +37,7 @@ if req.URL.Path == "/api/pvalues" {json.NewEncoder(w).Encode(q.paramValues()); r
 if req.URL.Path == "/api/dict" {json.NewEncoder(w).Encode(q.dict(req.URL.Query().Get("name"))); return}
 if req.URL.Path == "/api/themes" {json.NewEncoder(w).Encode(q.themesInfo()); return}
 if req.URL.Path == "/api/sdict" {json.NewEncoder(w).Encode(q.sdictList()); return}
-if req.URL.Path == "/api/sdicticon" {p := filepath.Join(q.dir, "sdict", "sdict.svg"); if !exists(p) {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, p); return}
+if req.URL.Path == "/api/sdicticon" {p := filepath.Join(q.dir, "sdict", "sdict.svg"); if !arca.Exists(p) {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, p); return}
 if req.URL.Path == "/api/themeicon" {n := req.URL.Query().Get("name"); if _, ok := q.themeExists(n); !ok || q.themeIcon(n) == "" {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, q.themeIcon(n)); return}
 if req.URL.Path == "/api/process" {json.NewEncoder(w).Encode(q.process(req.URL.Query().Get("name"))); return}
 if req.URL.Path == "/api/corpus" {a := map[string]string{}; for k, v := range req.URL.Query() {if r, ok := strings.CutPrefix(k, "a."); ok && len(v) > 0 {a[r] = v[0]}}; json.NewEncoder(w).Encode(q.corpus(req.URL.Query().Get("name"), a, req.URL.Query().Get("sys") == "1")); return}
@@ -50,7 +50,7 @@ if req.URL.Path == "/api/situation" {
 if req.URL.Path == "/api/sat" {
 	if req.Method == http.MethodGet {
 		p := q.satFile(req.URL.Query().Get("name"), req.URL.Query().Get("ext"), req.URL.Query().Get("sys") == "1")
-		b, err := os.ReadFile(p)
+		b, err := arca.Read(p)
 		if p == "" || err != nil && !os.IsNotExist(err) {fail(http.StatusNotFound, "нет спутника"); return}
 		out := map[string]string{"text": string(b)}
 		if req.URL.Query().Get("html") != "" && req.URL.Query().Get("ext") == "md" {
@@ -98,7 +98,7 @@ case "/api/open":
 	json.NewEncoder(w).Encode(q.state())
 case "/api/close":
 	if q.cur == "" || q.closed {fail(http.StatusConflict, "открытого сеанса нет"); return}
-	if err := os.Chmod(q.seans(q.cur), 0444); err != nil {fail(http.StatusInternalServerError, err.Error()); return}
+	if err := arca.Lock(q.seans(q.cur)); err != nil {fail(http.StatusInternalServerError, err.Error()); return}
 	q.closed = true
 	json.NewEncoder(w).Encode(q.state())
 case "/api/eval":
@@ -117,4 +117,4 @@ case "/api/answer":
 default:
 	http.NotFound(w, req)} }
 ```
-[[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Value]] [[Wait]] [[WriteSat]]
+[[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Lock]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[Read]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Value]] [[Wait]] [[WriteSat]]

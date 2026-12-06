@@ -5,4 +5,4 @@ r-OOI Transcl
 l-OOZ N-west
 r-OOZ Links
 l-OOT Links
-r-OOT CheckName ConceptFiles ConceptName Exists IndexConcepts Kind LetterPath LoadAliases LoadConcepts Medium NewEnv ReplaceRefs Value
+r-OOT Checkname ConceptFiles ConceptName Exists IndexConcepts Kind LetterPath LoadAliases LoadConcepts Medium MkDir Move NewEnv Remove Replacerefs Value

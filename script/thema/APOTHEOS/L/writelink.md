@@ -11,8 +11,8 @@ q.known(path)
 f := conceptName(path, "")
 for _, t := range d {
 	tp := q.targetPath(root, t)
-	if !exists(tp) && !strict {if err := writeLines(tp, nil); err != nil {return err}}
-	if exists(tp) {q.known(tp)}}
+	if !arca.Exists(tp) && !strict {if err := arca.WriteLines(tp, nil); err != nil {return err}}
+	if arca.Exists(tp) {q.known(tp)}}
 q.moveInverse(param, f, old, d); return nil }
 ```
 [[ConceptFile]] [[ConceptName]] [[ConceptPath]] [[Exists]] [[InSdict]] [[Known]] [[Medium]] [[MoveInverse]] [[Names]] [[ReadLink]] [[SameTerm]] [[TargetPath]] [[Value]] [[WriteLines]] [[WriteLists]]

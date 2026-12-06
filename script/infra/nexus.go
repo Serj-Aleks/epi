@@ -1,6 +1,6 @@
 // epi/script/infra/nexus.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // связи концептов — Taxon, Links, Attrib, Preposit, Radix; в файле — только прямой список (Жёлтый.Taxon : [ Цвет ]);
 // обратный вычисляется: у темы — указатель в памяти (invIndex), у корней лексикона — по всем темам (radixIndex)
 // linkRoot: где цели связи — Taxon, Links, Attrib, Preposit в теме; Radix — в теме, если есть, иначе в lexic
@@ -10,7 +10,7 @@ case "Taxon", "Links", "Attrib", "Preposit": return q.themaDir(), true
 case "Radix": return filepath.Join(q.dir, "lexic", "radix"), true}; return "", false }
 // targetPath: файл цели t связи: концепт темы, если он есть, иначе — в root
 func (q *Medium) targetPath(root, t string) string {
-if p := q.conceptFile(t); exists(p) {return p}; return q.letterPath(root, t) }
+if p := q.conceptFile(t); arca.Exists(p) {return p}; return q.letterPath(root, t) }
 // names: имена из предикации — блок [ A B ] или термы
 func names(vs []format.Value) []string {
 var ns []string
@@ -18,7 +18,7 @@ for _, v := range vs {
 	if v.Kind == format.Array {ns = append(ns, names(v.Items)...)} else if v.Kind == format.Term {ns = append(ns, v.Text)}}; return ns }
 // readLink: прямой список связи (и синонимов Alias) param в файле концепта path
 func readLink(path, param string) []string {
-b, err := os.ReadFile(path)
+b, err := arca.Read(path)
 if err != nil {return nil}
 lines, err := conceptLines(b)
 if err != nil {return nil}
@@ -44,7 +44,7 @@ for i := 0; i+1 < len(ls); i++ {
 func invIndex(files map[string]string) map[string]map[string][]string {
 inv := map[string]map[string][]string{}
 for _, p := range files {
-	b, err := os.ReadFile(p)
+	b, err := arca.Read(p)
 	if err != nil {continue}
 	n := conceptName(p, "")
 	for l, ts := range linkScan(b) {
@@ -100,14 +100,14 @@ q.known(path)
 f := conceptName(path, "")
 for _, t := range d {
 	tp := q.targetPath(root, t)
-	if !exists(tp) && !strict {if err := writeLines(tp, nil); err != nil {return err}}
-	if exists(tp) {q.known(tp)}}
+	if !arca.Exists(tp) && !strict {if err := arca.WriteLines(tp, nil); err != nil {return err}}
+	if arca.Exists(tp) {q.known(tp)}}
 q.moveInverse(param, f, old, d); return nil }
 // nexusData: синонимы и связи концепта name (прямой и обратный списки) по файлам темы и лексикона; найден ли концепт
 func (q *Medium) nexusData(name string) ([]string, map[string][2][]string, bool) {
 paths := []string{q.conceptFile(name), q.letterPath(filepath.Join(q.dir, "lexic", "radix"), name)}
 found := false
-for _, p := range paths {if exists(p) {found = true}}
+for _, p := range paths {if arca.Exists(p) {found = true}}
 var alias []string
 for _, p := range paths {pa := readLink(p, "Alias"); alias = append(alias, pa...)}
 links := map[string][2][]string{}

@@ -1,6 +1,6 @@
 // epi/script/infra/main.go
 package main
-import ("encoding/json"; "flag"; "fmt"; "log"; "net/http"; "os"; "path/filepath"; "runtime"; "strings"; "time"; "epi/script/disp"; "epi/script/format")
+import ("encoding/json"; "flag"; "fmt"; "log"; "net/http"; "os"; "path/filepath"; "runtime"; "strings"; "time"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // сервер панели — интерфейс среды: строка предикаций в браузере, ответ диспетчера — следующей строкой диалога
 // данные в папке script: sdict — системный словарь: системные фреймы и описания интерпретаторов (с кодом, апдейт заменяет), lexic — лексикон, thema — темы автора (концепты и протокол prtcl)
 // запуск из папки script: go run ./infra [-addr localhost:5832]
@@ -21,7 +21,7 @@ q.in.OnParam = q.writeConcept
 q.in.OnFrame = func(name string, body []format.Value) {if err := q.writeBody(name, body); err != nil {log.Print(err)}}
 q.in.OnAlias = func(name, target string) {
 	if q.in.FrameOf(name) != nil {return}
-	if err := writeLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
+	if err := arca.WriteLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
 q.env = disp.NewEnv(nil)
 if err := q.loadAliases(); err != nil {return nil, err}
 if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
@@ -63,7 +63,7 @@ if req.URL.Path == "/api/pvalues" {json.NewEncoder(w).Encode(q.paramValues()); r
 if req.URL.Path == "/api/dict" {json.NewEncoder(w).Encode(q.dict(req.URL.Query().Get("name"))); return}
 if req.URL.Path == "/api/themes" {json.NewEncoder(w).Encode(q.themesInfo()); return}
 if req.URL.Path == "/api/sdict" {json.NewEncoder(w).Encode(q.sdictList()); return}
-if req.URL.Path == "/api/sdicticon" {p := filepath.Join(q.dir, "sdict", "sdict.svg"); if !exists(p) {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, p); return}
+if req.URL.Path == "/api/sdicticon" {p := filepath.Join(q.dir, "sdict", "sdict.svg"); if !arca.Exists(p) {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, p); return}
 if req.URL.Path == "/api/themeicon" {n := req.URL.Query().Get("name"); if _, ok := q.themeExists(n); !ok || q.themeIcon(n) == "" {http.NotFound(w, req); return}; w.Header().Del("Content-Type"); http.ServeFile(w, req, q.themeIcon(n)); return}
 if req.URL.Path == "/api/process" {json.NewEncoder(w).Encode(q.process(req.URL.Query().Get("name"))); return}
 if req.URL.Path == "/api/corpus" {a := map[string]string{}; for k, v := range req.URL.Query() {if r, ok := strings.CutPrefix(k, "a."); ok && len(v) > 0 {a[r] = v[0]}}; json.NewEncoder(w).Encode(q.corpus(req.URL.Query().Get("name"), a, req.URL.Query().Get("sys") == "1")); return}
@@ -76,7 +76,7 @@ if req.URL.Path == "/api/situation" {
 if req.URL.Path == "/api/sat" {
 	if req.Method == http.MethodGet {
 		p := q.satFile(req.URL.Query().Get("name"), req.URL.Query().Get("ext"), req.URL.Query().Get("sys") == "1")
-		b, err := os.ReadFile(p)
+		b, err := arca.Read(p)
 		if p == "" || err != nil && !os.IsNotExist(err) {fail(http.StatusNotFound, "нет спутника"); return}
 		out := map[string]string{"text": string(b)}
 		if req.URL.Query().Get("html") != "" && req.URL.Query().Get("ext") == "md" {
@@ -124,7 +124,7 @@ case "/api/open":
 	json.NewEncoder(w).Encode(q.state())
 case "/api/close":
 	if q.cur == "" || q.closed {fail(http.StatusConflict, "открытого сеанса нет"); return}
-	if err := os.Chmod(q.seans(q.cur), 0444); err != nil {fail(http.StatusInternalServerError, err.Error()); return}
+	if err := arca.Lock(q.seans(q.cur)); err != nil {fail(http.StatusInternalServerError, err.Error()); return}
 	q.closed = true
 	json.NewEncoder(w).Encode(q.state())
 case "/api/eval":

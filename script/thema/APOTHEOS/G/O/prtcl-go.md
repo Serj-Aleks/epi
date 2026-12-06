@@ -1,7 +1,7 @@
 ```
 // epi/script/infra/prtcl.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 ```
 {{Ignor}}
@@ -10,7 +10,6 @@ import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/d
 {{SwitchTo}}
 {{NewSeans}}
 {{Record}}
-{{AppendFile}}
 {{EpiParam}}
 {{WriteEpiParam}}
 {{IsEpiParam}}

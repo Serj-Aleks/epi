@@ -28,10 +28,10 @@ for _, k := range got {
 	rel, _ := filepath.Rel(sdir, sidx[k])
 	dst := filepath.Join(q.themaDir(), rel)
 	files := conceptFiles(sidx[k], dst)
-	if exists(dst) {continue}
-	for _, f := range files {if exists(f[1]) {continue}; os.MkdirAll(filepath.Dir(f[1]), 0755); if err := copyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
+	if arca.Exists(dst) {continue}
+	for _, f := range files {if arca.Exists(f[1]) {continue}; arca.MkDir(filepath.Dir(f[1])); if err := arca.CopyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
 	q.cidx[k] = dst
 	done = append(done, [2]string{conceptName(dst, ""), dst})}
 for _, d := range done {q.relink(d[0], d[1])}; return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(done))}, true }
 ```
-[[ConceptFiles]] [[ConceptName]] [[CopyFile]] [[Exists]] [[InvIndex]] [[Kind]] [[Medium]] [[ReadLink]] [[Relink]] [[ThemaDir]] [[ThemaRoot]] [[ThemeExists]] [[ThemeIndex]] [[Value]]
+[[ConceptFiles]] [[ConceptName]] [[CopyFile]] [[Exists]] [[InvIndex]] [[Kind]] [[Medium]] [[MkDir]] [[ReadLink]] [[Relink]] [[ThemaDir]] [[ThemaRoot]] [[ThemeExists]] [[ThemeIndex]] [[Value]]

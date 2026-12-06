@@ -1,6 +1,6 @@
 // epi/script/infra/prtcl.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // протокол темы: сеансы, ignor, запись шагов диалога, интерпретация с вопросами в браузер, состояние
 // ignor, seans: файлы протокола темы
 func (q *Medium) ignor() string            { return filepath.Join(q.themaDir(), "prtcl", "ignor.epi") }
@@ -15,9 +15,9 @@ for _, p := range v.Items {if len(p.Items) == 2 {ss = append(ss, SeansRow{Name: 
 // switchTo: сделать сеанс текущим; строки сеанса — модели «[ предикация ] -> интерпретация» (ошибка — «-> mistk "текст"»), диалог показывается
 // каким был, заново не выполняется; строка, которую грамматика не читает, — как текст с ошибкой
 func (q *Medium) switchTo(name string) error {
-st, err := os.Stat(q.seans(name))
+st, err := arca.Info(q.seans(name))
 if err != nil {return err}
-b, err := os.ReadFile(q.seans(name))
+b, err := arca.Read(q.seans(name))
 if err != nil {return err}
 var turns []Turn
 for i, vs := range disp.EpiLines(b) {
@@ -37,33 +37,28 @@ func (q *Medium) newSeans() error {
 v, err := q.core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, q.cenv)
 if err != nil || v.Kind != format.String {return fmt.Errorf("системный фрейм Novus (имя сеанса) не ответил: %v", err)}
 name := v.Text
-if st, err := os.Stat(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := os.WriteFile(q.seans(name), nil, 0644); err != nil {return err}; return q.switchTo(name) }
+if st, err := arca.Info(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := arca.Write(q.seans(name), nil); err != nil {return err}; return q.switchTo(name) }
 // record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация» — системный фрейм Versus (нечитаемое и ошибка — строками, ошибка — «-> mistk "текст"»); не ответил — строка как есть (в журнал)
 func (q *Medium) record(t Turn) string {
 e := "@false"
 if t.Error {e = "@true"}
 v, err := q.core.Invoke("Versus", []format.Value{{Kind: format.String, Text: t.Pred}, {Kind: format.String, Text: t.Answer}, {Kind: format.Literal, Text: e}}, q.cenv)
 if err != nil || v.Kind != format.String {log.Printf("Versus: %v", err); return t.Pred + " -> " + t.Answer + "\n"}; return v.Text }
-// appendFile: дописать текст в файл
-func appendFile(path, text string) error {
-f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-if err != nil {return err}
-if _, err := f.WriteString(text); err != nil {f.Close(); return err}; return f.Close() }
 // epiParam: значение параметра key в потоке предикаций path («Ключ : значение»); нет — false
 func epiParam(path, key string) ([]format.Value, bool) {
-b, err := os.ReadFile(path)
+b, err := arca.Read(path)
 if err != nil {return nil, false}
 for _, vs := range disp.EpiLines(b) {if isEpiParam(vs) && format.SameTerm(vs[0].Text, key) {return vs[2:], true}}; return nil, false }
 // writeEpiParam: «Ключ : значение» в потоке предикаций path — заменяет строку параметра key или дописывается
 func writeEpiParam(path, key string, v []format.Value) error {
 line, found := key+" : "+format.Canon(v), false
 var ls []string
-if b, err := os.ReadFile(path); err == nil {
+if b, err := arca.Read(path); err == nil {
 	for _, l := range strings.Split(string(b), "\n") {
 		if strings.TrimSpace(l) == "" {continue}
 		if vs, err := format.Parse(l); err == nil && isEpiParam(vs) && format.SameTerm(vs[0].Text, key) {if found {continue}; l, found = line, true}
 		ls = append(ls, l)}}
-if !found {ls = append(ls, line)}; return writeLines(path, ls) }
+if !found {ls = append(ls, line)}; return arca.WriteLines(path, ls) }
 // isEpiParam: предикация — «Ключ : значение»
 func isEpiParam(vs []format.Value) bool { return len(vs) > 2 && vs[1].Kind == format.Op && vs[1].Text == ":" }
 // start: интерпретация в отдельной горутине — вопросы диспетчера уходят в браузер, ответы возвращаются
@@ -85,7 +80,7 @@ q.choose = func(text string, opts []string) string {q.dropPendens(); r.questions
 // addTurn: ход — в задание, в диалог и сразу в сеанс
 func (r *job) addTurn(q *Medium, t Turn) {
 r.turns, q.turns = append(r.turns, t), append(q.turns, t)
-if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)} }
+if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)} }
 // runPreds: предикации строки по очереди, на каждую — ход; first — значение первой уже идёт (продолжение снимка, Contin);
 // в конце нераспознанное — в ignor.epi как есть, нечитаемое — строкой; снимка больше нет
 func (q *Medium) runPreds(r *job, preds []string, first func() (format.Value, error)) {
@@ -101,7 +96,7 @@ for i, p := range preds {
 for _, u := range q.in.Unknown[min(r.known, len(q.in.Unknown)):] {
 	line := u
 	if _, err := format.Parse(u); err != nil {line = format.Value{Kind: format.String, Text: u}.String()}
-	if e := appendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
+	if e := arca.AppendFile(q.ignor(), line+"\n"); e != nil {log.Print(e)}}
 q.dropPendens()
 r.done <- r.turns }
 // savePendens: снимок машины перед вопросом — в pendens.uic моделями: тема, сеанс, предикация с вопросом и оставшиеся в строке (Rest), сколько нераспознанного было до задания (Known), затем машина (Snap);
@@ -111,7 +106,7 @@ var rest []format.Value
 for _, p := range r.rest {rest = append(rest, format.Value{Kind: format.String, Text: p})}
 head := []disp.Model{{L: "Thema", R: format.Value{Kind: format.String, Text: q.theme}.String()}, {L: "Seans", R: format.Value{Kind: format.String, Text: q.cur}.String()}, {L: "Rest", R: format.Canon(rest)}, {L: "Known", R: strconv.Itoa(r.known)}}
 ms, ok, err := q.in.Snap(q.env, head, q.gauss)
-if err == nil && ok {err = writeLines(q.pendensPath(), disp.ModelsText(ms, nil))}
+if err == nil && ok {err = arca.WriteLines(q.pendensPath(), disp.ModelsText(ms, nil))}
 if err != nil {log.Printf("pendens.uic: %v", err)}
 if !ok || err != nil {q.dropPendens()} }
 // gauss: гаусс-индекс номера n длиной w (Gindx)
@@ -121,7 +116,7 @@ if err != nil {return "", err}
 if v.Kind != format.String {return "", fmt.Errorf("Gindx: не индекс: %s", v)}; return v.Text, nil }
 // dropPendens: снимка нет
 func (q *Medium) dropPendens() {
-if err := os.Remove(q.pendensPath()); err != nil && !os.IsNotExist(err) {log.Print(err)} }
+if err := arca.Remove(q.pendensPath()); err != nil && !os.IsNotExist(err) {log.Print(err)} }
 // resumePendens: при запуске — снимок той же темы и сеанса: машина восстанавливается, вопрос задаётся снова, строка выполняется дальше; нет или не восстановился — false
 func (q *Medium) resumePendens() bool {
 ms, _, err := readModelsAt(q.pendensPath())
@@ -155,7 +150,7 @@ case ts := <-r.done:
 func (q *Medium) interrupted(rest, quest string) {
 t := Turn{Pred: rest, Answer: "прервано перезапуском сервера на вопросе: " + quest, Error: true}
 if q.closed {log.Printf("сеанс %s закрыт — прерванное не записано: %s", q.cur, rest); return}
-if err := appendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return}
+if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return}
 q.turns = append(q.turns, t) }
 // state: темы, сеансы, диалог, ожидающий вопрос (страницу можно перезагрузить, не потеряв его) и типы спутников
 func (q *Medium) state() map[string]any {

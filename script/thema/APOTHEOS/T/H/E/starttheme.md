@@ -7,7 +7,7 @@ if err != nil || len(ts) == 0 {return err}
 if t, s, p := q.loadState(); t != "" {
 	if cur, ok := q.themeExists(t); ok {
 		if err := q.switchTheme(cur); err == nil {
-			if s != "" && s != q.cur && exists(q.seans(s)) {if err := q.switchTo(s); err != nil {return err}}
+			if s != "" && s != q.cur && arca.Exists(q.seans(s)) {if err := q.switchTo(s); err != nil {return err}}
 			if s == q.cur && !q.resumePendens() && p != nil {q.interrupted(p[0], p[1]); q.saveState()}; return nil} else {log.Printf("тема %s не загрузилась: %v", cur, err); q.theme = ""}}}
 best, last := ts[0], ""
 for _, t := range ts {

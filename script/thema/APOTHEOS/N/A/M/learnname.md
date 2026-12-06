@@ -4,7 +4,7 @@ func (q *Medium) learnName(root, w, name string, idx map[string]string) bool {
 if q.checkName(name) != nil {return false}
 path := q.letterPath(root, name)
 if strings.EqualFold(name, w) {
-	if !exists(path) {if err := writeLines(path, nil); err != nil {return false}}
+	if !arca.Exists(path) {if err := arca.WriteLines(path, nil); err != nil {return false}}
 	idx[w] = name; return true}
 var al []format.Value
 for k, n := range idx {if n == name && !strings.EqualFold(k, name) {al = append(al, format.Value{Kind: format.Term, Text: k})}}

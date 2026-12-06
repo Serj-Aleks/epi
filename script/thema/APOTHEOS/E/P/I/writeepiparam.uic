@@ -1,4 +1,4 @@
 l-OOO Taxon
 r-OOO Prtcl-go Func
 l-OOI Links
-r-OOI Canon IsEpiParam Parse SameTerm Value WriteLines
+r-OOI Canon IsEpiParam Parse Read SameTerm Value WriteLines

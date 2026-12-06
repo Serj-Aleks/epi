@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Trnsf-go Func
 l-OOI Links
-r-OOI ConceptLines Dedupe Has IsParam LineKey Medium QwestTypes ReRefMark ReToken RefKeys SameTerm ThemaDir ThemaRoot Themes WriteParamLines
+r-OOI ConceptLines Dedupe Has IsParam LineKey Medium QwestTypes ReRefMark ReToken Read RefKeys SameTerm ThemaDir ThemaRoot Themes Walk Write WriteParamLines
 l-OOZ West
 r-OOZ
 l-OOT Nord

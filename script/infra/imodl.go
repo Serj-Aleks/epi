@@ -1,7 +1,7 @@
 // epi/script/infra/imodl.go
 // imodl: запись моделей в файл концепта (модели — disp/dmodl.go): индексы новых моделей (Gindx), параметры строками «Имя : значение»
 package main
-import ("fmt"; "log"; "os"; "strings"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // (q) indexModels: модели без индекса — следующие свободные после наибольшего (Gindx)
 func (q *Medium) indexModels(ms []disp.Model) error {
 next := 0
@@ -22,10 +22,10 @@ if v.Kind != format.Integer {return 0, false}
 _, err := fmt.Sscan(v.Text, &n); return n, err == nil }
 // writeModels: модели в файл концепта path (индексы — indexModels)
 func (q *Medium) writeModels(path string, ms []disp.Model, legacy []string) error {
-if err := q.indexModels(ms); err != nil {return err}; return writeLines(path, disp.ModelsText(ms, legacy)) }
+if err := q.indexModels(ms); err != nil {return err}; return arca.WriteLines(path, disp.ModelsText(ms, legacy)) }
 // readModelsAt: модели файла концепта path; нет файла — пусто
 func readModelsAt(path string) ([]disp.Model, []string, error) {
-b, err := os.ReadFile(path)
+b, err := arca.Read(path)
 if os.IsNotExist(err) {return nil, nil, nil}
 if err != nil {return nil, nil, err}
 ms, legacy, err := disp.ReadModels(b)

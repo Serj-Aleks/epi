@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Func Nexus-go
 l-OOI Links
-r-OOI ConceptName Has LinkScan
+r-OOI ConceptName Has LinkScan Read
 l-OOZ West
 r-OOZ
 l-OOT Nord

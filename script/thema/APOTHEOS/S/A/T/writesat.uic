@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Satel-go Func
 l-OOI Links
-r-OOI ConceptFile ConceptName ConceptPath InSdict Invoke Kind LoadAliases LoadConcepts Medium NewEnv SatFile ThemaDir Transcl Value WriteLink
+r-OOI ConceptFile ConceptName ConceptPath InSdict Invoke Kind LoadAliases LoadConcepts Medium MkDir NewEnv Read SatFile ThemaDir Transcl Value Write Writelink
 l-OOZ West
 r-OOZ
 l-OOT Nord

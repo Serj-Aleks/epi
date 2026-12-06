@@ -1,6 +1,6 @@
 // epi/script/infra/qwest.go
 package main
-import ("os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/disp"; "epi/script/format")
+import ("os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // поиск qwest: qwest слово, qwest "слово & слово" — концепты, у которых каждое слово есть в имени,
 // синонимах или тексте спутников md, html, json, xml, txt; qwest "" — все; ответ — число, список — в панели
 // qtext: текст спутника без разметки
@@ -38,15 +38,15 @@ for k, p := range idx {
 		if strings.Contains(head, t) {continue}
 		found := false
 		for _, ty := range types {
-			if _, read := texts[ty]; !read {b, _ := os.ReadFile(strings.TrimSuffix(p, ".uic") + "." + ty); texts[ty] = qtext(string(b))}
+			if _, read := texts[ty]; !read {b, _ := arca.Read(strings.TrimSuffix(p, ".uic") + "." + ty); texts[ty] = qtext(string(b))}
 			if low := strings.ToLower(texts[ty]); strings.Contains(low, t) {found = true; if hit == "" {hit, typ = excerpt(texts[ty], low, t), ty}; break}}
 		if !found {ok = false; break}}
 	if !ok {continue}
 	r := map[string]string{"name": name, "key": k, "excerpt": hit, "type": typ, "theme": theme}
 	if rk := setting(p, "Rank"); rk != "" {r["taxon"], r["rank"] = "1", rk}
 	np, sats := 0, []string{}
-	if b, err := os.ReadFile(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
-	for _, t := range satTypes {if exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
+	if b, err := arca.Read(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
+	for _, t := range satTypes {if arca.Exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r["params"], r["sats"] = strconv.Itoa(np), strings.Join(sats, " ")
 	if theme == q.theme && q.iconFile(name, false) != "" {r["icon"] = "/api/icon?name=" + name} else if theme != q.theme {r["icon"] = "/api/icon?name=" + name + "&theme=" + theme}
 	out = append(out, r)}
@@ -65,8 +65,8 @@ if _, ok := q.themeExists(theme); !ok || strings.ContainsAny(name, "/\\") {retur
 p := themeIndex(filepath.Join(q.themaRoot(), theme))[strings.ToLower(name)]
 if p == "" {return ""}
 base := strings.TrimSuffix(p, ".uic")
-if exists(base + ".svg") {return base + ".svg"}
-for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if f := filepath.Join(filepath.Dir(p), "img", filepath.Base(base)+"."+e); exists(f) {return f}}; return "" }
+if arca.Exists(base + ".svg") {return base + ".svg"}
+for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if f := filepath.Join(filepath.Dir(p), "img", filepath.Base(base)+"."+e); arca.Exists(f) {return f}}; return "" }
 // findIn: поиск внутри концепта — в имени и спутниках md, html, json, xml, txt концепта и синонимов
 // каждое слово запроса (& — и) в одном месте; ответ — концепт, тип спутника, отрывок
 func (q *Medium) findIn(name, query string) []map[string]string {
@@ -81,7 +81,7 @@ for _, cp := range paths {
 	n := conceptName(cp, "")
 	if every(strings.ToLower(n), ts) {out = append(out, map[string]string{"name": n, "type": "", "excerpt": ""})}
 	for _, ty := range qwestTypes {
-		b, err := os.ReadFile(strings.TrimSuffix(cp, ".uic") + "." + ty)
+		b, err := arca.Read(strings.TrimSuffix(cp, ".uic") + "." + ty)
 		if err != nil {continue}
 		text := qtext(string(b))
 		low := strings.ToLower(text)
@@ -92,7 +92,7 @@ func every(s string, ts []string) bool {for _, t := range ts {if !strings.Contai
 func (q *Medium) radixFind(query string) []map[string]any {
 ts := qterms(query)
 out := []map[string]any{}
-filepath.WalkDir(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
+arca.Walk(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
 	name := conceptName(p, "")
 	alias := readLink(p, "Alias")
