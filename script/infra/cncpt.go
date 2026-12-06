@@ -167,7 +167,7 @@ if err != nil {return err}
 sort.SliceStable(none, func(i, j int) bool {if !none[i].t.Equal(none[j].t) {return none[i].t.Before(none[j].t)}; return none[i].path < none[j].path})
 for _, b := range none {if err := q.gidNew(b.path); err != nil {return err}}
 if len(none) > 0 {log.Printf("Gid: выдано %d, наибольший — %d", len(none), q.gidMax)}; return nil }
-// gidNum: номер Gid g (Gindx)
+// gidNum: номер гаусс-индекса g — Gid, номер версии (Gindx)
 func (q *Medium) gidNum(g string) (int, error) {
 v, err := q.core.Invoke("Gindx", []format.Value{{Kind: format.Literal, Text: "@none"}, {Kind: format.String, Text: g}}, q.cenv)
 if err != nil {return 0, err}

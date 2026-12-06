@@ -102,6 +102,7 @@ case "/api/open":
 	json.NewEncoder(w).Encode(q.state())
 case "/api/close":
 	if q.cur == "" || q.closed {fail(http.StatusConflict, "открытого сеанса нет"); return}
+	q.versAll(q.cur)
 	if err := arca.Lock(q.seans(q.cur)); err != nil {fail(http.StatusInternalServerError, err.Error()); return}
 	q.closed = true
 	json.NewEncoder(w).Encode(q.state())
@@ -121,4 +122,4 @@ case "/api/answer":
 default:
 	http.NotFound(w, req)} }
 ```
-[[Annal]] [[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Lock]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[Read]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Turn]] [[Value]] [[Wait]] [[WriteSat]]
+[[Annal]] [[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Lock]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[Read]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Turn]] [[Value]] [[VersAll]] [[Wait]] [[WriteSat]]
