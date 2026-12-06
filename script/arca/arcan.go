@@ -1,4 +1,4 @@
-// epi/script/arca/arca.go
+// epi/script/arca/arcan.go
 // arca: хранилище данных — темы, lexic, sdict, state.epi, pendens.uic; всё чтение, запись и обход данных — здесь (сервер infra и препозиции файлов scrin);
 // ключ — путь; сейчас — файловая система, своё хранилище («ящики») подставляется сюда, не трогая остального кода
 package arca
