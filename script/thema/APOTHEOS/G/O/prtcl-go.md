@@ -9,6 +9,7 @@ import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/a
 {{List}}
 {{SwitchTo}}
 {{NewSeans}}
+{{CloseOthers}}
 {{Record}}
 {{EpiParam}}
 {{WriteEpiParam}}

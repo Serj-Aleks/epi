@@ -32,12 +32,22 @@ for i, vs := range disp.EpiLines(b) {
 	case len(a) == 1 && a[0].Kind == format.String: t.Answer = a[0].Text}
 	turns = append(turns, t)}
 q.cur, q.closed, q.turns = name, st.Mode().Perm()&0200 == 0, turns; q.saveState(); return nil }
-// newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.epi); в тот же день сеанс продолжается
+// newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.epi); в тот же день сеанс продолжается; открытый в теме сеанс один — прочие открытые закрываются (closeOthers)
 func (q *Medium) newSeans() error {
 v, err := q.core.Invoke("Novus", []format.Value{{Kind: format.Integer, Text: "0"}}, q.cenv)
 if err != nil || v.Kind != format.String {return fmt.Errorf("системный фрейм Novus (имя сеанса) не ответил: %v", err)}
 name := v.Text
+if err := q.closeOthers(name); err != nil {return err}
 if st, err := arca.Info(q.seans(name)); err == nil {if st.Mode().Perm()&0200 == 0 {return fmt.Errorf("сеанс %s сегодня уже закрыт; его можно открыть для чтения", name)}} else if err := arca.Write(q.seans(name), nil); err != nil {return err}; return q.switchTo(name) }
+// closeOthers: закрыть для записи все открытые сеансы темы, кроме name — история темы одна, без ветвлений
+func (q *Medium) closeOthers(name string) error {
+es, err := arca.Catalog(filepath.Join(q.themaDir(), "prtcl"))
+if err != nil {return nil}
+for _, e := range es {
+	n := e.Name()
+	if n == name || !strings.HasPrefix(n, "seans-") || !strings.HasSuffix(n, ".epi") {continue}
+	if st, err := arca.Info(q.seans(n)); err == nil && st.Mode().Perm()&0200 != 0 {if err := arca.Lock(q.seans(n)); err != nil {return err}}}
+return nil }
 // record: шаг диалога строкой сеанса «[ предикация ] -> интерпретация» — системный фрейм Versus (нечитаемое и ошибка — строками, ошибка — «-> mistk "текст"»); не ответил — строка как есть (в журнал)
 func (q *Medium) record(t Turn) string {
 e := "@false"
