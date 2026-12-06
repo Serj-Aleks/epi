@@ -24,4 +24,5 @@ import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/a
 {{ResumePendens}}
 {{Wait}}
 {{Interrupted}}
+{{Annal}}
 {{State}}

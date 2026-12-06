@@ -158,10 +158,12 @@ case ts := <-r.done:
 // interrupted: вопрос, который ждал ответа, когда сервер остановили, — в сеанс ошибкой «прервано перезапуском»: сделанное до вопроса уже записано,
 // предикация и оставшиеся в строке не выполняются молча — их можно ввести снова (↑)
 func (q *Medium) interrupted(rest, quest string) {
-t := Turn{Pred: rest, Answer: "прервано перезапуском сервера на вопросе: " + quest, Error: true}
-if q.closed {log.Printf("сеанс %s закрыт — прерванное не записано: %s", q.cur, rest); return}
-if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return}
-q.turns = append(q.turns, t) }
+if !q.annal(Turn{Pred: rest, Answer: "прервано перезапуском сервера на вопросе: " + quest, Error: true}) {log.Printf("сеанс %s закрыт — прерванное не записано: %s", q.cur, rest)} }
+// annal: ход вне задания — в сеанс и в диалог (прерванное; правки из интерфейса — спутник, ситуация, тема: хроника действий, без содержания); сеанса нет или закрыт — false
+func (q *Medium) annal(t Turn) bool {
+if q.cur == "" || q.closed {return false}
+if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return false}
+q.turns = append(q.turns, t); return true }
 // state: темы, сеансы, диалог, ожидающий вопрос (страницу можно перезагрузить, не потеряв его) и типы спутников
 func (q *Medium) state() map[string]any {
 ss, err := q.list()

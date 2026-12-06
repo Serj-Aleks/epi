@@ -1,6 +1,6 @@
 ```
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
-// situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>
+// situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; запись спутника и ситуации, создание и переименование темы — строкой в сеанс (annal: хроника, без содержания); img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>
 // icon с theme — концепт другой темы (qwizt); в новой теме сразу открывается сеанс; закрытый сеанс — файл только для чтения
 // запрос дольше 10 с — стеки всех горутин в hang.txt папки script (диагностика зависания)
 func (q *Medium) serve(w http.ResponseWriter, req *http.Request) {
@@ -46,6 +46,7 @@ if req.URL.Path == "/api/situation" {
 	f := strings.Fields(body.Text)
 	if len(f) != 3 {fail(http.StatusBadRequest, "ситуация — три слова: объект, препозиция, объект"); return}
 	if err := q.situation(body.Name, f[0], f[1], f[2]); err != nil {fail(http.StatusBadRequest, err.Error()); return}
+	q.annal(Turn{Pred: body.Name + " sit " + strconv.Quote(strings.Join(f, " ")), Answer: `"записана"`})
 	json.NewEncoder(w).Encode(q.process(body.Name)); return}
 if req.URL.Path == "/api/sat" {
 	if req.Method == http.MethodGet {
@@ -59,6 +60,7 @@ if req.URL.Path == "/api/sat" {
 			out["html"] = v.Text}
 		json.NewEncoder(w).Encode(out); return}
 	if err := q.writeSat(body.Name, body.Ext, body.Text); err != nil {fail(http.StatusBadRequest, err.Error()); return}
+	q.annal(Turn{Pred: body.Name + "." + body.Ext, Answer: `"правлен"`})
 	json.NewEncoder(w).Encode(q.card(body.Name, false)); return}
 if req.URL.Path == "/api/img" {
 	n, f, dir := req.URL.Query().Get("name"), req.URL.Query().Get("f"), q.themaDir()
@@ -79,6 +81,7 @@ case "/api/thema/new":
 	if err := q.createTheme(strings.TrimSpace(body.Name)); err != nil {fail(http.StatusBadRequest, err.Error()); return}
 	if q.cur == "" {
 		if err := q.newSeans(); err != nil {fail(http.StatusConflict, err.Error()); return}}
+	q.annal(Turn{Pred: "thema " + strconv.Quote(q.theme), Answer: `"создана"`})
 	json.NewEncoder(w).Encode(q.state())
 case "/api/thema/open":
 	t, ok := q.themeExists(body.Name)
@@ -87,6 +90,7 @@ case "/api/thema/open":
 	json.NewEncoder(w).Encode(q.state())
 case "/api/thema/rename":
 	if err := q.renameTheme(body.Name, strings.TrimSpace(body.To)); err != nil {fail(http.StatusBadRequest, err.Error()); return}
+	q.annal(Turn{Pred: "thema " + strconv.Quote(body.Name) + " " + strconv.Quote(strings.TrimSpace(body.To)), Answer: `"переименована"`})
 	json.NewEncoder(w).Encode(q.state())
 case "/api/new":
 	if q.theme == "" {fail(http.StatusConflict, "темы нет: сначала создайте тему"); return}
@@ -117,4 +121,4 @@ case "/api/answer":
 default:
 	http.NotFound(w, req)} }
 ```
-[[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Lock]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[Read]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Value]] [[Wait]] [[WriteSat]]
+[[Annal]] [[Card]] [[Children]] [[ConceptName]] [[ConceptPath]] [[Corpus]] [[CreateTheme]] [[Dict]] [[Exists]] [[FindIn]] [[IconFile]] [[IconOther]] [[Invoke]] [[Kind]] [[Lock]] [[Medium]] [[NewSeans]] [[NexusGraph]] [[Params]] [[ParamValues]] [[Pathof]] [[Process]] [[QwestFind]] [[QwizFind]] [[RadixFind]] [[Read]] [[RenameTheme]] [[SatFile]] [[SdictList]] [[SdictUpdate]] [[Seans]] [[Situation]] [[Start]] [[State]] [[SwitchTheme]] [[SwitchTo]] [[Taxa]] [[ThemaDir]] [[ThemeExists]] [[ThemeIcon]] [[Themesinfo]] [[Turn]] [[Value]] [[Wait]] [[WriteSat]]
