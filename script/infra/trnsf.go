@@ -15,6 +15,7 @@ files := conceptFiles(src, dst)
 for _, f := range files {if arca.Exists(f[1]) {return format.Value{}, false}}
 for _, f := range files {if err := arca.CopyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
 if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
+if err := q.gidNew(dst); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.relink(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
 // swapBody: у фрейма имя old в моделях (тело и параметры) — новое: Old.X → New.X, Old → New (вызов, Ex, значение фрейма); clone — у клона, rename — у всех фреймов темы (swapBodies)
 func (q *Medium) swapBody(path, old, name string) error {

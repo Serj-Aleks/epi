@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Cncpt-go Func
 l-OOI Links
-r-OOI ConceptFile ConceptPath InSdict Known LinkRoot Medium ModelSlot Names ReadLink SameTerm SyncAlias Value WriteLink WriteLocus WriteParam WriteRank WriteSlot
+r-OOI ConceptFile ConceptPath GidName InSdict Known LinkRoot Medium ModelSlot Names ReadLink SameTerm SyncAlias Value WriteLocus WriteParam WriteRank WriteSlot Writelink
 l-OOZ West
 r-OOZ
 l-OOT Nord

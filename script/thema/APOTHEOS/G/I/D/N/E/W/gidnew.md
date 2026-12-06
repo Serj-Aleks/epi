@@ -1,0 +1,10 @@
+```
+// gidNew: концепту path — следующий Gid (рождение; clone — новый концепт, номер исходного заменяется); концепт темы — в reload: номер виден и в контексте
+func (q *Medium) gidNew(path string) error {
+g, err := q.gauss(q.gidMax+1, gidWidth)
+if err != nil {return fmt.Errorf("Gid: %w", err)}
+if err := q.gidPut(path, g); err != nil {return err}
+q.gidMax++
+if q.theme != "" && strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {q.reload = append(q.reload, conceptName(path, ""))}; return nil }
+```
+[[ConceptName]] [[Gauss]] [[GidPut]] [[GidWidth]] [[Medium]] [[ThemaDir]]

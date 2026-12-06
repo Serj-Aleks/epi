@@ -2,6 +2,7 @@
 // runPreds: предикации строки по очереди, на каждую — ход; first — значение первой уже идёт (продолжение снимка, Contin);
 // в конце нераспознанное — в ignor.epi как есть, нечитаемое — строкой; снимка больше нет
 func (q *Medium) runPreds(r *job, preds []string, first func() (format.Value, error)) {
+if len(q.reload) > 0 {q.reloadFrames()}
 for i, p := range preds {
 	r.rest = preds[i:]
 	var v format.Value

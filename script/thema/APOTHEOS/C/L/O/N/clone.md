@@ -13,6 +13,7 @@ files := conceptFiles(src, dst)
 for _, f := range files {if arca.Exists(f[1]) {return format.Value{}, false}}
 for _, f := range files {if err := arca.CopyFile(f[0], f[1]); err != nil {return format.Value{}, false}}
 if err := q.swapBody(dst, arg.Items[0].Text, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
+if err := q.gidNew(dst); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.relink(name, dst); return format.Value{Kind: format.Term, Text: name}, true }
 ```
-[[Capital]] [[CheckName]] [[ConceptFiles]] [[ConceptPath]] [[CopyFile]] [[Exists]] [[Kind]] [[Medium]] [[Relink]] [[RenameRoot]] [[SwapBody]] [[Value]]
+[[Capital]] [[Checkname]] [[ConceptFiles]] [[ConceptPath]] [[CopyFile]] [[Exists]] [[GidNew]] [[Kind]] [[Medium]] [[Relink]] [[Renameroot]] [[SwapBody]] [[Value]]

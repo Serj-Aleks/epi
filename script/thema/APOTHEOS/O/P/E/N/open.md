@@ -19,6 +19,7 @@ q.in.OnAlias = func(name, target string) {
 	if err := arca.WriteLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
 q.env = disp.NewEnv(nil)
 if err := q.loadAliases(); err != nil {return nil, err}
+if err := q.gidInit(); err != nil {return nil, fmt.Errorf("Gid: %w", err)}
 if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 ```
-[[Clone]] [[CoreLimit]] [[EpicC]] [[FrameFile]] [[FrameOf]] [[ImportC]] [[Limit]] [[LoadAliases]] [[LoadConceptsIn]] [[Medium]] [[New]] [[NewEnv]] [[Nexus]] [[Qwest]] [[Qwizt]] [[Radix]] [[Rename]] [[SdictCheck]] [[StartTheme]] [[Trans]] [[Union]] [[Value]] [[WriteBody]] [[WriteConcept]] [[WriteLines]]
+[[Clone]] [[CoreLimit]] [[EpicC]] [[FrameFile]] [[FrameOf]] [[GidInit]] [[ImportC]] [[Limit]] [[LoadAliases]] [[LoadConceptsIn]] [[Medium]] [[New]] [[NewEnv]] [[Nexus]] [[Qwest]] [[Qwizt]] [[Radix]] [[Rename]] [[SdictCheck]] [[StartTheme]] [[Trans]] [[Union]] [[Value]] [[WriteBody]] [[WriteConcept]] [[WriteLines]]

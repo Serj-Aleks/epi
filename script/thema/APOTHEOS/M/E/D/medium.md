@@ -8,6 +8,7 @@ type Medium struct {
 	theme   string // активная тема (папка thema/<имя>) или ""
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
+	gidMax int // наибольший выданный Gid — номером; -1 — ещё не выдавались
 	env     *disp.Env
 	turns   []Turn
 	pending *job

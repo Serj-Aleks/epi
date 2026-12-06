@@ -40,6 +40,7 @@ type Medium struct {
 	theme   string // активная тема (папка thema/<имя>) или ""
 	cur     string // текущий сеанс (имя файла) или ""
 	closed  bool
+	gidMax int // наибольший выданный Gid — номером; -1 — ещё не выдавались
 	env     *disp.Env
 	turns   []Turn
 	pending *job
@@ -116,7 +117,11 @@ type epicImp func(path string) (*types.Package, error)
 func (f epicImp) Import(path string) (*types.Package, error) {return f(path) }
 // reLinks: строка ссылок под кодом концепта — только [[Имя]] через пробел
 var reLinks = regexp.MustCompile(`^(\[\[[^\]]+\]\]\s*)+$`)
+// gidName: параметр постоянного идентификатора концепта — номер рождения среди всех тем автора гаусс-индексом, строкой: Gid : "OOOOIZ"
+const gidName = "Gid"
+// gidWidth: длина Gid — 6 знаков, 34 012 224 номера
+const gidWidth = 6
 // sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
-var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus"}
+var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus", "Gid"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)
 const sdictSource = "https://github.com/Serj-Aleks/epi/archive/refs/heads/panel.tar.gz"

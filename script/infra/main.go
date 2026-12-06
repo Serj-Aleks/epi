@@ -24,6 +24,7 @@ q.in.OnAlias = func(name, target string) {
 	if err := arca.WriteLines(q.frameFile("preposit", name), []string{name + " : " + target}); err != nil {log.Print(err)}}
 q.env = disp.NewEnv(nil)
 if err := q.loadAliases(); err != nil {return nil, err}
+if err := q.gidInit(); err != nil {return nil, fmt.Errorf("Gid: %w", err)}
 if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 // serve: запросы панели /api/…; sdict — системные фреймы, sdict/update (POST) — sdict из репозитория, sdicticon — иконка S; Choice — ответ на вопрос с выбором, Ext — тип спутника
 // situation: Text — «объект препозиция объект»; sat: GET читает спутник, POST пишет; запись спутника и ситуации, создание и переименование темы — строкой в сеанс (annal: хроника, без содержания); img — <папка концепта>/img/<файл>, без name — <тема>/img/<файл>

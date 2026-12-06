@@ -38,5 +38,7 @@ import ("embed"; "go/types"; "regexp"; "sync"; "epi/script/disp")
 {{EpicImp}}
 {{EpicImp-import}}
 {{ReLinks}}
+{{GidName}}
+{{GidWidth}}
 {{SysParams}}
 {{SdictSource}}
