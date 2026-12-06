@@ -2,3 +2,5 @@ l-OOO Taxon
 r-OOO Lense-go Func
 l-OOI Links
 r-OOI ConceptLines IsParam LineKey Medium Read SameTerm SdictFile SettingList
+l-OOZ Gid
+r-OOZ "OOOYDB"

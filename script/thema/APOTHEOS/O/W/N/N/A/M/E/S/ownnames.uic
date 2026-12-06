@@ -2,3 +2,5 @@ l-OOO Taxon
 r-OOO Dmodl-go Func
 l-OOI Links
 r-OOI CorpusKey IsName Key Kind Model SameTerm Slots TermNames Value
+l-OOZ Gid
+r-OOZ "OOOYDZ"

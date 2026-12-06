@@ -6,3 +6,5 @@ l-OOZ Taxon
 r-OOZ Cncpt-go Func
 l-OOT Links
 r-OOT GidName IndexModels Kind Medium Model Read ReadModelsAt SameTerm Value Write WriteParam
+l-OOY Gid
+r-OOY "OOOTGB"

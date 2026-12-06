@@ -6,3 +6,5 @@ l-OOZ Taxon
 r-OOZ [ Prtcl-go Func ]
 l-OOT Links
 r-OOT [ Contin DropPendens Medium NewJob Parse PendensPath ReadModelsAt Restit RunPreds SameTerm Value Wait ]
+l-OOY Gid
+r-OOY "OOOYFO"

@@ -6,3 +6,5 @@ l-OOZ Taxon
 r-OOZ [ Pndns-go Func ]
 l-OOT Links
 r-OOT [ Aline Bind Binding Bref Canon Env Flag Interp Keyed Kind Model Obj OpBlock Own Pset Ref SnapPend Snapper Snapper-env Snapper-kont SortSt Sorted Strs Value Varr VecslSt Vnum Vstr Vterm ]
+l-OOY Gid
+r-OOY "OOOVYZ"

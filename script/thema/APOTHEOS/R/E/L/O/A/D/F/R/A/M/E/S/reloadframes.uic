@@ -2,3 +2,5 @@ l-OOO Taxon
 r-OOO Imodl-go Func
 l-OOI Links
 r-OOI ConceptPath LinkRoot LoadFrame Medium ReadModelsAt
+l-OOZ Gid
+r-OOZ "OOOYGO"

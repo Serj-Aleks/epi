@@ -2,3 +2,5 @@ l-OOO Taxon
 r-OOO Imodl-go Func
 l-OOI Links
 r-OOI Canon ConceptPath CorpusKey CorpusOf InSdict Kind Medium Model ReadModelsAt Value WriteModels
+l-OOZ Gid
+r-OOZ "OOOVNM"

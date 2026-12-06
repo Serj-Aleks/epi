@@ -2,3 +2,5 @@ l-OOO Taxon
 r-OOO Imodl-go Func
 l-OOI Links
 r-OOI BareSlot CorpusKey CorpusOf IsParam LineKey Medium Model ReadModelsAt SameTerm WriteModels
+l-OOZ Gid
+r-OOZ "OOOVNF"

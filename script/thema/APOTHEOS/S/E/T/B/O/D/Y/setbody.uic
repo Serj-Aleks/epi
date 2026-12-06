@@ -2,3 +2,5 @@ l-OOO Taxon
 r-OOO Cncpt-go Func
 l-OOI Links
 r-OOI CorpusKey CorpusOf ExOf IndexModels Medium Model ReadModelsAt SameTerm ToModels WithParams WriteModels
+l-OOZ Gid
+r-OOZ "OOOVIN"

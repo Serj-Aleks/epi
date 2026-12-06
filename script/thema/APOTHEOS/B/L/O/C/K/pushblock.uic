@@ -6,3 +6,5 @@ l-OOZ Taxon
 r-OOZ [ Machn-go Func ]
 l-OOT Links
 r-OOT [ BlockNode Env Interp OpBlock Push ]
+l-OOY Gid
+r-OOY "OOOTAT"

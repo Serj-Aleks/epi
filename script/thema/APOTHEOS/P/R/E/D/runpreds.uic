@@ -6,3 +6,5 @@ l-OOZ Taxon
 r-OOZ Prtcl-go Func
 l-OOT Links
 r-OOT AddTurn AppendFile DropPendens Ignor Job Kind Medium Parse ReloadFrames Run Turn Value Value-string
+l-OOY Gid
+r-OOY "OOOYBX"

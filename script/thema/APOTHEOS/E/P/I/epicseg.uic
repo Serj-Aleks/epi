@@ -4,3 +4,5 @@ l-OOI Taxon
 r-OOI Itype-go Type
 l-OOZ Links
 r-OOZ []
+l-OOT Gid
+r-OOT "OOOTBB"
