@@ -13,7 +13,7 @@ const edit = async () => { bar.innerHTML = "";
   const ta = document.createElement("textarea"); ta.className = "cedit"; ta.spellcheck = false; body.innerHTML = ""; body.append(ta);
   const load = async () => { ta.value = (await api("/api/sat?name=" + encodeURIComponent(c.name) + "&ext=" + s.value + (c.system ? "&sys=1" : ""))).text || ""; };
   s.onchange = load; await load();
-  ok.onclick = async () => { try { Object.assign(c, await api("/api/sat", { name: c.name, ext: s.value, text: ta.value })); } catch (e) { note.textContent = e.message; return; } cardOpen(c.name); }; };
+  ok.onclick = async () => { try { Object.assign(c, await api("/api/sat", { name: c.name, ext: s.value, text: ta.value })); } catch (e) { note.textContent = e.message; return; } cardOpen(c.name); api("/api/state").then(show); }; };
 box.append(bar, body); await view(); }
 ```
-[[Api]] [[CardFind]] [[CardLinks]] [[CardOpen]] [[CardRender]] [[DictMark]] [[El]] [[FindMark]] [[Last]] [[Note]]
+[[Api]] [[CardFind]] [[CardLinks]] [[CardOpen]] [[CardRender]] [[DictMark]] [[El]] [[FindMark]] [[Last]] [[Note]] [[Show]]

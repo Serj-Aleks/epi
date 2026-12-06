@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Lense-js Func ]
+r-OOO Lense-js Func
 l-OOI Links
-r-OOI [ Api CardFind CardLinks CardOpen CardRender DictMark El FindMark Last Note ]
+r-OOI Api CardFind CardLinks CardOpen CardRender DictMark El FindMark Last Note Show
 l-OOZ West
 r-OOZ
 l-OOT Nord
