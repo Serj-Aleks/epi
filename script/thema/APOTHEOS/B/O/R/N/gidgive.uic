@@ -5,4 +5,4 @@ r-OOI Links
 l-OOZ Taxon
 r-OOZ Czgid-go Type
 l-OOT Links
-r-OOT ConceptName GidHist GidName GidNew GidPut Medium Setting ThemaRoot ThemeIndex
+r-OOT ConceptName EpiLines GidFile GidHist GidName GidNew GidPut IsEpiParam Medium Read Setting ThemaRoot ThemeIndex

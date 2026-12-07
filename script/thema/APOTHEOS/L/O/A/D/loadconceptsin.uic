@@ -1,7 +1,7 @@
 l-OOO Taxon
 r-OOO Cncpt-go Func
 l-OOI Links
-r-OOI ConceptName Env GidGive GidName Interp LinkRoot LoadFrame Medium Read ReadModels SameTerm ThemaRoot Walk
+r-OOI ConceptName Env GidGive GidName Interp LinkRoot LoadFrame Medium Read ReadModels SameTerm ThemeOf Walk
 l-OOZ West
 r-OOZ
 l-OOT Nord

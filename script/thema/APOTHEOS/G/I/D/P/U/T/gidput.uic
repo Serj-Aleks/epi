@@ -5,6 +5,6 @@ r-OOI Links
 l-OOZ Taxon
 r-OOZ Czgid-go Func
 l-OOT Links
-r-OOT GidName IndexModels Kind Medium Model Read ReadModelsAt SameTerm Value Write WriteParam
+r-OOT ConceptName GidFile GidName IndexModels Kind Medium Model Read ReadModelsAt SameTerm ThemeOf Value Write WriteEpiParam WriteParam
 l-OOY Gid
 r-OOY "OOOTGB"

@@ -22,3 +22,4 @@ import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/s
 {{LoadIgnor}}
 {{ThemeIcon}}
 {{Themesinfo}}
+{{ThemeOf}}

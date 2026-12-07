@@ -9,4 +9,6 @@ import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/a
 {{GidInit}}
 {{GidSave}}
 {{GidGive}}
+{{GidFile}}
+{{GidRename}}
 {{GidNum}}

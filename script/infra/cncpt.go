@@ -105,7 +105,7 @@ if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict")); err != n
 if t, ok := q.themeExists(sysTheme); ok && !format.SameTerm(t, q.theme) {if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.themaRoot(), t)); err != nil {return err}}; return q.loadConceptsIn(q.in, q.env, q.themaDir()) }
 // loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — модели по Corpus (LoadFrame); концепт темы без Gid — номер (gidGive)
 func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {
-hist := map[string][2]map[string]string{}
+hist := map[string][3]map[string]string{}
 return arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if os.IsNotExist(err) && path == root {return nil}
 	if err != nil {return err}
@@ -116,10 +116,9 @@ return arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	name := disp.ConceptName(path, root)
 	ms, _, err := disp.ReadModels(b)
 	if err != nil {return fmt.Errorf("%s: %w", path, err)}
-	gid, rel := false, ""
+	gid := false
 	for _, m := range ms {if format.SameTerm(m.L, gidName) {gid = true}}
-	if r, err := filepath.Rel(q.themaRoot(), path); err == nil && !strings.HasPrefix(r, "..") {rel = filepath.ToSlash(r)}
-	if t, _, ok := strings.Cut(rel, "/"); ok && !gid {
+	if t := q.themeOf(path); t != "" && !gid {
 		if err := q.gidGive(path, t, hist); err != nil {return err}
 		if b, err = arca.Read(path); err != nil {return err}
 		if ms, _, err = disp.ReadModels(b); err != nil {return fmt.Errorf("%s: %w", path, err)}}

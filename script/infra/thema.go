@@ -126,3 +126,9 @@ for _, t := range ts {
 	r := map[string]any{"name": t, "concepts": nc, "taxa": nt, "sats": ns, "seans": nm, "last": strings.TrimSuffix(strings.TrimPrefix(last, "seans-"), ".epi")}
 	if q.themeIcon(t) != "" {r["icon"] = "/api/themeicon?name=" + t}
 	out = append(out, r)}; return out }
+// themeOf: тема файла концепта path — первая папка от папки тем; не в темах — пусто
+func (q *Medium) themeOf(path string) string {
+r, err := filepath.Rel(q.themaRoot(), path)
+if err != nil || strings.HasPrefix(r, "..") {return ""}
+t, _, ok := strings.Cut(filepath.ToSlash(r), "/")
+if !ok {return ""}; return t }
