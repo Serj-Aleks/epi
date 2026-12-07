@@ -1,7 +1,7 @@
 ```
 // epi/script/infra/itype.go
 package main
-import ("embed"; "regexp"; "sync"; "time"; "epi/script/disp")
+import ("embed"; "regexp"; "sync"; "epi/script/disp")
 ```
 {{Page}}
 {{Turn}}
@@ -29,6 +29,6 @@ import ("embed"; "regexp"; "sync"; "time"; "epi/script/disp")
 {{ReImg}}
 {{GidName}}
 {{GidWidth}}
-{{Born}}
+{{GidMaxName}}
 {{SysParams}}
 {{SdictSource}}

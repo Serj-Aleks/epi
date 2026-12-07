@@ -1,6 +1,6 @@
 // epi/script/infra/itype.go
 package main
-import ("embed"; "regexp"; "sync"; "time"; "epi/script/disp")
+import ("embed"; "regexp"; "sync"; "epi/script/disp")
 // страница панели: разметка, стили, код
 //go:embed index.html style.css favicon.svg *.js
 var page embed.FS
@@ -99,8 +99,8 @@ var reImg = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc="([^"]+)
 const gidName = "Gid"
 // gidWidth: длина Gid — 6 знаков, 34 012 224 номера
 const gidWidth = 6
-// born: концепт без Gid при запуске (gidInit) — файл, тема, время рождения (самый старый файл концепта)
-type born struct {path, theme string; t time.Time}
+// gidMaxName: наибольший выданный Gid в state.epi — гаусс-индексом, строкой: Gidmax : "OOOVZO"
+const gidMaxName = "Gidmax"
 // sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus", "Gid"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)

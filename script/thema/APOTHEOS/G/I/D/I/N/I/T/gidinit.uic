@@ -5,6 +5,6 @@ r-OOI Links
 l-OOZ Taxon
 r-OOZ Cncpt-go Func
 l-OOT Links
-r-OOT Born ConceptFiles ConceptName GidHist GidName GidNew GidNum GidPut Info Medium Setting ThemaRoot Themes Walk
+r-OOT EpiParam GidHist GidMaxName GidName GidNum GidSave Medium Setting StatePath ThemaRoot Themes Walk
 l-OOY Gid
 r-OOY "OOOTGN"

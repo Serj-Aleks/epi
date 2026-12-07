@@ -25,16 +25,16 @@ num := map[string]int{}
 for _, e := range es {if e.IsDir() {if n, err := q.gidNum(e.Name()); err == nil {out = append(out, e.Name()); num[e.Name()] = n}}}
 sort.Slice(out, func(i, j int) bool {return num[out[i]] < num[out[j]]}); return out }
 // gidHist: Gid по истории темы theme — имя концепта (строчными) → номер папки с позднейшей (по Tempus) версией под этим именем — и до переименования;
-// наибольший номер папки — в gidMax: номер с версиями повторно не выдаётся
-func (q *Medium) gidHist(theme string) (map[string]string, error) {
+// номер папки → последнее имя в ней (строчными); наибольший номер папки — в gidMax: номер с версиями повторно не выдаётся
+func (q *Medium) gidHist(theme string) (map[string]string, map[string]string, error) {
 root := filepath.Join(q.themaRoot(), theme, "prtcl", "historia")
 es, err := arca.Catalog(root)
-if err != nil {return nil, nil}
-out, when := map[string]string{}, map[string]string{}
+if err != nil {return nil, nil, nil}
+out, last, when := map[string]string{}, map[string]string{}, map[string]string{}
 for _, e := range es {
 	if !e.IsDir() {continue}
 	n, err := q.gidNum(e.Name())
-	if err != nil {return nil, fmt.Errorf("%s: Gid %s: %w", root, e.Name(), err)}
+	if err != nil {return nil, nil, fmt.Errorf("%s: Gid %s: %w", root, e.Name(), err)}
 	if n > q.gidMax {q.gidMax = n}
 	for _, v := range q.versList(filepath.Join(root, e.Name())) {
 		f := filepath.Join(root, e.Name(), v, "versio.epi")
@@ -43,7 +43,8 @@ for _, e := range es {
 		if len(nm) != 1 {continue}
 		k, tm := strings.ToLower(nm[0].Text), ""
 		if len(t) == 1 {tm = t[0].Text}
-		if out[k] == "" || tm > when[k] {out[k], when[k] = e.Name(), tm}}}; return out, nil }
+		last[e.Name()] = k
+		if out[k] == "" || tm > when[k] {out[k], when[k] = e.Name(), tm}}}; return out, last, nil }
 // versSnap: версия концепта path в сеансе seans с отметкой nota; force — и без изменений (vers); ответ — номер версии, пусто — не изменились ни содержимое, ни имя
 func (q *Medium) versSnap(path, seans, nota string, force bool) (string, error) {
 gid := setting(path, gidName)

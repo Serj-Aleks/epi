@@ -1,6 +1,6 @@
 // epi/script/infra/cncpt.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // файлы концептов — фреймы .uic, модели «l-<g> …» / «r-<g> …» (dmodl.go); путь — из букв имени: <корень>/<буквы>/<имя>.uic
 //
 //	концепт автора  thema/<Тема>/X/x.uic
@@ -103,8 +103,10 @@ q.in.OnParam, q.in.OnFrame, q.in.Ask = nil, nil, nil
 defer func() {q.in.OnParam, q.in.OnFrame, q.in.Ask = on, of, ak}()
 if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict")); err != nil {return err}
 if t, ok := q.themeExists(sysTheme); ok && !format.SameTerm(t, q.theme) {if err := q.loadConceptsIn(q.in, q.env, filepath.Join(q.themaRoot(), t)); err != nil {return err}}; return q.loadConceptsIn(q.in, q.env, q.themaDir()) }
-// loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — модели по Corpus (LoadFrame)
-func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {return arca.Walk(root, func(path string, d os.DirEntry, err error) error {
+// loadConceptsIn: концепты в папке root в контекст env интерпретатора in — имя из пути; у связи в контекст — только прямой список; тело — модели по Corpus (LoadFrame); концепт темы без Gid — номер (gidGive)
+func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) error {
+hist := map[string][2]map[string]string{}
+return arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if os.IsNotExist(err) && path == root {return nil}
 	if err != nil {return err}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
@@ -114,6 +116,13 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 	name := disp.ConceptName(path, root)
 	ms, _, err := disp.ReadModels(b)
 	if err != nil {return fmt.Errorf("%s: %w", path, err)}
+	gid, rel := false, ""
+	for _, m := range ms {if format.SameTerm(m.L, gidName) {gid = true}}
+	if r, err := filepath.Rel(q.themaRoot(), path); err == nil && !strings.HasPrefix(r, "..") {rel = filepath.ToSlash(r)}
+	if t, _, ok := strings.Cut(rel, "/"); ok && !gid {
+		if err := q.gidGive(path, t, hist); err != nil {return err}
+		if b, err = arca.Read(path); err != nil {return err}
+		if ms, _, err = disp.ReadModels(b); err != nil {return fmt.Errorf("%s: %w", path, err)}}
 	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}
 	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
 // known: файл концепта темы в указатель (новый концепт виден сразу; кто ссылался на него раньше — уже в обратных, invIndex), файлы лексикона — нет
@@ -127,6 +136,7 @@ g, err := q.gauss(q.gidMax+1, gidWidth)
 if err != nil {return fmt.Errorf("Gid: %w", err)}
 if err := q.gidPut(path, g); err != nil {return err}
 q.gidMax++
+if err := q.gidSave(); err != nil {return err}
 if q.theme != "" && strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {q.reload = append(q.reload, disp.ConceptName(path, ""))}; return nil }
 // gidPut: Gid g — моделью в конец файла концепта path (следующий свободный индекс); остальные модели и их запись не меняются; clone — прежний Gid меняется на месте (writeParam)
 func (q *Medium) gidPut(path, g string) error {
@@ -140,38 +150,48 @@ b, _ := arca.Read(path)
 if len(b) > 0 && b[len(b)-1] != '\n' {b = append(b, '\n')}
 m := all[len(all)-1]
 return arca.Write(path, append(b, "l-"+m.G+" "+m.L+"\nr-"+m.G+" "+m.R+"\n"...)) }
-// gidInit: при запуске — наибольший Gid по всем темам и их истории; концепт без Gid (давний, пришедший апдейтом или архивом) получает номер из истории своей темы (gidHist),
-// если номер не занят другим концептом темы; нет — следующий, по порядку рождения — самый старый файл концепта
+// gidInit: при запуске — наибольший выданный Gid из state.epi (Gidmax); записи нет — по концептам всех тем и их истории, и записывается
 func (q *Medium) gidInit() error {
 q.gidMax = -1
-var none []born
-used := map[string]bool{}
-theme := func(p string) string {r, _ := filepath.Rel(q.themaRoot(), p); return strings.SplitN(filepath.ToSlash(r), "/", 2)[0]}
+if v, ok := epiParam(q.statePath(), gidMaxName); ok && len(v) == 1 {
+	n, err := q.gidNum(v[0].Text)
+	if err != nil {return fmt.Errorf("state.epi: %s %s: %w", gidMaxName, v[0].Text, err)}
+	q.gidMax = n; return nil}
 err := arca.Walk(q.themaRoot(), func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
 	g := setting(path, gidName)
-	if g == "" {
-		b := born{path, theme(path), time.Now()}
-		for _, f := range conceptFiles(path, path) {if st, err := arca.Info(f[0]); err == nil && st.ModTime().Before(b.t) {b.t = st.ModTime()}}
-		none = append(none, b); return nil}
+	if g == "" {return nil}
 	n, err := q.gidNum(g)
 	if err != nil {return fmt.Errorf("%s: Gid %s: %w", path, g, err)}
-	used[theme(path)+"/"+g] = true
 	if n > q.gidMax {q.gidMax = n}; return nil})
 if err != nil {return err}
-hist := map[string]map[string]string{}
 ts, _ := q.themes()
-for _, t := range ts {if hist[t], err = q.gidHist(t); err != nil {return err}}
-sort.SliceStable(none, func(i, j int) bool {if !none[i].t.Equal(none[j].t) {return none[i].t.Before(none[j].t)}; return none[i].path < none[j].path})
-back := 0
-for _, b := range none {
-	if g := hist[b.theme][strings.ToLower(disp.ConceptName(b.path, ""))]; g != "" && !used[b.theme+"/"+g] {
-		if err := q.gidPut(b.path, g); err != nil {return err}
-		used[b.theme+"/"+g] = true; back++; continue}
-	if err := q.gidNew(b.path); err != nil {return err}}
-if len(none) > 0 {log.Printf("Gid: из истории %d, выдано %d, наибольший — %d", back, len(none)-back, q.gidMax)}; return nil }
+for _, t := range ts {if _, _, err := q.gidHist(t); err != nil {return err}}
+return q.gidSave() }
+// gidSave: наибольший выданный Gid — в state.epi (Gidmax)
+func (q *Medium) gidSave() error {
+if q.gidMax < 0 {return nil}
+g, err := q.gauss(q.gidMax, gidWidth)
+if err != nil {return err}; return writeEpiParam(q.statePath(), gidMaxName, []format.Value{{Kind: format.String, Text: g}}) }
+// gidGive: концепту path темы theme без Gid (пришёл апдейтом или архивом) — номер из истории темы (gidHist): папка с позднейшей версией под его именем,
+// если последнее имя в ней — его или концепта с последним именем в теме нет; иначе следующий (gidNew); hist — история тем, прочитанная при загрузке
+func (q *Medium) gidGive(path, theme string, hist map[string][2]map[string]string) error {
+h, ok := hist[theme]
+if !ok {
+	by, last, err := q.gidHist(theme)
+	if err != nil {return err}
+	h = [2]map[string]string{by, last}; hist[theme] = h}
+n := strings.ToLower(disp.ConceptName(path, ""))
+if g := h[0][n]; g != "" {
+	idx := q.cidx
+	if theme != q.theme {idx = arca.ThemeIndex(filepath.Join(q.themaRoot(), theme))}
+	if l := h[1][g]; l == n || idx[l] == "" {
+		if err := q.gidPut(path, g); err != nil {return err}
+		h[1][g] = n; log.Printf("Gid %s: %s — из истории", g, disp.ConceptName(path, "")); return nil}}
+if err := q.gidNew(path); err != nil {return err}
+log.Printf("Gid %s: %s — выдан", setting(path, gidName), disp.ConceptName(path, "")); return nil }
 // gidNum: номер гаусс-индекса g — Gid, номер версии (Gindx)
 func (q *Medium) gidNum(g string) (int, error) {
 v, err := q.core.Invoke("Gindx", []format.Value{{Kind: format.Literal, Text: "@none"}, {Kind: format.String, Text: g}}, q.cenv)
