@@ -2,7 +2,7 @@
 // epi/script/proba/dispt_test.go
 // тесты диспетчера (disp/dispt.go): модель, связывание, нераспознанное, лимит шагов, отметка интерпретаторов
 package proba
-import ("errors"; "strings"; "testing"; "epi/script/disp")
+import ("errors"; "strings"; "testing"; "epi/script/disp"; "epi/script/format")
 ```
 {{TestModel}}
 {{TestBinding}}
@@ -10,3 +10,4 @@ import ("errors"; "strings"; "testing"; "epi/script/disp")
 {{TestLimit}}
 {{TestLimitPerRun}}
 {{TestFramesUsed}}
+{{TestCatena}}

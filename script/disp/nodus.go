@@ -1,7 +1,7 @@
 // epi/script/disp/nodus.go
 // nodus: ядро выполнения — блок разбирается в узлы один раз; узел помнит найденное (связь имени, препозицию, ячейку параметра), пока версия определений та же
 package disp
-import ("fmt"; "epi/script/format")
+import ("fmt"; "strings"; "epi/script/format")
 // lookup: связь имени, как env.find; ближайший контекст смотрится всегда, дальше — запомненное, пока версия и контекст-родитель те же
 func lookup(l *look, key string, env *Env) *binding {
 if b, ok := env.own(key); ok {return b}
@@ -149,7 +149,7 @@ sym, frame := n.sym, (*binding)(nil)
 if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame = resolve(*n.ptok(), env)}}
 if frame != nil {return sym, frame}
 if n.kn != len(in.Frames) || n.ksym != sym {
-	n.kf, n.kfr = in.prepOf(sym)
+	n.kc = in.prepAll(sym)
 	n.kn, n.ksym, n.raw = len(in.Frames), sym, in.Raw[sym] != nil
 	switch sym {
 	case "recur": n.spec = (*Interp).recur
@@ -160,18 +160,22 @@ if n.kn != len(in.Frames) || n.ksym != sym {
 	case "mistk": n.spec = (*Interp).raise
 	case "fixer": n.spec = (*Interp).fixer
 	default: n.spec = nil}}; return sym, nil }
-// kern: интерпретатор символа на вычисленных операндах (a — nil у препозиции в начале)
+// kern: интерпретатор символа на вычисленных операндах (a — nil у препозиции в начале) — динамическая диспетчеризация:
+// цепочка фреймов, объявивших препозицию, по порядку; отвечает первый, принявший операнды; отказ с причиной (RawErr) — ошибка, цепочка не продолжается
 func (in *Interp) kern(n *prepNode, a *format.Value, b format.Value) (format.Value, error) {
+if len(n.kc) == 0 {in.unknown(n.s.toks(), fmt.Sprintf("— нет интерпретатора препозиции «%s»", n.ptok().Text)); return none, nil}
 k := len(in.vals)
 if a == nil {in.vals = append(in.vals, b)} else {in.vals = append(in.vals, *a, b)}
-if n.kf == nil {in.vals = in.vals[:k]; in.unknown(n.s.toks(), fmt.Sprintf("— нет интерпретатора препозиции «%s»", n.ptok().Text)); return none, nil}
-var v format.Value
-var ok bool
-if n.s.prefix != nil {v, ok = n.kf(nil, &in.vals[k])} else {v, ok = n.kf(&in.vals[k], &in.vals[k+1])}
+for _, r := range n.kc {
+	var v format.Value
+	var ok bool
+	if n.s.prefix != nil {v, ok = r.p(nil, &in.vals[k])} else {v, ok = r.p(&in.vals[k], &in.vals[k+1])}
+	if ok {in.vals = in.vals[:k]; in.use(r.f); return v, nil}
+	if err := in.RawErr; err != nil {in.vals = in.vals[:k]; in.RawErr = nil; return none, err}}
 in.vals = in.vals[:k]
-if err := in.RawErr; !ok && err != nil {in.RawErr = nil; return none, err}
-if !ok {in.unknown(n.s.toks(), fmt.Sprintf("— «%s» (%s) не интерпретирует такие аргументы", n.ptok().Text, n.kfr.Name)); return none, nil}
-in.use(n.kfr); return v, nil }
+names := make([]string, len(n.kc))
+for i, r := range n.kc {names[i] = r.f.Name}
+in.unknown(n.s.toks(), fmt.Sprintf("— «%s» (%s) не интерпретирует такие аргументы", n.ptok().Text, strings.Join(names, ", "))); return none, nil }
 // ptok: токен препозиции слота
 func (n *prepNode) ptok() *format.Value {
 if n.s.prefix != nil {return n.s.prefix}; return n.s.op }
@@ -182,7 +186,7 @@ if s.prefix == nil || s.op != nil || len(s.a) != 1 {in.unknown(s.toks(), "— «
 v, ok := in.Raw[sym](s.a[0])
 if err := in.RawErr; !ok && err != nil {in.RawErr = nil; return none, err}
 if !ok {in.unknown(s.toks(), "— «"+sym+"» не интерпретирует такой операнд"); return none, nil}
-if n.kfr != nil {in.use(n.kfr)}; return v, nil }
+if len(n.kc) > 0 {in.use(n.kc[0].f)}; return v, nil }
 // viam: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia, viam); в Used — имя объект-фрейма
 func (in *Interp) viam(n *prepNode, frame *binding, env *Env, out *format.Value) (bool, error) {
 s, ptok := n.s, n.ptok()

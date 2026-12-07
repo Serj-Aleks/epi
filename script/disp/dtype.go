@@ -5,7 +5,7 @@ import ("strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
 type Interp struct {
-	prepIdx map[string]kernRef // препозиция → интерпретатор и фрейм (prepOf)
+	prepIdx map[string][]kernRef // препозиция → цепочка интерпретаторов с фреймами, по порядку фреймов (prepOf, prepAll)
 	prepN   int                // число фреймов при построении prepIdx
 	nodi   map[blockKey]*blockNode // блоки, разобранные в узлы (nodus.go)
 	stack  []*binding // ячейки фреймов, сохранённые на время вызова (call)
@@ -112,7 +112,7 @@ type reader struct{ vs []format.Value; raw map[string]func(format.Value) (format
 const aliasParam = "Alias"
 // blockKey: блок по началу и длине — ключ блоков, разобранных в узлы (Interp.nodi)
 type blockKey struct{ first *format.Value; n int }
-// kernRef: интерпретатор препозиции и его фрейм (Interp.prepIdx)
+// kernRef: интерпретатор препозиции и его фрейм (звено цепочки Interp.prepIdx)
 type kernRef struct{ p Prep; f *Frame }
 // nodus: узел — часть предикации, разобранная один раз и готовая к выполнению (nodEval, nodus.go): litNode, exprNode, failNode, getNode, applyNode, paramNode, defNode, prepNode
 type nodus = any
@@ -167,7 +167,7 @@ type defNode struct {
 	l            look
 	ps           *pset
 	i            int}
-// prepNode: препозиция в начале или между операндами; запомнено: символ (sym; fixed — символ-оператор, искать не нужно), интерпретатор (kf) и его фрейм (kfr)
+// prepNode: препозиция в начале или между операндами; запомнено: символ (sym; fixed — символ-оператор, искать не нужно), цепочка интерпретаторов с фреймами (kc)
 // для символа ksym при числе фреймов kn; spec — препозиция, разбирающая слот сама (rescr, reduc …); raw — операнд без вычисления (Raw); rec — узел recur
 type prepNode struct {
 	s     *slot
@@ -179,8 +179,7 @@ type prepNode struct {
 	fixed bool
 	kn    int
 	ksym  string
-	kf    Prep
-	kfr   *Frame
+	kc    []kernRef
 	spec  func(*Interp, *prepNode, *Env, *format.Value) (bool, error)
 	raw   bool}
 // kont: запись стека выполнения (machn.go) — узел, его контекст и место (ph), где продолжить; значение ребёнка приходит в acc записи-родителя;

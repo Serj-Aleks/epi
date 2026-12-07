@@ -9,12 +9,15 @@ func (s Stopped) Error() string {return fmt.Sprintf("остановлено по
 // FrameOf: фрейм-интерпретатор по имени
 func (in *Interp) FrameOf(name string) *Frame {
 for _, f := range in.Frames {if f.Name == name {return f}}; return nil }
-// prepOf: интерпретатор символа препозиции и его фрейм — по указателю (строится заново, когда число фреймов меняется; первый фрейм важнее)
+// prepOf: первый интерпретатор символа препозиции и его фрейм (цепочка — prepAll)
 func (in *Interp) prepOf(sym string) (Prep, *Frame) {
+if c := in.prepAll(sym); len(c) > 0 {return c[0].p, c[0].f}; return nil, nil }
+// prepAll: цепочка интерпретаторов символа препозиции — все фреймы, объявившие его, по порядку фреймов (строится заново, когда число фреймов меняется)
+func (in *Interp) prepAll(sym string) []kernRef {
 if in.prepIdx == nil || in.prepN != len(in.Frames) {
-	in.prepIdx, in.prepN = map[string]kernRef{}, len(in.Frames)
-	for i := len(in.Frames) - 1; i >= 0; i-- {f := in.Frames[i]; for k, p := range f.Kernel {in.prepIdx[k] = kernRef{p, f}}}}
-r := in.prepIdx[sym]; return r.p, r.f }
+	in.prepIdx, in.prepN = map[string][]kernRef{}, len(in.Frames)
+	for _, f := range in.Frames {for k, p := range f.Kernel {in.prepIdx[k] = append(in.prepIdx[k], kernRef{p, f})}}}
+return in.prepIdx[sym] }
 // use: фрейм в списке интерпретировавших
 func (in *Interp) use(f *Frame) {
 for _, n := range in.Used {if n == f.Name {return}}

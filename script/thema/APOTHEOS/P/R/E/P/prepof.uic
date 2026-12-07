@@ -1,7 +1,7 @@
 l-OOO Taxon
-r-OOO [ Dispt-go Func ]
+r-OOO Dispt-go Func
 l-OOI Links
-r-OOI [ Frame Interp KernRef Prep ]
+r-OOI Frame Interp Prep PrepAll
 l-OOZ West
 r-OOZ
 l-OOT Nord

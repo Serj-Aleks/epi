@@ -5,7 +5,7 @@ sym, frame := n.sym, (*binding)(nil)
 if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame = resolve(*n.ptok(), env)}}
 if frame != nil {return sym, frame}
 if n.kn != len(in.Frames) || n.ksym != sym {
-	n.kf, n.kfr = in.prepOf(sym)
+	n.kc = in.prepAll(sym)
 	n.kn, n.ksym, n.raw = len(in.Frames), sym, in.Raw[sym] != nil
 	switch sym {
 	case "recur": n.spec = (*Interp).recur
@@ -17,4 +17,4 @@ if n.kn != len(in.Frames) || n.ksym != sym {
 	case "fixer": n.spec = (*Interp).fixer
 	default: n.spec = nil}}; return sym, nil }
 ```
-[[Binding]] [[Env]] [[Fixer]] [[Interp]] [[Lookup]] [[Order]] [[PrepNode]] [[PrepOf]] [[Ptok]] [[Raise]] [[Recur]] [[Reduc]] [[Rescr]] [[Resolve]] [[Vecsl]]
+[[Binding]] [[Env]] [[Fixer]] [[Interp]] [[Lookup]] [[Order]] [[PrepAll]] [[PrepNode]] [[Ptok]] [[Raise]] [[Recur]] [[Reduc]] [[Rescr]] [[Resolve]] [[Vecsl]]

@@ -1,5 +1,5 @@
 ```
-// prepNode: препозиция в начале или между операндами; запомнено: символ (sym; fixed — символ-оператор, искать не нужно), интерпретатор (kf) и его фрейм (kfr)
+// prepNode: препозиция в начале или между операндами; запомнено: символ (sym; fixed — символ-оператор, искать не нужно), цепочка интерпретаторов с фреймами (kc)
 // для символа ksym при числе фреймов kn; spec — препозиция, разбирающая слот сама (rescr, reduc …); raw — операнд без вычисления (Raw); rec — узел recur
 type prepNode struct {
 	s     *slot
@@ -11,9 +11,8 @@ type prepNode struct {
 	fixed bool
 	kn    int
 	ksym  string
-	kf    Prep
-	kfr   *Frame
+	kc    []kernRef
 	spec  func(*Interp, *prepNode, *Env, *format.Value) (bool, error)
 	raw   bool}
 ```
-[[Env]] [[Frame]] [[Interp]] [[Look]] [[Nodus]] [[Prep]] [[Slot]] [[Value]]
+[[Env]] [[Interp]] [[KernRef]] [[Look]] [[Nodus]] [[Slot]] [[Value]]

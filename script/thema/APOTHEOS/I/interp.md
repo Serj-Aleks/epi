@@ -1,7 +1,7 @@
 ```
 // Interp: среда интерпретации
 type Interp struct {
-	prepIdx map[string]kernRef // препозиция → интерпретатор и фрейм (prepOf)
+	prepIdx map[string][]kernRef // препозиция → цепочка интерпретаторов с фреймами, по порядку фреймов (prepOf, prepAll)
 	prepN   int                // число фреймов при построении prepIdx
 	nodi   map[blockKey]*blockNode // блоки, разобранные в узлы (nodus.go)
 	stack  []*binding // ячейки фреймов, сохранённые на время вызова (call)

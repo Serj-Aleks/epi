@@ -3,8 +3,8 @@ r-OOO Transcl
 l-OOI N-west
 r-OOI Links
 l-OOZ Taxon
-r-OOZ [ Dtype-go Type ]
+r-OOZ Dtype-go Type
 l-OOT Links
-r-OOT [ Env Frame Interp Look Nodus Prep Slot Value ]
+r-OOT Env Interp KernRef Look Nodus Slot Value
 l-OOY Gid
 r-OOY "OOOYXX"
