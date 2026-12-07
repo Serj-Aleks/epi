@@ -164,3 +164,15 @@ func SameTerm(a, b string) bool { return Key(a) == Key(b) }
 // IsPrepTerm: терм — препозиция (со строчной буквы)
 func IsPrepTerm(s string) bool {
 for _, r := range s {return unicode.IsLower(r)}; return false }
+// Has, Without: имя в списке; список без имени
+func Has(ns []string, n string) bool {for _, x := range ns {if SameTerm(x, n) {return true}}; return false }
+func Without(ns []string, n string) []string {
+var out []string
+for _, x := range ns {if !SameTerm(x, n) {out = append(out, x)}}; return out }
+// Names: имена из предикации — блок [ A B ] или термы
+func Names(vs []Value) []string {
+var ns []string
+for _, v := range vs {
+	if v.Kind == Array {ns = append(ns, Names(v.Items)...)} else if v.Kind == Term {ns = append(ns, v.Text)}}; return ns }
+// Capital: имя объекта с прописной
+func Capital(w string) string {r, n := utf8.DecodeRuneInString(w); return string(unicode.ToUpper(r)) + w[n:] }

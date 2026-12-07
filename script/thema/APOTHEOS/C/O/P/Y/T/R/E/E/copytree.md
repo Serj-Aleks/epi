@@ -1,5 +1,5 @@
 ```
-// copyTree: копия файла или папки src в dst со всем содержимым (epicBuild)
+// copyTree: копия файла или папки src в dst со всем содержимым (EpicBuild)
 func copyTree(src, dst string) error {
 return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
 	if err != nil {return err}

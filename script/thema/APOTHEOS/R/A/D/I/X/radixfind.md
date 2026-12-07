@@ -5,8 +5,8 @@ ts := qterms(query)
 out := []map[string]any{}
 arca.Walk(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
-	name := conceptName(p, "")
-	alias := readLink(p, "Alias")
+	name := disp.ConceptName(p, "")
+	alias := disp.ReadLink(p, "Alias")
 	head := strings.ToLower(name + " " + strings.Join(alias, " "))
 	for _, t := range ts {if !strings.Contains(head, t) {return nil}}
 	cs := q.rootInv(name)

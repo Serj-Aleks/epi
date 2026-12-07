@@ -20,18 +20,18 @@ func (q *Medium) qwestFind(query string) []map[string]string {return q.qwestIn(q
 func (q *Medium) qwizFind(query string) []map[string]string {
 ts, _ := q.themes()
 out := []map[string]string{}
-for _, t := range ts {idx := q.cidx; if t != q.theme {idx = themeIndex(filepath.Join(q.themaRoot(), t))}; out = append(out, q.qwestIn(idx, t, query)...)}; return out }
+for _, t := range ts {idx := q.cidx; if t != q.theme {idx = arca.ThemeIndex(filepath.Join(q.themaRoot(), t))}; out = append(out, q.qwestIn(idx, t, query)...)}; return out }
 // qwestIn: найденные концепты указателя idx темы theme — taxon и rank (концепт с Rank), число параметров, спутники; нет — пустой список
 func (q *Medium) qwestIn(idx map[string]string, theme, query string) []map[string]string {
 ts := qterms(query)
 out := []map[string]string{}
 for k, p := range idx {
-	name := conceptName(p, "")
-	alias := readLink(p, "Alias")
+	name := disp.ConceptName(p, "")
+	alias := disp.ReadLink(p, "Alias")
 	head := strings.ToLower(name + " " + strings.Join(alias, " "))
 	ct := strings.ToLower(setting(p, "Content"))
 	types := append([]string{}, qwestTypes...)
-	if has(types, ct) {types = append([]string{ct}, without(types, ct)...)}
+	if format.Has(types, ct) {types = append([]string{ct}, format.Without(types, ct)...)}
 	texts := map[string]string{}
 	ok, hit, typ := true, "", ""
 	for _, t := range ts {
@@ -45,7 +45,7 @@ for k, p := range idx {
 	r := map[string]string{"name": name, "key": k, "excerpt": hit, "type": typ, "theme": theme}
 	if rk := setting(p, "Rank"); rk != "" {r["taxon"], r["rank"] = "1", rk}
 	np, sats := 0, []string{}
-	if b, err := arca.Read(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
+	if b, err := arca.Read(p); err == nil {ls, _ := disp.ConceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
 	for _, t := range satTypes {if arca.Exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r["params"], r["sats"] = strconv.Itoa(np), strings.Join(sats, " ")
 	if theme == q.theme && q.iconFile(name, false) != "" {r["icon"] = "/api/icon?name=" + name} else if theme != q.theme {r["icon"] = "/api/icon?name=" + name + "&theme=" + theme}
@@ -62,7 +62,7 @@ return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(q.qwizFind(arg.
 // iconOther: картинка концепта другой темы — <папка концепта>/<имя>.svg или img/<имя>.*
 func (q *Medium) iconOther(theme, name string) string {
 if _, ok := q.themeExists(theme); !ok || strings.ContainsAny(name, "/\\") {return ""}
-p := themeIndex(filepath.Join(q.themaRoot(), theme))[strings.ToLower(name)]
+p := arca.ThemeIndex(filepath.Join(q.themaRoot(), theme))[strings.ToLower(name)]
 if p == "" {return ""}
 base := strings.TrimSuffix(p, ".uic")
 if arca.Exists(base + ".svg") {return base + ".svg"}
@@ -75,10 +75,10 @@ out := []map[string]string{}
 ts := qterms(query)
 if p == "" || len(ts) == 0 {return out}
 paths := []string{p}
-as := readLink(p, "Alias")
-for _, a := range as {if ap := q.conceptPath(a); ap != "" && !has(paths, ap) {paths = append(paths, ap)}}
+as := disp.ReadLink(p, "Alias")
+for _, a := range as {if ap := q.conceptPath(a); ap != "" && !format.Has(paths, ap) {paths = append(paths, ap)}}
 for _, cp := range paths {
-	n := conceptName(cp, "")
+	n := disp.ConceptName(cp, "")
 	if every(strings.ToLower(n), ts) {out = append(out, map[string]string{"name": n, "type": "", "excerpt": ""})}
 	for _, ty := range qwestTypes {
 		b, err := arca.Read(strings.TrimSuffix(cp, ".uic") + "." + ty)
@@ -94,8 +94,8 @@ ts := qterms(query)
 out := []map[string]any{}
 arca.Walk(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
-	name := conceptName(p, "")
-	alias := readLink(p, "Alias")
+	name := disp.ConceptName(p, "")
+	alias := disp.ReadLink(p, "Alias")
 	head := strings.ToLower(name + " " + strings.Join(alias, " "))
 	for _, t := range ts {if !strings.Contains(head, t) {return nil}}
 	cs := q.rootInv(name)

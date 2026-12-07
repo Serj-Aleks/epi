@@ -7,7 +7,7 @@ out := map[string]any{"deep": 3, "terms": []map[string]string{}}
 if p == "" {return out}
 if d, err := strconv.Atoi(setting(p, "Deep")); err == nil && d > 0 {out["deep"] = d}
 l := format.Value{Kind: format.Array, Items: []format.Value{}}
-for _, n := range settingList(p, "Defs") {if dp := q.conceptPath(n); dp != "" {l.Items = append(l.Items, strList([]string{q.satJson(dp), conceptName(dp, "")}))}}
+for _, n := range settingList(p, "Defs") {if dp := q.conceptPath(n); dp != "" {l.Items = append(l.Items, strList([]string{q.satJson(dp), disp.ConceptName(dp, "")}))}}
 v, err := q.core.Invoke("Lemma", []format.Value{l}, q.cenv)
 if err != nil {log.Printf("Lemma: %v", err); return out}
 terms := []map[string]string{}

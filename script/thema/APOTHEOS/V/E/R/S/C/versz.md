@@ -1,6 +1,6 @@
 ```
-// versC: vers Имя или vers [ Имя "отметка" ] — версия концепта сейчас, с отметкой автора; ответ — номер версии
-func (q *Medium) versC(arg format.Value) (format.Value, bool) {
+// versz: vers Имя или vers [ Имя "отметка" ] — версия концепта сейчас, с отметкой автора; ответ — номер версии
+func (q *Medium) versz(arg format.Value) (format.Value, bool) {
 name, nota := arg, ""
 if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[1].Kind == format.String {name, nota = arg.Items[0], arg.Items[1].Text}
 if q.theme == "" || name.Kind != format.Term {q.in.RawErr = fmt.Errorf("vers Имя или vers [ Имя \"отметка\" ]"); return format.Value{}, false}

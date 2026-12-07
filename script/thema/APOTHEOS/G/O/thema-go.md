@@ -19,7 +19,6 @@ import ("errors"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/s
 {{SaveState}}
 {{LoadState}}
 {{IndexConcepts}}
-{{ThemeIndex}}
 {{LoadIgnor}}
 {{ThemeIcon}}
 {{Themesinfo}}

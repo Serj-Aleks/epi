@@ -1,6 +1,6 @@
 // epi/script/infra/cncpt.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // файлы концептов — фреймы .uic, модели «l-<g> …» / «r-<g> …» (dmodl.go); путь — из букв имени: <корень>/<буквы>/<имя>.uic
 //
 //	концепт автора  thema/<Тема>/X/x.uic
@@ -18,10 +18,6 @@ if p == "" {return ""}; return strings.TrimSuffix(p, ".uic") + ".epi" }
 // conceptFile: файл концепта темы — по указателю (клон лежит по пути другого концепта), иначе по буквам имени
 func (q *Medium) conceptFile(name string) string {
 if p, ok := q.cidx[strings.ToLower(name)]; ok {return p}; return q.letterPath(q.themaDir(), name) }
-// conceptLines: параметры концепта строками «Параметр : значение» (модели вне тела, dmodl.go) и строки тела прежней записи
-func conceptLines(b []byte) ([]string, error) {
-ms, legacy, err := disp.ReadModels(b)
-if err != nil {return nil, err}; return append(disp.ParamLines(ms), legacy...), nil }
 // writeConcept: «Фрейм.l-OOT : …» / «Фрейм.r-OOT : …» — слот модели (writeSlot); иначе параметр фрейма автора строкой в файле концепта (темы или корня lexic/radix) — у системного фрейма (sdict) в концепт темы, повторное определение заменяет строку; синонимы — группа
 func (q *Medium) writeConcept(frame, param string, pred []format.Value) error {
 if q.theme == "" {return nil}
@@ -33,9 +29,9 @@ if format.SameTerm(param, "Locus") {return q.writeLocus(frame, pred)}
 path := q.conceptPath(frame)
 if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
 if !format.SameTerm(param, "Alias") {q.known(path); return q.writeParam(path, param, pred)}
-old := readLink(path, "Alias")
+old := disp.ReadLink(path, "Alias")
 if err := q.writeParam(path, "Alias", pred); err != nil {return err}
-q.known(path); return q.syncAlias(frame, old, names(pred)) }
+q.known(path); return q.syncAlias(frame, old, format.Names(pred)) }
 // writeRank: ранг концепта; пустой ранг (Rank :) — концепт больше не таксон, он убирается из Taxon всех дочерних
 func (q *Medium) writeRank(frame string, pred []format.Value) error {
 path := q.conceptFile(frame); q.known(path)
@@ -45,14 +41,14 @@ kids := q.invOf("Taxon", frame)
 root, _ := q.linkRoot("Taxon")
 for _, k := range kids {
 	kp := q.conceptPath(k); if kp == "" {continue}
-	d := readLink(kp, "Taxon")
+	d := disp.ReadLink(kp, "Taxon")
 	var ns []format.Value
 	for _, n := range d {if !format.SameTerm(n, frame) {ns = append(ns, format.Value{Kind: format.Term, Text: n})}}
-	if err := q.writeLink(conceptName(kp, ""), "Taxon", ns, root, false); err != nil {return err}}; return nil }
+	if err := q.writeLink(disp.ConceptName(kp, ""), "Taxon", ns, root, false); err != nil {return err}}; return nil }
 // writeParam: параметр концепта path — модель «Параметр : предикация» (пустое значение — «Параметр :»); есть — меняется на месте с прежним индексом, нет — новая в конце; повтор параметра убирается
 func (q *Medium) writeParam(path, param string, pred []format.Value) error {
 var lines []string
-if b, err := arca.Read(path); err == nil {if lines, err = conceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
+if b, err := arca.Read(path); err == nil {if lines, err = disp.ConceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
 text := strings.TrimRight(param + " : " + strings.ReplaceAll(format.Canon(pred), "\n", " . "), " ")
 found := false
 out := lines[:0]
@@ -115,13 +111,11 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
 	b, err := arca.Read(path)
 	if err != nil {return err}
-	name := conceptName(path, root)
+	name := disp.ConceptName(path, root)
 	ms, _, err := disp.ReadModels(b)
 	if err != nil {return fmt.Errorf("%s: %w", path, err)}
 	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}
 	if err := in.LoadFrame(env, name, ms, link); err != nil {return fmt.Errorf("%s: %w", path, err)}; return nil}) }
-// conceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
-func conceptName(path, root string) string { return capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }
 // known: файл концепта темы в указатель (новый концепт виден сразу; кто ссылался на него раньше — уже в обратных, invIndex), файлы лексикона — нет
 func (q *Medium) known(path string) {
 if q.theme == "" || !strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {return}
@@ -133,7 +127,7 @@ g, err := q.gauss(q.gidMax+1, gidWidth)
 if err != nil {return fmt.Errorf("Gid: %w", err)}
 if err := q.gidPut(path, g); err != nil {return err}
 q.gidMax++
-if q.theme != "" && strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {q.reload = append(q.reload, conceptName(path, ""))}; return nil }
+if q.theme != "" && strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {q.reload = append(q.reload, disp.ConceptName(path, ""))}; return nil }
 // gidPut: Gid g — моделью в конец файла концепта path (следующий свободный индекс); остальные модели и их запись не меняются; clone — прежний Gid меняется на месте (writeParam)
 func (q *Medium) gidPut(path, g string) error {
 ms, _, err := readModelsAt(path)
@@ -173,7 +167,7 @@ for _, t := range ts {if hist[t], err = q.gidHist(t); err != nil {return err}}
 sort.SliceStable(none, func(i, j int) bool {if !none[i].t.Equal(none[j].t) {return none[i].t.Before(none[j].t)}; return none[i].path < none[j].path})
 back := 0
 for _, b := range none {
-	if g := hist[b.theme][strings.ToLower(conceptName(b.path, ""))]; g != "" && !used[b.theme+"/"+g] {
+	if g := hist[b.theme][strings.ToLower(disp.ConceptName(b.path, ""))]; g != "" && !used[b.theme+"/"+g] {
 		if err := q.gidPut(b.path, g); err != nil {return err}
 		used[b.theme+"/"+g] = true; back++; continue}
 	if err := q.gidNew(b.path); err != nil {return err}}
@@ -217,7 +211,7 @@ q.cidx[strings.ToLower(strings.TrimSuffix(filepath.Base(dst), ".uic"))] = dst; r
 func setting(path, key string) string {
 b, err := arca.Read(path)
 if err != nil {return ""}
-lines, _ := conceptLines(b)
+lines, _ := disp.ConceptLines(b)
 for _, l := range lines {
 	if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), key) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
@@ -245,12 +239,10 @@ for _, r := range roots {
 func settingList(path, key string) []string {
 b, err := arca.Read(path)
 if err != nil {return nil}
-lines, _ := conceptLines(b)
+lines, _ := disp.ConceptLines(b)
 for _, l := range lines {
 	if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), key) {continue}
 	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 	if err != nil {continue}
 	if len(vs) == 1 && vs[0].Kind == format.String {return []string{vs[0].Text}}
-	return names(vs)}; return nil }
-// capital: имя объекта с прописной
-func capital(w string) string {r, n := utf8.DecodeRuneInString(w); return string(unicode.ToUpper(r)) + w[n:] }
+	return format.Names(vs)}; return nil }

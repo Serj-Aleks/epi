@@ -10,8 +10,8 @@ if format.SameTerm(param, "Locus") {return q.writeLocus(frame, pred)}
 path := q.conceptPath(frame)
 if path == "" || q.inSdict(path) {path = q.conceptFile(frame)}
 if !format.SameTerm(param, "Alias") {q.known(path); return q.writeParam(path, param, pred)}
-old := readLink(path, "Alias")
+old := disp.ReadLink(path, "Alias")
 if err := q.writeParam(path, "Alias", pred); err != nil {return err}
-q.known(path); return q.syncAlias(frame, old, names(pred)) }
+q.known(path); return q.syncAlias(frame, old, format.Names(pred)) }
 ```
 [[ConceptFile]] [[ConceptPath]] [[GidName]] [[InSdict]] [[Known]] [[LinkRoot]] [[Medium]] [[ModelSlot]] [[Names]] [[ReadLink]] [[SameTerm]] [[SyncAlias]] [[Value]] [[Writelink]] [[WriteLocus]] [[WriteParam]] [[WriteRank]] [[WriteSlot]]

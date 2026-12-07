@@ -4,9 +4,9 @@
 func (q *Medium) children(name string, tabs bool) []map[string]any {
 p := q.conceptPath(name)
 if p == "" {return []map[string]any{}}
-inv := q.invOf("Taxon", conceptName(p, ""))
+inv := q.invOf("Taxon", disp.ConceptName(p, ""))
 out := []map[string]any{}
-for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": conceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
+for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": disp.ConceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
 sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
 if !tabs {return out}
 ns, by := []string{}, map[string]map[string]any{}

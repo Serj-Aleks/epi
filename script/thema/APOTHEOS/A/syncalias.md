@@ -3,14 +3,14 @@
 // ему — имена как набраны: концепт ли (имя файла) и его Alias, на два шага синонимов; запись — здесь, контекст участников заново, у frame его задаёт текущая предикация
 func (q *Medium) syncAlias(frame string, old, now []string) error {
 exist := q.conceptPath
-f := conceptName(q.conceptFile(frame), "")
+f := disp.ConceptName(q.conceptFile(frame), "")
 seen, rows := map[string]bool{}, format.Value{Kind: format.Array, Items: []format.Value{}}
 var row func(n string, deep int)
 row = func(n string, deep int) {
 	if seen[n] {return}
 	seen[n] = true
 	c, as := format.Value{Kind: format.Literal, Text: "@none"}, []string(nil)
-	if p := exist(n); p != "" {c = format.Value{Kind: format.String, Text: conceptName(p, "")}; as = readLink(p, "Alias")}
+	if p := exist(n); p != "" {c = format.Value{Kind: format.String, Text: disp.ConceptName(p, "")}; as = disp.ReadLink(p, "Alias")}
 	rows.Items = append(rows.Items, format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.String, Text: n}, c, strList(as)}})
 	if deep > 0 {for _, a := range as {row(a, deep-1)}}}
 for _, n := range append(append([]string{f}, old...), now...) {row(n, 2)}

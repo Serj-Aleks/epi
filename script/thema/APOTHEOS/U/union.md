@@ -7,19 +7,19 @@ if q.theme == "" || arg.Kind != format.Array || len(arg.Items) < 2 {return forma
 var ns []string
 for i, v := range arg.Items {
 	if v.Kind != format.Term {return format.Value{}, false}
-	if has(ns, v.Text) {q.in.RawErr = fmt.Errorf("%s — дважды", v.Text); return format.Value{}, false}
+	if format.Has(ns, v.Text) {q.in.RawErr = fmt.Errorf("%s — дважды", v.Text); return format.Value{}, false}
 	if i > 0 && q.cidx[strings.ToLower(v.Text)] == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", v.Text); return format.Value{}, false}
 	ns = append(ns, v.Text)}
 fail := func(err error) (format.Value, bool) {q.in.RawErr = err; return format.Value{}, false}
 main := ns[0]
-if p := q.cidx[strings.ToLower(main)]; p != "" {main = conceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
+if p := q.cidx[strings.ToLower(main)]; p != "" {main = disp.ConceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
 if setting(q.conceptFile(main), "Rank") == "" {if err := q.writeConcept(main, "Rank", []format.Value{{Kind: format.Integer, Text: "0"}}); err != nil {return fail(err)}}
 md, _ := arca.Read(q.satFile(main, "md", false))
 text, refs := strings.TrimRight(string(md), "\n"), ""
 for _, n := range ns[1:] {
-	n = conceptName(q.cidx[strings.ToLower(n)], "")
-	ts := readLink(q.conceptFile(n), "Taxon")
-	if !has(ts, main) {if err := q.writeConcept(n, "Taxon", []format.Value{listBlock(append(ts, main))}); err != nil {return fail(err)}}
+	n = disp.ConceptName(q.cidx[strings.ToLower(n)], "")
+	ts := disp.ReadLink(q.conceptFile(n), "Taxon")
+	if !format.Has(ts, main) {if err := q.writeConcept(n, "Taxon", []format.Value{listBlock(append(ts, main))}); err != nil {return fail(err)}}
 	if !strings.Contains(text, "{{"+n+"}}") {text += "\n{{" + n + "}}"}
 	if !strings.Contains(text, "[["+n+"]]") {refs += " [[" + n + "]]"}}
 if refs != "" {text += "\n\n" + strings.TrimSpace(refs)}

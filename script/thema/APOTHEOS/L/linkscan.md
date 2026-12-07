@@ -12,6 +12,6 @@ for i := 0; i+1 < len(ls); i++ {
 	vs, err := format.Parse(r)
 	if err != nil || len(vs) == 0 {continue}
 	if vs[0].Kind == format.Array {vs = vs[:1]}
-	out[format.Key(strings.TrimSpace(k))] = names(vs)}; return out }
+	out[format.Key(strings.TrimSpace(k))] = format.Names(vs)}; return out }
 ```
 [[Key]] [[Kind]] [[LinkRoot]] [[Medium]] [[Names]] [[Parse]]

@@ -7,10 +7,10 @@ out := []map[string]string{}
 ts := qterms(query)
 if p == "" || len(ts) == 0 {return out}
 paths := []string{p}
-as := readLink(p, "Alias")
-for _, a := range as {if ap := q.conceptPath(a); ap != "" && !has(paths, ap) {paths = append(paths, ap)}}
+as := disp.ReadLink(p, "Alias")
+for _, a := range as {if ap := q.conceptPath(a); ap != "" && !format.Has(paths, ap) {paths = append(paths, ap)}}
 for _, cp := range paths {
-	n := conceptName(cp, "")
+	n := disp.ConceptName(cp, "")
 	if every(strings.ToLower(n), ts) {out = append(out, map[string]string{"name": n, "type": "", "excerpt": ""})}
 	for _, ty := range qwestTypes {
 		b, err := arca.Read(strings.TrimSuffix(cp, ".uic") + "." + ty)

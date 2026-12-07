@@ -7,7 +7,7 @@ func (q *Medium) loadConceptsIn(in *disp.Interp, env *disp.Env, root string) err
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
 	b, err := arca.Read(path)
 	if err != nil {return err}
-	name := conceptName(path, root)
+	name := disp.ConceptName(path, root)
 	ms, _, err := disp.ReadModels(b)
 	if err != nil {return fmt.Errorf("%s: %w", path, err)}
 	link := func(k string) bool {_, ok := q.linkRoot(k); return ok}

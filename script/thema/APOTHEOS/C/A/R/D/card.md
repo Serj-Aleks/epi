@@ -9,7 +9,7 @@ ct := strings.ToLower(setting(p, "Content"))
 if ct == "" {ct = "md"}
 lines, models := []string{}, []map[string]string{}
 ms, legacy, _ := readModelsAt(p)
-lines = append(append(lines, q.withInverse(conceptName(p, ""), disp.ParamLines(ms), q.inSdict(p))...), legacy...)
+lines = append(append(lines, q.withInverse(disp.ConceptName(p, ""), disp.ParamLines(ms), q.inSdict(p))...), legacy...)
 for _, m := range disp.SlotRows(ms) {models = append(models, map[string]string{"g": m.G, "l": m.L, "r": m.R})}
 next := append(append([]disp.Model{}, ms...), disp.Model{})
 _ = q.indexModels(next)

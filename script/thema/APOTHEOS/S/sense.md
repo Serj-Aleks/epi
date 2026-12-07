@@ -7,9 +7,9 @@ for _, v := range seg {if strings.HasPrefix(v.Text, "?") {return}}
 for _, v := range seg {
 	if v.Kind != format.Field || !obj(v) {continue}
 	ps := strings.Split(v.Text, ".")
-	old := readLink(q.conceptFile(ps[0]), "Attrib")
+	old := disp.ReadLink(q.conceptFile(ps[0]), "Attrib")
 	var add []string
-	for _, a := range ps[1:] {if !has(old, a) && !has(add, a) {add = append(add, a)}}
+	for _, a := range ps[1:] {if !format.Has(old, a) && !format.Has(add, a) {add = append(add, a)}}
 	if len(add) == 0 || !q.in.Ask("записать атрибут: "+ps[0]+".Attrib : [ "+strings.Join(append(old, add...), " ")+" ] ?") {continue}
 	var vs []format.Value
 	for _, a := range append(old, add...) {vs = append(vs, format.Value{Kind: format.Term, Text: a})}

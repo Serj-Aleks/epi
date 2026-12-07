@@ -7,7 +7,7 @@ if !arca.Exists(src) {q.in.RawErr = fmt.Errorf("концепта %s в теме 
 if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
 dst := q.letterPath(rad, name)
 if arca.Exists(dst) && !strings.EqualFold(old, name) {q.in.RawErr = fmt.Errorf("корень %s уже есть", name); return format.Value{}, false}
-old = conceptName(src, "")
+old = disp.ConceptName(src, "")
 if dst != src {
 	if err := arca.MkDir(filepath.Dir(dst)); err != nil {return format.Value{}, false}
 	for _, f := range conceptFiles(src, dst) {if err := arca.Move(f[0], f[1]); err != nil {return format.Value{}, false}}

@@ -5,7 +5,7 @@ func (q *Medium) taxa() []map[string]string {
 out := []map[string]string{}
 for _, p := range q.cidx {
 	if setting(p, "Rank") == "" {continue}
-	n := conceptName(p, "")
+	n := disp.ConceptName(p, "")
 	t := map[string]string{"name": n, "color": setting(p, "Color")}
 	if q.iconFile(n, false) != "" {t["icon"] = "/api/icon?name=" + n}
 	out = append(out, t)}

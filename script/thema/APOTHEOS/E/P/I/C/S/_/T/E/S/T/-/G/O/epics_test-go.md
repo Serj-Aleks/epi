@@ -1,6 +1,6 @@
 ```
-// epi/script/infra/epics_test.go
-package main
-import ("path/filepath"; "sort"; "strings"; "testing")
+// epi/script/proba/epics_test.go
+package proba
+import ("path/filepath"; "sort"; "strings"; "testing"; "epi/script/arca"; "epi/script/epic")
 ```
 {{TestEpic}}

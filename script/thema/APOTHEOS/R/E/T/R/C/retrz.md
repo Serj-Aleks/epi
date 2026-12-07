@@ -1,6 +1,6 @@
 ```
-// retrC: retr Имя — версии концепта: «номер время сеанс имя — отметка» по порядку
-func (q *Medium) retrC(arg format.Value) (format.Value, bool) {
+// retrz: retr Имя — версии концепта: «номер время сеанс имя — отметка» по порядку
+func (q *Medium) retrz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("retr Имя"); return format.Value{}, false}
 p := q.cidx[strings.ToLower(arg.Text)]
 if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}

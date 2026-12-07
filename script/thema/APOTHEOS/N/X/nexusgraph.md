@@ -9,7 +9,7 @@ if path == "" {return map[string]any{"found": false}}
 mk := func(n string) (gnode, string, bool) {
 	p := q.conceptPath(n)
 	if p == "" {return gnode{}, "", false}
-	g := gnode{Name: conceptName(p, ""), Color: setting(p, "Color")}
+	g := gnode{Name: disp.ConceptName(p, ""), Color: setting(p, "Color")}
 	if q.iconFile(n, false) != "" {g.Icon = "/api/icon?name=" + n}; return g, p, true}
 var idx map[string]map[string]string
 other := func(n string) string {
@@ -20,13 +20,13 @@ resolve := func(ns []string, slot string, inv bool) []gnode {
 	for _, n := range ns {
 		g, p, ok := mk(n)
 		if !ok {if slot == "Radix" {if t := other(n); t != "" {out = append(out, gnode{Name: n, Theme: t})}}; continue}
-		if slot != "" {nd := readLink(p, slot); if inv {nd = q.invOf(slot, n)}; if slot == "Transcl" {d, i := q.inclLists(n); nd = d; if inv {nd = i}}; for _, x := range nd {
+		if slot != "" {nd := disp.ReadLink(p, slot); if inv {nd = q.invOf(slot, n)}; if slot == "Transcl" {d, i := q.inclLists(n); nd = d; if inv {nd = i}}; for _, x := range nd {
 			if xg, _, ok := mk(x); ok {g.Neighbors = append(g.Neighbors, gnode{Name: xg.Name})} else if slot == "Radix" {if t := other(x); t != "" {g.Neighbors = append(g.Neighbors, gnode{Name: x, Theme: t})}}}}
 		out = append(out, g)}; return out}
 alias, links, _ := q.nexusData(name)
 if d, i := q.inclLists(name); len(d)+len(i) > 0 {links["Transcl"] = [2][]string{d, i}}
 center, _, _ := mk(name)
-if sys {center = gnode{Name: conceptName(path, ""), Color: setting(path, "Color")}; if q.iconFile(name, true) != "" {center.Icon = "/api/icon?sys=1&name=" + name}}
+if sys {center = gnode{Name: disp.ConceptName(path, ""), Color: setting(path, "Color")}; if q.iconFile(name, true) != "" {center.Icon = "/api/icon?sys=1&name=" + name}}
 center.Neighbors = resolve(alias, "", false)
 spec := map[string]string{"nw": "Radix", "wt": "Attrib", "sw": "Taxon", "nr": "Preposit"}
 for a, k := range map[string]string{"nw": "N-west", "wt": "West", "sw": "S-west", "nr": "Nord"} {if t := graphType(setting(path, k)); t != "" {spec[a] = t}}

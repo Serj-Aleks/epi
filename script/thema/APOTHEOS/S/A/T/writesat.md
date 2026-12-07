@@ -15,6 +15,6 @@ for _, t := range []string{"md", "html"} {if b, err := arca.Read(q.satFile(name,
 v, err := q.core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: text}}, q.cenv)
 if err != nil {return fmt.Errorf("%v; md записан, Links не изменены", err)}
 var pred []format.Value
-for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return q.writeLink(conceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
+for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return q.writeLink(disp.ConceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
 ```
 [[ConceptFile]] [[ConceptName]] [[ConceptPath]] [[InSdict]] [[Invoke]] [[Kind]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[MkDir]] [[NewEnv]] [[Read]] [[SatFile]] [[ThemaDir]] [[Transcl]] [[Value]] [[Write]] [[Writelink]]

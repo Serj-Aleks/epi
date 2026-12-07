@@ -26,7 +26,7 @@ for _, t := range ts {if hist[t], err = q.gidHist(t); err != nil {return err}}
 sort.SliceStable(none, func(i, j int) bool {if !none[i].t.Equal(none[j].t) {return none[i].t.Before(none[j].t)}; return none[i].path < none[j].path})
 back := 0
 for _, b := range none {
-	if g := hist[b.theme][strings.ToLower(conceptName(b.path, ""))]; g != "" && !used[b.theme+"/"+g] {
+	if g := hist[b.theme][strings.ToLower(disp.ConceptName(b.path, ""))]; g != "" && !used[b.theme+"/"+g] {
 		if err := q.gidPut(b.path, g); err != nil {return err}
 		used[b.theme+"/"+g] = true; back++; continue}
 	if err := q.gidNew(b.path); err != nil {return err}}

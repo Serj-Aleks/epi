@@ -1,6 +1,6 @@
 // epi/script/infra/versi.go
 package main
-import ("crypto/sha256"; "encoding/hex"; "fmt"; "log"; "path/filepath"; "sort"; "strings"; "time"; "epi/script/arca"; "epi/script/format")
+import ("crypto/sha256"; "encoding/hex"; "fmt"; "log"; "path/filepath"; "sort"; "strings"; "time"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // история версий концепта: версия — копия файлов концепта (.uic, спутники, img) в prtcl/historia/<Gid>/<номер>/ и versio.epi (имя на тот момент, сеанс, время, отпечаток, отметка);
 // при закрытии сеанса (■, новый сеанс) — версия каждого изменившегося концепта темы; vers — отметка автора, retr — список версий
 // versDir: папка истории концепта с Gid gid
@@ -47,20 +47,20 @@ for _, e := range es {
 // versSnap: версия концепта path в сеансе seans с отметкой nota; force — и без изменений (vers); ответ — номер версии, пусто — не изменились ни содержимое, ни имя
 func (q *Medium) versSnap(path, seans, nota string, force bool) (string, error) {
 gid := setting(path, gidName)
-if gid == "" {return "", fmt.Errorf("у концепта %s нет Gid", conceptName(path, ""))}
+if gid == "" {return "", fmt.Errorf("у концепта %s нет Gid", disp.ConceptName(path, ""))}
 vs, hash := q.versList(q.versDir(gid)), versHash(path)
 if len(vs) > 0 && !force {
 	f := filepath.Join(q.versDir(gid), vs[len(vs)-1], "versio.epi")
 	h, _ := epiParam(f, "Hash")
 	nm, _ := epiParam(f, "Nomen")
-	if len(h) == 1 && h[0].Text == hash && len(nm) == 1 && nm[0].Text == conceptName(path, "") {return "", nil}}
+	if len(h) == 1 && h[0].Text == hash && len(nm) == 1 && nm[0].Text == disp.ConceptName(path, "") {return "", nil}}
 n, err := q.gauss(len(vs), 3)
 if err != nil {return "", err}
 dir := filepath.Join(q.versDir(gid), n)
 for _, f := range conceptFiles(path, path) {
 	rel, _ := filepath.Rel(filepath.Dir(path), f[0])
 	if err := arca.CopyFile(f[0], filepath.Join(dir, rel)); err != nil {return "", err}}
-meta := []string{"Nomen : " + format.Canon([]format.Value{{Kind: format.String, Text: conceptName(path, "")}}),
+meta := []string{"Nomen : " + format.Canon([]format.Value{{Kind: format.String, Text: disp.ConceptName(path, "")}}),
 	"Seans : " + format.Canon([]format.Value{{Kind: format.String, Text: seans}}),
 	"Tempus : " + format.Canon([]format.Value{{Kind: format.String, Text: time.Now().Format("2006-01-02 15:04")}}),
 	"Hash : " + format.Canon([]format.Value{{Kind: format.String, Text: hash}})}
@@ -71,11 +71,11 @@ func (q *Medium) versAll(seans string) {
 n := 0
 for _, p := range q.cidx {
 	v, err := q.versSnap(p, seans, "", false)
-	if err != nil {log.Printf("версия %s: %v", conceptName(p, ""), err); continue}
+	if err != nil {log.Printf("версия %s: %v", disp.ConceptName(p, ""), err); continue}
 	if v != "" {n++}}
 if n > 0 {log.Printf("история %s: версий %d (%s)", q.theme, n, seans)} }
-// versC: vers Имя или vers [ Имя "отметка" ] — версия концепта сейчас, с отметкой автора; ответ — номер версии
-func (q *Medium) versC(arg format.Value) (format.Value, bool) {
+// versz: vers Имя или vers [ Имя "отметка" ] — версия концепта сейчас, с отметкой автора; ответ — номер версии
+func (q *Medium) versz(arg format.Value) (format.Value, bool) {
 name, nota := arg, ""
 if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[1].Kind == format.String {name, nota = arg.Items[0], arg.Items[1].Text}
 if q.theme == "" || name.Kind != format.Term {q.in.RawErr = fmt.Errorf("vers Имя или vers [ Имя \"отметка\" ]"); return format.Value{}, false}
@@ -84,8 +84,8 @@ if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", n
 v, err := q.versSnap(p, q.cur, nota, true)
 if err != nil {q.in.RawErr = err; return format.Value{}, false}
 return format.Value{Kind: format.String, Text: v}, true }
-// retrC: retr Имя — версии концепта: «номер время сеанс имя — отметка» по порядку
-func (q *Medium) retrC(arg format.Value) (format.Value, bool) {
+// retrz: retr Имя — версии концепта: «номер время сеанс имя — отметка» по порядку
+func (q *Medium) retrz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("retr Имя"); return format.Value{}, false}
 p := q.cidx[strings.ToLower(arg.Text)]
 if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}

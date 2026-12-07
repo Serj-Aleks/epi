@@ -3,7 +3,7 @@
 // dmodl: запись фрейма (.uic) моделями — пары строк «l-<g> левый» / «r-<g> правый», g — гаусс-индекс (Gindx); «Имя : значение» — та же модель, индекс даётся при записи;
 // тело — модели по списку Corpus: слева имя — определение, тело идёт дальше; слева предикация — переход, тело кончается; имена своего фрейма — короткие
 package disp
-import ("fmt"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
+import ("fmt"; "path/filepath"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/format")
 ```
 {{ReadModels}}
 {{Slots}}
@@ -33,3 +33,6 @@ import ("fmt"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
 {{IsParam}}
 {{TermNames}}
 {{LoadFrame}}
+{{ConceptLines}}
+{{ReadLink}}
+{{ConceptName}}

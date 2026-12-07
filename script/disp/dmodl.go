@@ -2,7 +2,7 @@
 // dmodl: запись фрейма (.uic) моделями — пары строк «l-<g> левый» / «r-<g> правый», g — гаусс-индекс (Gindx); «Имя : значение» — та же модель, индекс даётся при записи;
 // тело — модели по списку Corpus: слева имя — определение, тело идёт дальше; слева предикация — переход, тело кончается; имена своего фрейма — короткие
 package disp
-import ("fmt"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
+import ("fmt"; "path/filepath"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/format")
 // ReadModels: модели текста концепта по порядку — текст разбирается один раз; строка, не модель и не «Имя : значение», — тело прежней записи (legacy)
 func ReadModels(b []byte) ([]Model, []string, error) {
 vs, err := format.Parse(string(b))
@@ -232,3 +232,19 @@ for i, p := range body {
 	if i > 0 {items = append(items, format.Value{Kind: format.Op, Text: "."})}
 	items = append(items, p...)}
 _, err = in.RunVals([]format.Value{{Kind: format.Term, Text: frame}, colon, {Kind: format.Array, Items: items}}, env); return err }
+// ConceptLines: параметры концепта строками «Параметр : значение» (модели вне тела) и строки тела прежней записи
+func ConceptLines(b []byte) ([]string, error) {
+ms, legacy, err := ReadModels(b)
+if err != nil {return nil, err}; return append(ParamLines(ms), legacy...), nil }
+// ReadLink: прямой список связи (и синонимов Alias) param в файле концепта path
+func ReadLink(path, param string) []string {
+b, err := arca.Read(path)
+if err != nil {return nil}
+lines, err := ConceptLines(b)
+if err != nil {return nil}
+for _, l := range lines {
+	if !IsParam(l) || !format.SameTerm(LineKey(l), param) {continue}
+	vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
+	if err != nil || len(vs) == 0 {return nil}; return format.Names(vs[:1])}; return nil }
+// ConceptName: имя концепта из имени файла с прописной первой буквой (К/В/А/Д/Р/А/Т/квадрат.uic → Квадрат)
+func ConceptName(path, root string) string { return format.Capital(strings.TrimSuffix(filepath.Base(path), ".uic")) }

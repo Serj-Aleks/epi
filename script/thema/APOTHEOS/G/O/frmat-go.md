@@ -26,3 +26,7 @@ import ("fmt"; "regexp"; "strings"; "unicode"; "unicode/utf8")
 {{Key}}
 {{SameTerm}}
 {{IsPrepTerm}}
+{{Has}}
+{{Without}}
+{{Names}}
+{{Capital}}

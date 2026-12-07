@@ -4,12 +4,12 @@ func (q *Medium) qwestIn(idx map[string]string, theme, query string) []map[strin
 ts := qterms(query)
 out := []map[string]string{}
 for k, p := range idx {
-	name := conceptName(p, "")
-	alias := readLink(p, "Alias")
+	name := disp.ConceptName(p, "")
+	alias := disp.ReadLink(p, "Alias")
 	head := strings.ToLower(name + " " + strings.Join(alias, " "))
 	ct := strings.ToLower(setting(p, "Content"))
 	types := append([]string{}, qwestTypes...)
-	if has(types, ct) {types = append([]string{ct}, without(types, ct)...)}
+	if format.Has(types, ct) {types = append([]string{ct}, format.Without(types, ct)...)}
 	texts := map[string]string{}
 	ok, hit, typ := true, "", ""
 	for _, t := range ts {
@@ -23,7 +23,7 @@ for k, p := range idx {
 	r := map[string]string{"name": name, "key": k, "excerpt": hit, "type": typ, "theme": theme}
 	if rk := setting(p, "Rank"); rk != "" {r["taxon"], r["rank"] = "1", rk}
 	np, sats := 0, []string{}
-	if b, err := arca.Read(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
+	if b, err := arca.Read(p); err == nil {ls, _ := disp.ConceptLines(b); for _, l := range ls {if disp.IsParam(l) {np++}}}
 	for _, t := range satTypes {if arca.Exists(strings.TrimSuffix(p, ".uic") + "." + t) {sats = append(sats, t)}}
 	r["params"], r["sats"] = strconv.Itoa(np), strings.Join(sats, " ")
 	if theme == q.theme && q.iconFile(name, false) != "" {r["icon"] = "/api/icon?name=" + name} else if theme != q.theme {r["icon"] = "/api/icon?name=" + name + "&theme=" + theme}

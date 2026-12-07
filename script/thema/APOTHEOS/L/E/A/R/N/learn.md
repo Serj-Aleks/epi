@@ -12,7 +12,7 @@ if t, ok := strings.CutPrefix(answer, "preposit:"); ok {
 	case t == "—" || t == "–" || t == "-": return q.learn(w, "defnt", d)}
 	if err := arca.WriteLines(q.dictFile("preposit", w), []string{w + " : " + t}); err != nil {return "", ""}; return "preposit", ""}
 if name, ok := strings.CutPrefix(answer, "thema:"); ok && q.theme != "" {
-	name = capital(strings.TrimSpace(name))
+	name = format.Capital(strings.TrimSpace(name))
 	if q.learnName(q.themaDir(), w, name, d.obj) {q.indexConcepts(); return "thema", name}}
 if n, ok := strings.CutPrefix(answer, "numer:"); ok {
 	n = strings.TrimSpace(n)

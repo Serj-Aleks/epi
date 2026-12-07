@@ -9,11 +9,11 @@ p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"error": "концепта " + name + " нет"}}
 b, err := arca.Read(p)
 if err != nil {return map[string]any{"error": err.Error()}}
-lines, err := conceptLines(b)
+lines, err := disp.ConceptLines(b)
 if err != nil {return map[string]any{"error": err.Error()}}
-body, err := bodyLines(p, conceptName(p, ""))
+body, err := bodyLines(p, disp.ConceptName(p, ""))
 if err != nil {return map[string]any{"error": err.Error()}}
-out := map[string]any{"name": conceptName(p, "")}
+out := map[string]any{"name": disp.ConceptName(p, "")}
 if len(body) == 0 {return out}
 env, un, oa := q.env, q.in.Unknown, q.in.OnAlias
 defer func() {q.env, q.in.Unknown, q.in.OnAlias = env, un, oa}()
@@ -28,7 +28,7 @@ if sys {orig := q.in; q.in = disp.New(limit, func(string) bool { return false })
 show := func(v format.Value, err error) (string, bool) {if err != nil {return err.Error(), true}; return format.Canon([]format.Value{v}), false}
 if err := fresh(); err != nil {out["error"] = err.Error(); return out}
 var ins []map[string]any
-for _, l := range lines {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), "In") {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil {for _, r := range names(vs) {s, bad := show(q.in.Run(out["name"].(string)+"."+r, q.env)); ins = append(ins, map[string]any{"text": r, "value": s, "error": bad})}}}}
+for _, l := range lines {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), "In") {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil {for _, r := range format.Names(vs) {s, bad := show(q.in.Run(out["name"].(string)+"."+r, q.env)); ins = append(ins, map[string]any{"text": r, "value": s, "error": bad})}}}}
 out["in"] = ins
 miss := false
 for _, r := range ins {if r["value"] == "@none" {r["value"], r["error"], miss = "нет значения — введите", true, true}}

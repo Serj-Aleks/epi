@@ -19,3 +19,4 @@ import ("io"; "io/fs"; "os"; "path/filepath"; "strings")
 {{Catalog}}
 {{Walk}}
 {{Lock}}
+{{ThemeIndex}}

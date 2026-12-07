@@ -2,7 +2,7 @@
 // writeParam: параметр концепта path — модель «Параметр : предикация» (пустое значение — «Параметр :»); есть — меняется на месте с прежним индексом, нет — новая в конце; повтор параметра убирается
 func (q *Medium) writeParam(path, param string, pred []format.Value) error {
 var lines []string
-if b, err := arca.Read(path); err == nil {if lines, err = conceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
+if b, err := arca.Read(path); err == nil {if lines, err = disp.ConceptLines(b); err != nil {return fmt.Errorf("%s: %w", path, err)}} else if !os.IsNotExist(err) {return err}
 text := strings.TrimRight(param + " : " + strings.ReplaceAll(format.Canon(pred), "\n", " . "), " ")
 found := false
 out := lines[:0]

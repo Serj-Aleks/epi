@@ -16,7 +16,7 @@ if err := sdictCheck(q.core, q.cenv); err != nil {return nil, fmt.Errorf("сис
 q.in = disp.New(limit, func(string) bool { return false })
 q.in.FrameOf("trans").Kernel["trans"] = q.trans
 q.in.Root = q.dir
-q.in.Raw = map[string]func(format.Value) (format.Value, bool){"nexus": q.nexus, "qwest": q.qwest, "clone": q.clone, "rename": q.rename, "qwizt": q.qwizt, "import": q.importC, "union": q.union, "radix": q.radix, "epic": q.epicC, "vers": q.versC, "retr": q.retrC}
+q.in.Raw = map[string]func(format.Value) (format.Value, bool){"nexus": q.nexus, "qwest": q.qwest, "clone": q.clone, "rename": q.rename, "qwizt": q.qwizt, "import": q.importz, "union": q.union, "radix": q.radix, "epic": q.epicz, "vers": q.versz, "retr": q.retrz}
 q.in.OnParam = q.writeConcept
 q.in.OnFrame = func(name string, body []format.Value) {if err := q.writeBody(name, body); err != nil {log.Print(err)}}
 q.in.OnAlias = func(name, target string) {
@@ -82,7 +82,7 @@ if req.URL.Path == "/api/sat" {
 		if p == "" || err != nil && !os.IsNotExist(err) {fail(http.StatusNotFound, "нет спутника"); return}
 		out := map[string]string{"text": string(b)}
 		if req.URL.Query().Get("html") != "" && req.URL.Query().Get("ext") == "md" {
-			v, err := q.core.Invoke("Typog", []format.Value{{Kind: format.String, Text: string(b)}, {Kind: format.String, Text: conceptName(q.pathOf(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1"), "")}}, q.cenv)
+			v, err := q.core.Invoke("Typog", []format.Value{{Kind: format.String, Text: string(b)}, {Kind: format.String, Text: disp.ConceptName(q.pathOf(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1"), "")}}, q.cenv)
 			if err != nil {fail(http.StatusInternalServerError, "Typog: "+err.Error()); return}
 			out["html"] = v.Text}
 		json.NewEncoder(w).Encode(out); return}

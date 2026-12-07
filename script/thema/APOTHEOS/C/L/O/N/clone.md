@@ -4,7 +4,7 @@
 // прямые списки — те же, клон — в обратных у их целей (relink); ответ — имя клона
 func (q *Medium) clone(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) != 2 || arg.Items[0].Kind != format.Term || arg.Items[1].Kind != format.Term {return format.Value{}, false}
-src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], capital(arg.Items[1].Text)
+src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], format.Capital(arg.Items[1].Text)
 if src == "" {return q.renameRoot(arg.Items[0].Text, name)}
 if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
 if q.conceptPath(name) != "" {q.in.RawErr = fmt.Errorf("концепт %s уже есть", name); return format.Value{}, false}

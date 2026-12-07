@@ -18,8 +18,8 @@ for _, x := range v.Items {out = append(out, x.Text)}; return out }
 func (q *Medium) incog(w, sentence string) error {
 path := filepath.Join(q.themaDir(), "prtcl", "incog.epi")
 n, s := 0, sentence
-if v, ok := epiParam(path, capital(w)); ok && len(v) == 1 && len(v[0].Items) == 2 {n, _ = strconv.Atoi(v[0].Items[0].Text); s = v[0].Items[1].Text}
-return writeEpiParam(path, capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
+if v, ok := epiParam(path, format.Capital(w)); ok && len(v) == 1 && len(v[0].Items) == 2 {n, _ = strconv.Atoi(v[0].Items[0].Text); s = v[0].Items[1].Text}
+return writeEpiParam(path, format.Capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
 // dictFile: слово в словаре класса lexic/<класс> — поток предикаций .epi, путь из букв, как у концептов
 func (q *Medium) dictFile(class, word string) string { return q.epiPath(filepath.Join(q.dir, "lexic", class), word) }
 // conceptIndex: слово → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
@@ -29,7 +29,7 @@ arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
-	name := conceptName(path, root)
+	name := disp.ConceptName(path, root)
 	idx[strings.ToLower(name)] = name
 	b, err := arca.Read(path)
 	if err != nil {return nil}
@@ -73,7 +73,7 @@ if t, ok := strings.CutPrefix(answer, "preposit:"); ok {
 	case t == "—" || t == "–" || t == "-": return q.learn(w, "defnt", d)}
 	if err := arca.WriteLines(q.dictFile("preposit", w), []string{w + " : " + t}); err != nil {return "", ""}; return "preposit", ""}
 if name, ok := strings.CutPrefix(answer, "thema:"); ok && q.theme != "" {
-	name = capital(strings.TrimSpace(name))
+	name = format.Capital(strings.TrimSpace(name))
 	if q.learnName(q.themaDir(), w, name, d.obj) {q.indexConcepts(); return "thema", name}}
 if n, ok := strings.CutPrefix(answer, "numer:"); ok {
 	n = strings.TrimSpace(n)
@@ -110,7 +110,7 @@ for _, w := range q.transTokens(b.Text) {
 	if c == "" && !skip[w] {
 		ans := q.choose("слово «"+w+"» не распознано: к какому словарю отнести? ("+q.theme+" — объект, концепт темы; preposit — препозиция или синоним; numer — числительное; xdict — шум; ✕ — пропустить)", opts)
 		switch ans {
-		case q.theme: ans = "thema:" + capital(w)}
+		case q.theme: ans = "thema:" + format.Capital(w)}
 		if c, name = q.learn(w, ans, d); c == "" {skip[w] = true}}
 	switch c {
 	case "thema":
@@ -133,9 +133,9 @@ for _, v := range seg {if strings.HasPrefix(v.Text, "?") {return}}
 for _, v := range seg {
 	if v.Kind != format.Field || !obj(v) {continue}
 	ps := strings.Split(v.Text, ".")
-	old := readLink(q.conceptFile(ps[0]), "Attrib")
+	old := disp.ReadLink(q.conceptFile(ps[0]), "Attrib")
 	var add []string
-	for _, a := range ps[1:] {if !has(old, a) && !has(add, a) {add = append(add, a)}}
+	for _, a := range ps[1:] {if !format.Has(old, a) && !format.Has(add, a) {add = append(add, a)}}
 	if len(add) == 0 || !q.in.Ask("записать атрибут: "+ps[0]+".Attrib : [ "+strings.Join(append(old, add...), " ")+" ] ?") {continue}
 	var vs []format.Value
 	for _, a := range append(old, add...) {vs = append(vs, format.Value{Kind: format.Term, Text: a})}

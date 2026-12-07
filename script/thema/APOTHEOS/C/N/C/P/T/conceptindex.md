@@ -6,7 +6,7 @@ arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
 	if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
-	name := conceptName(path, root)
+	name := disp.ConceptName(path, root)
 	idx[strings.ToLower(name)] = name
 	b, err := arca.Read(path)
 	if err != nil {return nil}

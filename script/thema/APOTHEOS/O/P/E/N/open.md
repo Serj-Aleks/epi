@@ -11,7 +11,7 @@ if err := sdictCheck(q.core, q.cenv); err != nil {return nil, fmt.Errorf("сис
 q.in = disp.New(limit, func(string) bool { return false })
 q.in.FrameOf("trans").Kernel["trans"] = q.trans
 q.in.Root = q.dir
-q.in.Raw = map[string]func(format.Value) (format.Value, bool){"nexus": q.nexus, "qwest": q.qwest, "clone": q.clone, "rename": q.rename, "qwizt": q.qwizt, "import": q.importC, "union": q.union, "radix": q.radix, "epic": q.epicC, "vers": q.versC, "retr": q.retrC}
+q.in.Raw = map[string]func(format.Value) (format.Value, bool){"nexus": q.nexus, "qwest": q.qwest, "clone": q.clone, "rename": q.rename, "qwizt": q.qwizt, "import": q.importz, "union": q.union, "radix": q.radix, "epic": q.epicz, "vers": q.versz, "retr": q.retrz}
 q.in.OnParam = q.writeConcept
 q.in.OnFrame = func(name string, body []format.Value) {if err := q.writeBody(name, body); err != nil {log.Print(err)}}
 q.in.OnAlias = func(name, target string) {
@@ -22,4 +22,4 @@ if err := q.loadAliases(); err != nil {return nil, err}
 if err := q.gidInit(); err != nil {return nil, fmt.Errorf("Gid: %w", err)}
 if err := q.startTheme(); err != nil {return nil, err}; return q, nil }
 ```
-[[Clone]] [[CoreLimit]] [[EpicC]] [[FrameFile]] [[FrameOf]] [[GidInit]] [[ImportC]] [[Limit]] [[LoadAliases]] [[LoadConceptsIn]] [[Medium]] [[New]] [[NewEnv]] [[Nexus]] [[Qwest]] [[Qwizt]] [[Radix]] [[Rename]] [[RetrC]] [[SdictCheck]] [[StartTheme]] [[Trans]] [[Union]] [[Value]] [[VersC]] [[WriteBody]] [[WriteConcept]] [[WriteLines]]
+[[Clone]] [[CoreLimit]] [[Epicz]] [[FrameFile]] [[FrameOf]] [[GidInit]] [[Importz]] [[Limit]] [[LoadAliases]] [[LoadConceptsIn]] [[Medium]] [[New]] [[NewEnv]] [[Nexus]] [[Qwest]] [[Qwizt]] [[Radix]] [[Rename]] [[Retrz]] [[SdictCheck]] [[StartTheme]] [[Trans]] [[Union]] [[Value]] [[Versz]] [[WriteBody]] [[WriteConcept]] [[WriteLines]]

@@ -4,9 +4,9 @@ func (q *Medium) dialects(p string) []map[string]any {
 ts, _ := q.themes()
 idx := map[string]map[string]string{}
 for _, t := range ts {idx[t] = conceptIndex(filepath.Join(q.themaRoot(), t))}
-roots := []string{conceptName(p, "")}
-as := readLink(p, "Alias")
-for _, a := range as {if strings.HasPrefix(q.conceptPath(a), filepath.Join(q.dir, "lexic", "radix")) && !has(roots, a) {roots = append(roots, a)}}
+roots := []string{disp.ConceptName(p, "")}
+as := disp.ReadLink(p, "Alias")
+for _, a := range as {if strings.HasPrefix(q.conceptPath(a), filepath.Join(q.dir, "lexic", "radix")) && !format.Has(roots, a) {roots = append(roots, a)}}
 var out []map[string]any
 for _, r := range roots {
 	cs := q.rootInv(r)

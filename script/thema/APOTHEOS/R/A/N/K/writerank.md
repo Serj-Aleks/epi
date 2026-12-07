@@ -8,9 +8,9 @@ kids := q.invOf("Taxon", frame)
 root, _ := q.linkRoot("Taxon")
 for _, k := range kids {
 	kp := q.conceptPath(k); if kp == "" {continue}
-	d := readLink(kp, "Taxon")
+	d := disp.ReadLink(kp, "Taxon")
 	var ns []format.Value
 	for _, n := range d {if !format.SameTerm(n, frame) {ns = append(ns, format.Value{Kind: format.Term, Text: n})}}
-	if err := q.writeLink(conceptName(kp, ""), "Taxon", ns, root, false); err != nil {return err}}; return nil }
+	if err := q.writeLink(disp.ConceptName(kp, ""), "Taxon", ns, root, false); err != nil {return err}}; return nil }
 ```
 [[ConceptFile]] [[ConceptName]] [[ConceptPath]] [[InvOf]] [[Kind]] [[Known]] [[LinkRoot]] [[Medium]] [[ReadLink]] [[SameTerm]] [[Setting]] [[Value]] [[WriteLink]] [[WriteParam]]

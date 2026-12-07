@@ -5,6 +5,6 @@ g, err := q.gauss(q.gidMax+1, gidWidth)
 if err != nil {return fmt.Errorf("Gid: %w", err)}
 if err := q.gidPut(path, g); err != nil {return err}
 q.gidMax++
-if q.theme != "" && strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {q.reload = append(q.reload, conceptName(path, ""))}; return nil }
+if q.theme != "" && strings.HasPrefix(path, q.themaDir()+string(filepath.Separator)) {q.reload = append(q.reload, disp.ConceptName(path, ""))}; return nil }
 ```
 [[ConceptName]] [[Gauss]] [[GidPut]] [[GidWidth]] [[Medium]] [[ThemaDir]]

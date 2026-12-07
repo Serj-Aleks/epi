@@ -45,3 +45,10 @@ func Catalog(dir string) ([]fs.DirEntry, error) {return os.ReadDir(dir) }
 func Walk(root string, fn fs.WalkDirFunc) error {return filepath.WalkDir(root, fn) }
 // Lock: закрыть для записи (закрытый сеанс)
 func Lock(path string) error {return os.Chmod(path, 0444) }
+// ThemeIndex: указатель концептов темы в папке dir — имя (строчными) → файл
+func ThemeIndex(dir string) map[string]string {
+idx := map[string]string{}
+Walk(dir, func(path string, d os.DirEntry, err error) error {
+	if err != nil {return nil}
+	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
+	if !d.IsDir() && strings.HasSuffix(path, ".uic") {idx[strings.ToLower(strings.TrimSuffix(d.Name(), ".uic"))] = path}; return nil}); return idx }

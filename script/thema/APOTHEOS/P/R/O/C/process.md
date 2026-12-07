@@ -10,10 +10,10 @@ for _, n := range settingList(p, "I-process") {if x := q.cidx[strings.ToLower(n)
 cell := func(n string) map[string]any {
 	c := map[string]any{"name": n, "exists": false}
 	if x := q.conceptPath(n); x != "" {
-		c["name"], c["exists"] = conceptName(x, ""), true
-		as := readLink(x, "Alias")
+		c["name"], c["exists"] = disp.ConceptName(x, ""), true
+		as := disp.ReadLink(x, "Alias")
 		var ok []string
-		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, conceptName(y, ""))}}
+		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, disp.ConceptName(y, ""))}}
 		c["alias"] = ok}; return c}
 rows := format.Value{Kind: format.Array, Items: []format.Value{}}
 for _, cp := range paths {

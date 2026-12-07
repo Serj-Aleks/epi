@@ -96,14 +96,7 @@ for _, vs := range disp.EpiLines(b) {
 	case "Seans": s = v.Text
 	case "Pendens": if len(v.Items) == 2 {p = []string{v.Items[0].Text, v.Items[1].Text}}}}; return t, s, p }
 // indexConcepts: указатель концептов темы, обратные связи (invIndex; корни — заново при обращении), трансклюзии
-func (q *Medium) indexConcepts() {q.cidx = themeIndex(q.themaDir()); q.inv, q.rinv = invIndex(q.cidx), nil; q.indexTranscl() }
-// themeIndex: указатель концептов темы в папке dir — имя (строчными) → файл
-func themeIndex(dir string) map[string]string {
-idx := map[string]string{}
-arca.Walk(dir, func(path string, d os.DirEntry, err error) error {
-	if err != nil {return nil}
-	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
-	if !d.IsDir() && strings.HasSuffix(path, ".uic") {idx[strings.ToLower(strings.TrimSuffix(d.Name(), ".uic"))] = path}; return nil}); return idx }
+func (q *Medium) indexConcepts() {q.cidx = arca.ThemeIndex(q.themaDir()); q.inv, q.rinv = invIndex(q.cidx), nil; q.indexTranscl() }
 // loadIgnor: база нераспознанных темы — системный фрейм Obscura (строка на предикацию, нечитаемое — строкой)
 func (q *Medium) loadIgnor() error {
 v, err := q.core.Invoke("Obscura", []format.Value{{Kind: format.String, Text: q.theme}}, q.cenv)

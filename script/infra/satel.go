@@ -6,7 +6,7 @@ import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings";
 // satFile: файл спутника ext концепта name; "" — концепта нет или тип не спутника
 func (q *Medium) satFile(name, ext string, sys bool) string {
 p := q.pathOf(name, sys)
-if p == "" || !has(satTypes, ext) {return ""}; return strings.TrimSuffix(p, ".uic") + "." + ext }
+if p == "" || !format.Has(satTypes, ext) {return ""}; return strings.TrimSuffix(p, ".uic") + "." + ext }
 // satJson: json-спутник концепта path — путь от папки данных, как пишут системные фреймы (scrin)
 func (q *Medium) satJson(path string) string {
 rel, err := filepath.Rel(q.dir, strings.TrimSuffix(path, ".uic")+".json")
@@ -21,7 +21,7 @@ ct := strings.ToLower(setting(p, "Content"))
 if ct == "" {ct = "md"}
 lines, models := []string{}, []map[string]string{}
 ms, legacy, _ := readModelsAt(p)
-lines = append(append(lines, q.withInverse(conceptName(p, ""), disp.ParamLines(ms), q.inSdict(p))...), legacy...)
+lines = append(append(lines, q.withInverse(disp.ConceptName(p, ""), disp.ParamLines(ms), q.inSdict(p))...), legacy...)
 for _, m := range disp.SlotRows(ms) {models = append(models, map[string]string{"g": m.G, "l": m.L, "r": m.R})}
 next := append(append([]disp.Model{}, ms...), disp.Model{})
 _ = q.indexModels(next)
@@ -54,7 +54,7 @@ for _, t := range []string{"md", "html"} {if b, err := arca.Read(q.satFile(name,
 v, err := q.core.Invoke("Nomin", []format.Value{{Kind: format.String, Text: text}}, q.cenv)
 if err != nil {return fmt.Errorf("%v; md записан, Links не изменены", err)}
 var pred []format.Value
-for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return q.writeLink(conceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
+for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return q.writeLink(disp.ConceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
 // transcl: трансклюзии концепта по файлу p — из спутников md, html, json (в стилях и svg их нет) — системный фрейм Includ (без блоков кода, без повторов); не ответил — нет (в журнал)
 func (q *Medium) transcl(p string) []string {
 var ts []string
@@ -72,5 +72,5 @@ for k, p := range q.cidx {if ns := q.transcl(p); len(ns) > 0 {q.tidx[k] = ns}} }
 func (q *Medium) inclLists(name string) ([]string, []string) {
 k := strings.ToLower(name)
 var inv []string
-for o, ns := range q.tidx {if o != k && has(ns, name) {inv = append(inv, conceptName(q.cidx[o], ""))}}
+for o, ns := range q.tidx {if o != k && format.Has(ns, name) {inv = append(inv, disp.ConceptName(q.cidx[o], ""))}}
 sort.Strings(inv); return q.tidx[k], inv }

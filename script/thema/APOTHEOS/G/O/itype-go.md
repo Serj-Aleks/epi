@@ -1,7 +1,7 @@
 ```
 // epi/script/infra/itype.go
 package main
-import ("embed"; "go/types"; "regexp"; "sync"; "time"; "epi/script/disp")
+import ("embed"; "regexp"; "sync"; "time"; "epi/script/disp")
 ```
 {{Page}}
 {{Turn}}
@@ -27,17 +27,6 @@ import ("embed"; "go/types"; "regexp"; "sync"; "time"; "epi/script/disp")
 {{Gnode}}
 {{Dicts}}
 {{ReImg}}
-{{EpicTranscl}}
-{{EpicGlobs}}
-{{EpicRes}}
-{{ReGoErr}}
-{{ReJsDecl}}
-{{ReJsName}}
-{{ReJsParams}}
-{{EpicSeg}}
-{{EpicImp}}
-{{EpicImp-import}}
-{{ReLinks}}
 {{GidName}}
 {{GidWidth}}
 {{Born}}

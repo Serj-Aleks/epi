@@ -7,7 +7,7 @@ func (q *Medium) taxa() []map[string]string {
 out := []map[string]string{}
 for _, p := range q.cidx {
 	if setting(p, "Rank") == "" {continue}
-	n := conceptName(p, "")
+	n := disp.ConceptName(p, "")
 	t := map[string]string{"name": n, "color": setting(p, "Color")}
 	if q.iconFile(n, false) != "" {t["icon"] = "/api/icon?name=" + n}
 	out = append(out, t)}
@@ -17,9 +17,9 @@ sort.Slice(out, func(i, j int) bool {return q.aLess(out[i]["name"], out[j]["name
 func (q *Medium) children(name string, tabs bool) []map[string]any {
 p := q.conceptPath(name)
 if p == "" {return []map[string]any{}}
-inv := q.invOf("Taxon", conceptName(p, ""))
+inv := q.invOf("Taxon", disp.ConceptName(p, ""))
 out := []map[string]any{}
-for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": conceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
+for _, n := range inv {if c := q.conceptPath(n); c != "" {out = append(out, map[string]any{"name": disp.ConceptName(c, ""), "taxon": setting(c, "Rank") != ""})}}
 sort.SliceStable(out, func(i, j int) bool {return q.aLess(out[i]["name"].(string), out[j]["name"].(string))})
 if !tabs {return out}
 ns, by := []string{}, map[string]map[string]any{}
@@ -39,10 +39,10 @@ for _, n := range settingList(p, "I-process") {if x := q.cidx[strings.ToLower(n)
 cell := func(n string) map[string]any {
 	c := map[string]any{"name": n, "exists": false}
 	if x := q.conceptPath(n); x != "" {
-		c["name"], c["exists"] = conceptName(x, ""), true
-		as := readLink(x, "Alias")
+		c["name"], c["exists"] = disp.ConceptName(x, ""), true
+		as := disp.ReadLink(x, "Alias")
 		var ok []string
-		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, conceptName(y, ""))}}
+		for _, a := range as {if y := q.conceptPath(a); y != "" {ok = append(ok, disp.ConceptName(y, ""))}}
 		c["alias"] = ok}; return c}
 rows := format.Value{Kind: format.Array, Items: []format.Value{}}
 for _, cp := range paths {
@@ -71,7 +71,7 @@ out := map[string]any{"deep": 3, "terms": []map[string]string{}}
 if p == "" {return out}
 if d, err := strconv.Atoi(setting(p, "Deep")); err == nil && d > 0 {out["deep"] = d}
 l := format.Value{Kind: format.Array, Items: []format.Value{}}
-for _, n := range settingList(p, "Defs") {if dp := q.conceptPath(n); dp != "" {l.Items = append(l.Items, strList([]string{q.satJson(dp), conceptName(dp, "")}))}}
+for _, n := range settingList(p, "Defs") {if dp := q.conceptPath(n); dp != "" {l.Items = append(l.Items, strList([]string{q.satJson(dp), disp.ConceptName(dp, "")}))}}
 v, err := q.core.Invoke("Lemma", []format.Value{l}, q.cenv)
 if err != nil {log.Printf("Lemma: %v", err); return out}
 terms := []map[string]string{}
@@ -96,7 +96,7 @@ func (q *Medium) params() []string {
 seen, out := map[string]bool{}, []string{}
 add := func(k string) {if l := strings.ToLower(k); !seen[l] {seen[l] = true; out = append(out, k)}}
 for _, k := range sysParams {add(k)}
-for _, p := range q.cidx {if b, err := arca.Read(p); err == nil {ls, _ := conceptLines(b); for _, l := range ls {if disp.IsParam(l) {add(disp.LineKey(l))}}}}
+for _, p := range q.cidx {if b, err := arca.Read(p); err == nil {ls, _ := disp.ConceptLines(b); for _, l := range ls {if disp.IsParam(l) {add(disp.LineKey(l))}}}}
 sort.Slice(out, func(i, j int) bool {return strings.ToLower(out[i]) < strings.ToLower(out[j])}); return out }
 // paramValues: для ⊞ — системный фрейм Spectr: допустимые значения параметров (параметр → варианты) и Plura — параметры-списки
 func (q *Medium) paramValues() map[string]any {
@@ -105,7 +105,7 @@ p := q.sdictFile("Spectr")
 out := map[string]any{"values": vals, "plura": settingList(p, "Plura")}
 b, err := arca.Read(p)
 if err != nil {return out}
-ls, _ := conceptLines(b)
+ls, _ := disp.ConceptLines(b)
 for _, l := range ls {if k := disp.LineKey(l); disp.IsParam(l) && !format.SameTerm(k, "Plura") {vals[k] = settingList(p, k)}}; return out }
 // corpus: тело концепта в песочнице — контекст темы заново, без записи, вопросов и протокола; строки тела по порядку; sys — системный фрейм: контекст только из sdict
 // с интерпретацией (у определения «Ф.П : …» — значение Ф.П после него) и итог — интерпретация фрейма по имени;
@@ -117,11 +117,11 @@ p := q.pathOf(name, sys)
 if p == "" {return map[string]any{"error": "концепта " + name + " нет"}}
 b, err := arca.Read(p)
 if err != nil {return map[string]any{"error": err.Error()}}
-lines, err := conceptLines(b)
+lines, err := disp.ConceptLines(b)
 if err != nil {return map[string]any{"error": err.Error()}}
-body, err := bodyLines(p, conceptName(p, ""))
+body, err := bodyLines(p, disp.ConceptName(p, ""))
 if err != nil {return map[string]any{"error": err.Error()}}
-out := map[string]any{"name": conceptName(p, "")}
+out := map[string]any{"name": disp.ConceptName(p, "")}
 if len(body) == 0 {return out}
 env, un, oa := q.env, q.in.Unknown, q.in.OnAlias
 defer func() {q.env, q.in.Unknown, q.in.OnAlias = env, un, oa}()
@@ -136,7 +136,7 @@ if sys {orig := q.in; q.in = disp.New(limit, func(string) bool { return false })
 show := func(v format.Value, err error) (string, bool) {if err != nil {return err.Error(), true}; return format.Canon([]format.Value{v}), false}
 if err := fresh(); err != nil {out["error"] = err.Error(); return out}
 var ins []map[string]any
-for _, l := range lines {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), "In") {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil {for _, r := range names(vs) {s, bad := show(q.in.Run(out["name"].(string)+"."+r, q.env)); ins = append(ins, map[string]any{"text": r, "value": s, "error": bad})}}}}
+for _, l := range lines {if disp.IsParam(l) && format.SameTerm(disp.LineKey(l), "In") {if vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:])); err == nil {for _, r := range format.Names(vs) {s, bad := show(q.in.Run(out["name"].(string)+"."+r, q.env)); ins = append(ins, map[string]any{"text": r, "value": s, "error": bad})}}}}
 out["in"] = ins
 miss := false
 for _, r := range ins {if r["value"] == "@none" {r["value"], r["error"], miss = "нет значения — введите", true, true}}

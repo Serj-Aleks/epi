@@ -15,11 +15,11 @@ for _, r := range roots {
 		if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
 		b, err := arca.Read(path)
 		if err != nil {return err}
-		lines, err := conceptLines(b)
+		lines, err := disp.ConceptLines(b)
 		if err != nil {return nil}
 		changed := false
 		for i, l := range lines {
-			if !disp.IsParam(l) || !has(refKeys, disp.LineKey(l)) {continue}
+			if !disp.IsParam(l) || !format.Has(refKeys, disp.LineKey(l)) {continue}
 			k := strings.Index(l, ":")
 			if v := l[:k] + swap(l[k:]); v != l {lines[i], changed = dedupe(v), true}}
 		if changed {if err := q.writeParamLines(path, lines); err != nil {return err}}

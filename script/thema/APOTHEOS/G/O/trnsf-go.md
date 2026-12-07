@@ -10,7 +10,7 @@ import ("fmt"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/arca"; "
 {{Rename}}
 {{SwapBodies}}
 {{ConceptFiles}}
-{{ImportC}}
+{{Importz}}
 {{Relink}}
 {{Union}}
 {{ListBlock}}

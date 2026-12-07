@@ -55,7 +55,7 @@ if req.URL.Path == "/api/sat" {
 		if p == "" || err != nil && !os.IsNotExist(err) {fail(http.StatusNotFound, "нет спутника"); return}
 		out := map[string]string{"text": string(b)}
 		if req.URL.Query().Get("html") != "" && req.URL.Query().Get("ext") == "md" {
-			v, err := q.core.Invoke("Typog", []format.Value{{Kind: format.String, Text: string(b)}, {Kind: format.String, Text: conceptName(q.pathOf(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1"), "")}}, q.cenv)
+			v, err := q.core.Invoke("Typog", []format.Value{{Kind: format.String, Text: string(b)}, {Kind: format.String, Text: disp.ConceptName(q.pathOf(req.URL.Query().Get("name"), req.URL.Query().Get("sys") == "1"), "")}}, q.cenv)
 			if err != nil {fail(http.StatusInternalServerError, "Typog: "+err.Error()); return}
 			out["html"] = v.Text}
 		json.NewEncoder(w).Encode(out); return}

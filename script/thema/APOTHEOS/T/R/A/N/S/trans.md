@@ -30,7 +30,7 @@ for _, w := range q.transTokens(b.Text) {
 	if c == "" && !skip[w] {
 		ans := q.choose("слово «"+w+"» не распознано: к какому словарю отнести? ("+q.theme+" — объект, концепт темы; preposit — препозиция или синоним; numer — числительное; xdict — шум; ✕ — пропустить)", opts)
 		switch ans {
-		case q.theme: ans = "thema:" + capital(w)}
+		case q.theme: ans = "thema:" + format.Capital(w)}
 		if c, name = q.learn(w, ans, d); c == "" {skip[w] = true}}
 	switch c {
 	case "thema":

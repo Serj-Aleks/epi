@@ -13,7 +13,7 @@ for _, t := range ts {
 	if q.themeIcon(t) != "" {icon = "/api/themeicon?name=" + t}
 	if q.overlap(format.Value{Kind: format.Array, Items: []format.Value{q.tokens(t)}}, me, deep) {north = append(north, gnode{Name: t, Icon: icon, Type: "theme"})}
 	var hits []gnode
-	for _, p := range themeIndex(filepath.Join(q.themaRoot(), t)) {if q.overlap(q.nameTokens(p), me, deep) {hits = append(hits, gnode{Name: conceptName(p, ""), Theme: t})}}
+	for _, p := range arca.ThemeIndex(filepath.Join(q.themaRoot(), t)) {if q.overlap(q.nameTokens(p), me, deep) {hits = append(hits, gnode{Name: disp.ConceptName(p, ""), Theme: t})}}
 	sort.Slice(hits, func(i, j int) bool {return q.aLess(hits[i].Name, hits[j].Name)})
 	if len(hits) > 0 {south = append(south, gnode{Name: t, Icon: icon, Type: "theme", Neighbors: hits})}}; return north, south }
 ```

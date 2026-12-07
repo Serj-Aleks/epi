@@ -7,8 +7,6 @@ import ("fmt"; "log"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script
 ```
 {{LinkRoot}}
 {{TargetPath}}
-{{Names}}
-{{ReadLink}}
 {{LinkScan}}
 {{InvIndex}}
 {{InvOf}}
@@ -16,8 +14,6 @@ import ("fmt"; "log"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/script
 {{RadixIndex}}
 {{MoveInverse}}
 {{Writelists}}
-{{Has}}
-{{Without}}
 {{Writelink}}
 {{NexusData}}
 {{Nexus}}

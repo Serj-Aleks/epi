@@ -1,7 +1,7 @@
 ```
 // epi/script/infra/cncpt.go
 package main
-import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
+import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // файлы концептов — фреймы .uic, модели «l-<g> …» / «r-<g> …» (dmodl.go); путь — из букв имени: <корень>/<буквы>/<имя>.uic
 //
 //	концепт автора  thema/<Тема>/X/x.uic
@@ -12,7 +12,6 @@ import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time
 {{LetterPath}}
 {{EpiPath}}
 {{ConceptFile}}
-{{ConceptLines}}
 {{WriteConcept}}
 {{WriteRank}}
 {{WriteParam}}
@@ -24,7 +23,6 @@ import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time
 {{BodyLines}}
 {{LoadConcepts}}
 {{LoadConceptsIn}}
-{{ConceptName}}
 {{Known}}
 {{GidNew}}
 {{GidPut}}
@@ -37,4 +35,3 @@ import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "time
 {{Pathof}}
 {{IconFile}}
 {{SettingList}}
-{{Capital}}

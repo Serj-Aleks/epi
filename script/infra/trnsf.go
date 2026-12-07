@@ -6,7 +6,7 @@ import ("fmt"; "os"; "path/filepath"; "strconv"; "strings"; "epi/script/arca"; "
 // прямые списки — те же, клон — в обратных у их целей (relink); ответ — имя клона
 func (q *Medium) clone(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) != 2 || arg.Items[0].Kind != format.Term || arg.Items[1].Kind != format.Term {return format.Value{}, false}
-src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], capital(arg.Items[1].Text)
+src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], format.Capital(arg.Items[1].Text)
 if src == "" {return q.renameRoot(arg.Items[0].Text, name)}
 if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
 if q.conceptPath(name) != "" {q.in.RawErr = fmt.Errorf("концепт %s уже есть", name); return format.Value{}, false}
@@ -57,11 +57,11 @@ for _, r := range roots {
 		if d.IsDir() || !strings.HasSuffix(path, ".uic") {return nil}
 		b, err := arca.Read(path)
 		if err != nil {return err}
-		lines, err := conceptLines(b)
+		lines, err := disp.ConceptLines(b)
 		if err != nil {return nil}
 		changed := false
 		for i, l := range lines {
-			if !disp.IsParam(l) || !has(refKeys, disp.LineKey(l)) {continue}
+			if !disp.IsParam(l) || !format.Has(refKeys, disp.LineKey(l)) {continue}
 			k := strings.Index(l, ":")
 			if v := l[:k] + swap(l[k:]); v != l {lines[i], changed = dedupe(v), true}}
 		if changed {if err := q.writeParamLines(path, lines); err != nil {return err}}
@@ -75,11 +75,11 @@ for _, r := range roots {
 // в той же папке, имя заменяется во всех связях и в контенте, контекст темы заново; ответ — новое имя; концепта в теме нет — корень лексикона
 func (q *Medium) rename(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) != 2 || arg.Items[0].Kind != format.Term || arg.Items[1].Kind != format.Term {return format.Value{}, false}
-src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], capital(arg.Items[1].Text)
+src, name := q.cidx[strings.ToLower(arg.Items[0].Text)], format.Capital(arg.Items[1].Text)
 if src == "" {return q.renameRoot(arg.Items[0].Text, name)}
 if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
 if p := q.conceptPath(name); p != "" && !strings.EqualFold(arg.Items[0].Text, name) {q.in.RawErr = fmt.Errorf("концепт %s уже есть", name); return format.Value{}, false}
-old := conceptName(src, "")
+old := disp.ConceptName(src, "")
 dst := filepath.Join(filepath.Dir(src), strings.ToLower(name)+".uic")
 if dst != src {
 	files := conceptFiles(src, dst)
@@ -103,24 +103,24 @@ files := [][2]string{{src, dst}}
 for _, t := range satTypes {if arca.Exists(sb + "." + t) {files = append(files, [2]string{sb + "." + t, db + "." + t})}}
 sn, dn := filepath.Join(filepath.Dir(src), "img", filepath.Base(sb)), filepath.Join(filepath.Dir(dst), "img", filepath.Base(db))
 for _, e := range []string{"png", "jpg", "jpeg", "webp", "gif", "ico"} {if arca.Exists(sn + "." + e) {files = append(files, [2]string{sn + "." + e, dn + "." + e})}}; return files }
-// importC: import [ Тема Имя … ] — названные концепты, их синонимы, Taxon и Links (прямые
+// importz: import [ Тема Имя … ] — названные концепты, их синонимы, Taxon и Links (прямые
 // и обратные — по указателю той темы) и ещё уровень связей; имеющиеся в теме пропускаются; файлы по тому же пути; ответ — число перенесённых
-func (q *Medium) importC(arg format.Value) (format.Value, bool) {
+func (q *Medium) importz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Array || len(arg.Items) < 2 || arg.Items[0].Kind != format.Term {return format.Value{}, false}
 src, ok := q.themeExists(arg.Items[0].Text)
 if !ok {q.in.RawErr = fmt.Errorf("темы %s нет", arg.Items[0].Text); return format.Value{}, false}
 if src == q.theme {q.in.RawErr = fmt.Errorf("%s — текущая тема", src); return format.Value{}, false}
 sdir := filepath.Join(q.themaRoot(), src)
-sidx := themeIndex(sdir)
+sidx := arca.ThemeIndex(sdir)
 sinv := invIndex(sidx)
 var got []string
 seen := map[string]bool{}
 add := func(n string) bool {k := strings.ToLower(n); if seen[k] || sidx[k] == "" {return false}; seen[k] = true; got = append(got, k); return true}
 links := func(k string) {
 	p := sidx[k]
-	as := readLink(p, "Alias")
+	as := disp.ReadLink(p, "Alias")
 	for _, a := range as {add(a)}
-	for _, l := range []string{"Taxon", "Links"} {for _, n := range append(readLink(p, l), sinv[l][k]...) {add(n)}}}
+	for _, l := range []string{"Taxon", "Links"} {for _, n := range append(disp.ReadLink(p, l), sinv[l][k]...) {add(n)}}}
 for _, v := range arg.Items[1:] {
 	if v.Kind != format.Term {return format.Value{}, false}
 	if sidx[strings.ToLower(v.Text)] == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме %s нет", v.Text, src); return format.Value{}, false}
@@ -135,7 +135,7 @@ for _, k := range got {
 	if arca.Exists(dst) {continue}
 	for _, f := range files {if arca.Exists(f[1]) {continue}; arca.MkDir(filepath.Dir(f[1])); if err := arca.CopyFile(f[0], f[1]); err != nil {q.in.RawErr = err; return format.Value{}, false}}
 	q.cidx[k] = dst
-	done = append(done, [2]string{conceptName(dst, ""), dst})}
+	done = append(done, [2]string{disp.ConceptName(dst, ""), dst})}
 for _, d := range done {q.relink(d[0], d[1])}; return format.Value{Kind: format.Integer, Text: strconv.Itoa(len(done))}, true }
 // relink: скопированный концепт name (файл dst) — в указатель, его прямые списки — в обратные темы (moveInverse), трансклюзии, контекст
 func (q *Medium) relink(name, dst string) {
@@ -154,19 +154,19 @@ if q.theme == "" || arg.Kind != format.Array || len(arg.Items) < 2 {return forma
 var ns []string
 for i, v := range arg.Items {
 	if v.Kind != format.Term {return format.Value{}, false}
-	if has(ns, v.Text) {q.in.RawErr = fmt.Errorf("%s — дважды", v.Text); return format.Value{}, false}
+	if format.Has(ns, v.Text) {q.in.RawErr = fmt.Errorf("%s — дважды", v.Text); return format.Value{}, false}
 	if i > 0 && q.cidx[strings.ToLower(v.Text)] == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", v.Text); return format.Value{}, false}
 	ns = append(ns, v.Text)}
 fail := func(err error) (format.Value, bool) {q.in.RawErr = err; return format.Value{}, false}
 main := ns[0]
-if p := q.cidx[strings.ToLower(main)]; p != "" {main = conceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
+if p := q.cidx[strings.ToLower(main)]; p != "" {main = disp.ConceptName(p, "")} else if err := q.writeBody(main, nil); err != nil {return fail(err)}
 if setting(q.conceptFile(main), "Rank") == "" {if err := q.writeConcept(main, "Rank", []format.Value{{Kind: format.Integer, Text: "0"}}); err != nil {return fail(err)}}
 md, _ := arca.Read(q.satFile(main, "md", false))
 text, refs := strings.TrimRight(string(md), "\n"), ""
 for _, n := range ns[1:] {
-	n = conceptName(q.cidx[strings.ToLower(n)], "")
-	ts := readLink(q.conceptFile(n), "Taxon")
-	if !has(ts, main) {if err := q.writeConcept(n, "Taxon", []format.Value{listBlock(append(ts, main))}); err != nil {return fail(err)}}
+	n = disp.ConceptName(q.cidx[strings.ToLower(n)], "")
+	ts := disp.ReadLink(q.conceptFile(n), "Taxon")
+	if !format.Has(ts, main) {if err := q.writeConcept(n, "Taxon", []format.Value{listBlock(append(ts, main))}); err != nil {return fail(err)}}
 	if !strings.Contains(text, "{{"+n+"}}") {text += "\n{{" + n + "}}"}
 	if !strings.Contains(text, "[["+n+"]]") {refs += " [[" + n + "]]"}}
 if refs != "" {text += "\n\n" + strings.TrimSpace(refs)}
@@ -199,7 +199,7 @@ if !arca.Exists(src) {q.in.RawErr = fmt.Errorf("концепта %s в теме 
 if q.checkName(name) != nil {q.in.RawErr = fmt.Errorf("имя %s — с прописной буквы, без пробелов", name); return format.Value{}, false}
 dst := q.letterPath(rad, name)
 if arca.Exists(dst) && !strings.EqualFold(old, name) {q.in.RawErr = fmt.Errorf("корень %s уже есть", name); return format.Value{}, false}
-old = conceptName(src, "")
+old = disp.ConceptName(src, "")
 if dst != src {
 	if err := arca.MkDir(filepath.Dir(dst)); err != nil {return format.Value{}, false}
 	for _, f := range conceptFiles(src, dst) {if err := arca.Move(f[0], f[1]); err != nil {return format.Value{}, false}}
