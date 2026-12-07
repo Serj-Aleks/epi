@@ -2,9 +2,7 @@
 // dmodl: запись фрейма (.uic) моделями — пары строк «l-<g> левый» / «r-<g> правый», g — гаусс-индекс (Gindx); «Имя : значение» — та же модель, индекс даётся при записи;
 // тело — модели по списку Corpus: слева имя — определение, тело идёт дальше; слева предикация — переход, тело кончается; имена своего фрейма — короткие
 package disp
-import ("fmt"; "regexp"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
-// slotKey: ключ слота — сторона l или r и гаусс-индекс
-var slotKey = regexp.MustCompile(`^([lr])-([OIZTYVSLANXEDBHFMG]{3,})$`)
+import ("fmt"; "strings"; "unicode"; "unicode/utf8"; "epi/script/format")
 // ReadModels: модели текста концепта по порядку — текст разбирается один раз; строка, не модель и не «Имя : значение», — тело прежней записи (legacy)
 func ReadModels(b []byte) ([]Model, []string, error) {
 vs, err := format.Parse(string(b))

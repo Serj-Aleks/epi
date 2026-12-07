@@ -1,7 +1,7 @@
 ```
 // epi/script/disp/dtype.go
 package disp
-import ("strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
+import ("regexp"; "strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
 ```
 {{Prep}}
 {{Interp}}
@@ -46,3 +46,4 @@ import ("strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
 {{SnapPend}}
 {{Model}}
 {{CorpusKey}}
+{{SlotKey}}

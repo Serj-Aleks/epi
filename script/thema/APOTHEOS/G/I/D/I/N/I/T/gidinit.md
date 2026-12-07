@@ -3,7 +3,6 @@
 // если номер не занят другим концептом темы; нет — следующий, по порядку рождения — самый старый файл концепта
 func (q *Medium) gidInit() error {
 q.gidMax = -1
-type born struct {path, theme string; t time.Time}
 var none []born
 used := map[string]bool{}
 theme := func(p string) string {r, _ := filepath.Rel(q.themaRoot(), p); return strings.SplitN(filepath.ToSlash(r), "/", 2)[0]}
@@ -33,4 +32,4 @@ for _, b := range none {
 	if err := q.gidNew(b.path); err != nil {return err}}
 if len(none) > 0 {log.Printf("Gid: из истории %d, выдано %d, наибольший — %d", back, len(none)-back, q.gidMax)}; return nil }
 ```
-[[ConceptFiles]] [[ConceptName]] [[GidHist]] [[GidName]] [[GidNew]] [[GidNum]] [[GidPut]] [[Info]] [[Medium]] [[Setting]] [[ThemaRoot]] [[Themes]] [[Walk]]
+[[Born]] [[ConceptFiles]] [[ConceptName]] [[GidHist]] [[GidName]] [[GidNew]] [[GidNum]] [[GidPut]] [[Info]] [[Medium]] [[Setting]] [[ThemaRoot]] [[Themes]] [[Walk]]

@@ -150,7 +150,6 @@ return arca.Write(path, append(b, "l-"+m.G+" "+m.L+"\nr-"+m.G+" "+m.R+"\n"...)) 
 // если номер не занят другим концептом темы; нет — следующий, по порядку рождения — самый старый файл концепта
 func (q *Medium) gidInit() error {
 q.gidMax = -1
-type born struct {path, theme string; t time.Time}
 var none []born
 used := map[string]bool{}
 theme := func(p string) string {r, _ := filepath.Rel(q.themaRoot(), p); return strings.SplitN(filepath.ToSlash(r), "/", 2)[0]}

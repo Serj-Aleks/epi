@@ -1,6 +1,6 @@
 // epi/script/disp/dtype.go
 package disp
-import ("strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
+import ("regexp"; "strings"; "sync"; "sync/atomic"; "time"; "epi/script/format")
 // Prep: интерпретатор препозиции; ok=false — для таких аргументов интерпретации нет (в базу нераспознанных)
 type Prep func(a, b *format.Value) (format.Value, bool)
 // Interp: среда интерпретации
@@ -252,3 +252,5 @@ type Model struct {
 	lv, rv  []format.Value} // слоты разобранными (slots); текст L, R — для записи
 // CorpusKey: модель тела фрейма — индексы моделей тела по порядку выполнения (dmodl.go)
 const CorpusKey = "Corpus"
+// slotKey: ключ слота — сторона l или r и гаусс-индекс
+var slotKey = regexp.MustCompile(`^([lr])-([OIZTYVSLANXEDBHFMG]{3,})$`)
