@@ -8,6 +8,7 @@ import ("crypto/sha256"; "encoding/hex"; "fmt"; "log"; "path/filepath"; "sort"; 
 {{VersDir}}
 {{VersHash}}
 {{VersList}}
+{{GidHist}}
 {{VersSnap}}
 {{VersAll}}
 {{VersC}}

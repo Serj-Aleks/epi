@@ -6,7 +6,7 @@ p := q.cidx[strings.ToLower(arg.Text)]
 if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}
 gid := setting(p, gidName)
 var out []string
-for _, v := range q.versList(gid) {
+for _, v := range q.versList(q.versDir(gid)) {
 	f := filepath.Join(q.versDir(gid), v, "versio.epi")
 	get := func(k string) string {if x, ok := epiParam(f, k); ok && len(x) == 1 {return x[0].Text}; return ""}
 	s := v + " " + get("Tempus") + " " + get("Seans") + " " + get("Nomen")

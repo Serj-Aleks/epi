@@ -1,10 +1,14 @@
 ```
-// versSnap: версия концепта path в сеансе seans с отметкой nota; force — и без изменений (vers); ответ — номер версии, пусто — не изменился
+// versSnap: версия концепта path в сеансе seans с отметкой nota; force — и без изменений (vers); ответ — номер версии, пусто — не изменились ни содержимое, ни имя
 func (q *Medium) versSnap(path, seans, nota string, force bool) (string, error) {
 gid := setting(path, gidName)
 if gid == "" {return "", fmt.Errorf("у концепта %s нет Gid", conceptName(path, ""))}
-vs, hash := q.versList(gid), versHash(path)
-if len(vs) > 0 && !force {if h, ok := epiParam(filepath.Join(q.versDir(gid), vs[len(vs)-1], "versio.epi"), "Hash"); ok && len(h) == 1 && h[0].Text == hash {return "", nil}}
+vs, hash := q.versList(q.versDir(gid)), versHash(path)
+if len(vs) > 0 && !force {
+	f := filepath.Join(q.versDir(gid), vs[len(vs)-1], "versio.epi")
+	h, _ := epiParam(f, "Hash")
+	nm, _ := epiParam(f, "Nomen")
+	if len(h) == 1 && h[0].Text == hash && len(nm) == 1 && nm[0].Text == conceptName(path, "") {return "", nil}}
 n, err := q.gauss(len(vs), 3)
 if err != nil {return "", err}
 dir := filepath.Join(q.versDir(gid), n)

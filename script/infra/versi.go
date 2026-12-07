@@ -16,20 +16,44 @@ for _, f := range fs {
 	rel, _ := filepath.Rel(filepath.Dir(path), f[0])
 	fmt.Fprintf(h, "%s\n%d\n", filepath.ToSlash(rel), len(b)); h.Write(b)}
 return hex.EncodeToString(h.Sum(nil)) }
-// versList: версии концепта с Gid gid по порядку — номера (гаусс-индексы, порядок — по значению: gidNum)
-func (q *Medium) versList(gid string) []string {
-es, err := arca.Catalog(q.versDir(gid))
+// versList: версии в папке истории концепта dir по порядку — номера (гаусс-индексы, порядок — по значению: gidNum)
+func (q *Medium) versList(dir string) []string {
+es, err := arca.Catalog(dir)
 if err != nil {return nil}
 var out []string
 num := map[string]int{}
 for _, e := range es {if e.IsDir() {if n, err := q.gidNum(e.Name()); err == nil {out = append(out, e.Name()); num[e.Name()] = n}}}
 sort.Slice(out, func(i, j int) bool {return num[out[i]] < num[out[j]]}); return out }
-// versSnap: версия концепта path в сеансе seans с отметкой nota; force — и без изменений (vers); ответ — номер версии, пусто — не изменился
+// gidHist: Gid по истории темы theme — имя концепта (строчными) → номер папки с позднейшей (по Tempus) версией под этим именем — и до переименования;
+// наибольший номер папки — в gidMax: номер с версиями повторно не выдаётся
+func (q *Medium) gidHist(theme string) (map[string]string, error) {
+root := filepath.Join(q.themaRoot(), theme, "prtcl", "historia")
+es, err := arca.Catalog(root)
+if err != nil {return nil, nil}
+out, when := map[string]string{}, map[string]string{}
+for _, e := range es {
+	if !e.IsDir() {continue}
+	n, err := q.gidNum(e.Name())
+	if err != nil {return nil, fmt.Errorf("%s: Gid %s: %w", root, e.Name(), err)}
+	if n > q.gidMax {q.gidMax = n}
+	for _, v := range q.versList(filepath.Join(root, e.Name())) {
+		f := filepath.Join(root, e.Name(), v, "versio.epi")
+		nm, _ := epiParam(f, "Nomen")
+		t, _ := epiParam(f, "Tempus")
+		if len(nm) != 1 {continue}
+		k, tm := strings.ToLower(nm[0].Text), ""
+		if len(t) == 1 {tm = t[0].Text}
+		if out[k] == "" || tm > when[k] {out[k], when[k] = e.Name(), tm}}}; return out, nil }
+// versSnap: версия концепта path в сеансе seans с отметкой nota; force — и без изменений (vers); ответ — номер версии, пусто — не изменились ни содержимое, ни имя
 func (q *Medium) versSnap(path, seans, nota string, force bool) (string, error) {
 gid := setting(path, gidName)
 if gid == "" {return "", fmt.Errorf("у концепта %s нет Gid", conceptName(path, ""))}
-vs, hash := q.versList(gid), versHash(path)
-if len(vs) > 0 && !force {if h, ok := epiParam(filepath.Join(q.versDir(gid), vs[len(vs)-1], "versio.epi"), "Hash"); ok && len(h) == 1 && h[0].Text == hash {return "", nil}}
+vs, hash := q.versList(q.versDir(gid)), versHash(path)
+if len(vs) > 0 && !force {
+	f := filepath.Join(q.versDir(gid), vs[len(vs)-1], "versio.epi")
+	h, _ := epiParam(f, "Hash")
+	nm, _ := epiParam(f, "Nomen")
+	if len(h) == 1 && h[0].Text == hash && len(nm) == 1 && nm[0].Text == conceptName(path, "") {return "", nil}}
 n, err := q.gauss(len(vs), 3)
 if err != nil {return "", err}
 dir := filepath.Join(q.versDir(gid), n)
@@ -67,7 +91,7 @@ p := q.cidx[strings.ToLower(arg.Text)]
 if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}
 gid := setting(p, gidName)
 var out []string
-for _, v := range q.versList(gid) {
+for _, v := range q.versList(q.versDir(gid)) {
 	f := filepath.Join(q.versDir(gid), v, "versio.epi")
 	get := func(k string) string {if x, ok := epiParam(f, k); ok && len(x) == 1 {return x[0].Text}; return ""}
 	s := v + " " + get("Tempus") + " " + get("Seans") + " " + get("Nomen")
