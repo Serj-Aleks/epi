@@ -1,0 +1,14 @@
+l-OOO In
+r-OOO N
+l-OOI Ex
+r-OOI Gnumr
+l-OOZ N
+r-OOZ @none
+l-OOT ( N = @none ) | ( N < 0 )
+r-OOT mistk "Gnumr: число — не меньше 0, Gnumr { N : 1805 }"
+l-OOY N < 18
+r-OOY [ Gnumr : ( Gindx { N : N W : 1 } ) ]
+l-OOV Gnumr
+r-OOV ( Gnumr { N : ( N // 18 ) } ) cnctn ( Gindx { N : ( N % 18 ) W : 1 } )
+l-OOS Corpus
+r-OOS OOT OOY OOV
