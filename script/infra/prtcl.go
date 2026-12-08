@@ -25,11 +25,9 @@ for i, vs := range disp.EpiLines(b) {
 		p, a, _ := strings.Cut(vs[0].Text, " -> ")
 		turns = append(turns, Turn{Pred: strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(p), "["), "]")), Answer: "строка не читается грамматикой: " + a, Error: true}); continue}
 	if len(vs) < 3 || vs[1].Kind != format.Op || vs[1].Text != "->" {return fmt.Errorf("%s: модель %d: ожидалась «[ … ] -> …»", name, i+1)}
-	t := Turn{Pred: vs[0].Text, Answer: format.Canon(vs[2:])}
+	t := Turn{Pred: vs[0].Text}
 	if vs[0].Kind == format.Array {t.Pred = format.Canon(vs[0].Items)}
-	switch a := vs[2:]; {
-	case len(a) == 2 && a[0].Text == "mistk" && a[1].Kind == format.String: t.Answer, t.Error = a[1].Text, true
-	case len(a) == 1 && a[0].Kind == format.String: t.Answer = a[0].Text}
+	t.Answer, t.Error = shown(vs[2:])
 	turns = append(turns, t)}
 q.cur, q.closed, q.turns = name, st.Mode().Perm()&0200 == 0, turns; q.saveState(); return nil }
 // newSeans: открыть сеанс — имя даёт системный фрейм Novus (seans-<сегодня>.epi); в тот же день сеанс продолжается; открытый в теме сеанс один — прочие открытые закрываются (closeOthers)
@@ -92,10 +90,11 @@ func (q *Medium) newJob(known int) *job {
 r := &job{questions: make(chan ask), answers: make(chan string), done: make(chan []Turn, 1), known: known}
 q.in.Ask = func(question string) bool {q.savePendens(r); r.questions <- ask{Text: question}; return <-r.answers == "y"}
 q.choose = func(text string, opts []string) string {q.dropPendens(); r.questions <- ask{Text: text, Options: opts}; return <-r.answers}; return r }
-// addTurn: ход — в задание, в диалог и сразу в сеанс
+// addTurn: ход — сразу в сеанс, в задание и в диалог — как после чтения сеанса (shown)
 func (r *job) addTurn(q *Medium, t Turn) {
-r.turns, q.turns = append(r.turns, t), append(q.turns, t)
-if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)} }
+if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err)}
+if vs, err := format.Parse(t.Answer); err == nil && !t.Error {t.Answer, _ = shown(vs)}
+r.turns, q.turns = append(r.turns, t), append(q.turns, t) }
 // runPreds: предикации строки по очереди, на каждую — ход; first — значение первой уже идёт (продолжение снимка, Contin);
 // в конце нераспознанное — в ignor.epi как есть, нечитаемое — строкой; снимка больше нет
 func (q *Medium) runPreds(r *job, preds []string, first func() (format.Value, error)) {
@@ -169,6 +168,7 @@ if !q.annal(Turn{Pred: rest, Answer: "прервано перезапуском 
 func (q *Medium) annal(t Turn) bool {
 if q.cur == "" || q.closed {return false}
 if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return false}
+if vs, err := format.Parse(t.Answer); err == nil && !t.Error {t.Answer, _ = shown(vs)}
 q.turns = append(q.turns, t); return true }
 // state: темы, сеансы, диалог, ожидающий вопрос (страницу можно перезагрузить, не потеряв его) и типы спутников
 func (q *Medium) state() map[string]any {
@@ -187,3 +187,8 @@ none := format.Value{Kind: format.Literal, Text: "@none"}
 v, err := q.core.Invoke("Gdata", []format.Value{none, none, none}, q.cenv)
 if err != nil {return map[string]any{"nuld": nd, "err": err.Error()}}
 if v.Kind != format.Array || len(v.Items) != 2 {return map[string]any{"nuld": nd, "err": "Gdata: не [ день года  день от Nuld ]"}}; return map[string]any{"nuld": nd, "g": []string{v.Items[0].Text, v.Items[1].Text}} }
+// shown: ответ хода, как его показывает лента — одна строка — её текст, ошибка «mistk "текст"» — текст и флаг ошибки, прочее — каноническая запись
+func shown(a []format.Value) (string, bool) {
+switch {
+case len(a) == 2 && a[0].Text == "mistk" && a[1].Kind == format.String: return a[1].Text, true
+case len(a) == 1 && a[0].Kind == format.String: return a[0].Text, false}; return format.Canon(a), false }

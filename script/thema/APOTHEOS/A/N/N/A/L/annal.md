@@ -3,6 +3,7 @@
 func (q *Medium) annal(t Turn) bool {
 if q.cur == "" || q.closed {return false}
 if err := arca.AppendFile(q.seans(q.cur), q.record(t)); err != nil {log.Print(err); return false}
+if vs, err := format.Parse(t.Answer); err == nil && !t.Error {t.Answer, _ = shown(vs)}
 q.turns = append(q.turns, t); return true }
 ```
-[[AppendFile]] [[Medium]] [[Record]] [[Seans]] [[Turn]]
+[[AppendFile]] [[Medium]] [[Parse]] [[Record]] [[Seans]] [[Shown]] [[Turn]]
