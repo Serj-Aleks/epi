@@ -1,0 +1,36 @@
+l-OOO In
+r-OOO D O J
+l-OOI Ex
+r-OOI Gdata
+l-OOZ D
+r-OOZ @none
+l-OOT O
+r-OOT @none
+l-OOY J
+r-OOY @none
+l-OOV P
+r-OOV @none
+l-OOS Y
+r-OOS @none
+l-OOL M
+r-OOL @none
+l-OOA A
+r-OOA @none
+l-OON J <> @none
+r-OON [ P : ( J quant "-" ) . Y : ( txnin ( P elmnt 1 ) ) . M : ( txnin ( P elmnt 2 ) ) . A : ( ( 14 - M ) // 12 ) . Y : ( ( Y + 4800 ) - A ) . M : ( ( M + ( 12 * A ) ) - 3 ) . Gdata : ( ( ( ( txnin ( P elmnt 3 ) ) + ( ( ( 153 * M ) + 2 ) // 5 ) ) + ( ( 365 * Y ) + ( ( ( Y // 4 ) - ( Y // 100 ) ) + ( Y // 400 ) ) ) ) - 32045 ) ]
+l-OOX D = @none
+r-OOX Gdata : ( Gdata { D : ( ( nitxt ( nun 0 ) ) front 10 ) O : ( O ) } )
+l-OOE O <> @none
+r-OOE Gdata : ( ( [] cnctn ( Gnumr { N : ( ( Gdata { J : D } ) - ( Gdata { J : ( ( D front 4 ) cnctn "-01-01" ) } ) ) } ) ) cnctn ( Gnumr { N : ( ( Gdata { J : D } ) - ( Gdata { J : O } ) ) } ) )
+l-OOD P
+r-OOD lecfl "state.epi"
+l-OOB P = @none
+r-OOB mistk "Gdata: нулевой день — Nuld в state.epi или Gdata { O : \"2018-09-05\" }"
+l-OOH P
+r-OOH P total ''Nuld : "([0-9]{4}-[0-9]{2}-[0-9]{2})"''
+l-OOF ( dstnz P ) = 0
+r-OOF mistk "Gdata: нулевой день — Nuld в state.epi или Gdata { O : \"2018-09-05\" }"
+l-OOM Gdata
+r-OOM Gdata { D : ( D ) O : ( ( P elmnt 1 ) elmnt 2 ) }
+l-OOG Corpus
+r-OOG OON OOX OOE OOD OOB OOH OOF OOM

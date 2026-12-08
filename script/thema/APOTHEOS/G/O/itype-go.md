@@ -30,5 +30,6 @@ import ("embed"; "regexp"; "sync"; "epi/script/disp")
 {{GidName}}
 {{GidWidth}}
 {{GidMaxName}}
+{{NuldName}}
 {{SysParams}}
 {{SdictSource}}

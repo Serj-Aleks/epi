@@ -26,3 +26,4 @@ import ("fmt"; "log"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "epi/
 {{Interrupted}}
 {{Annal}}
 {{State}}
+{{DiesNow}}

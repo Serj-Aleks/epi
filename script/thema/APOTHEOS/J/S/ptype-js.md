@@ -6,6 +6,7 @@
 {{Sel}}
 {{Note}}
 {{Tsel}}
+{{Dies}}
 {{CardBox}}
 {{NXG}}
 {{SVGNS}}

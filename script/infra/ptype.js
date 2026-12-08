@@ -9,6 +9,8 @@ const sel = document.getElementById("seans");
 const note = document.getElementById("note");
 // tsel: темы
 const tsel = document.getElementById("thema");
+// dies: сегодня — день года и день от нулевого дня (Gdata)
+const dies = document.getElementById("dies");
 // cardBox: место карточки справа
 const cardBox = document.getElementById("card");
 // граф nexus: размеры узлов и промежутков

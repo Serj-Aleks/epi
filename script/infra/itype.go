@@ -101,6 +101,8 @@ const gidName = "Gid"
 const gidWidth = 6
 // gidMaxName: наибольший выданный Gid в state.epi — гаусс-индексом, строкой: Gidmax : "OOOVZO"
 const gidMaxName = "Gidmax"
+// nuldName, nuldDefault: нулевой день счёта дней в state.epi (Gdata) — по умолчанию 5 сентября 2018
+const nuldName, nuldDefault = "Nuld", "2018-09-05"
 // sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus", "Gid"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)

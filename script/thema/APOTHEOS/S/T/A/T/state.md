@@ -7,6 +7,6 @@ ts, err := q.themes()
 if err != nil {log.Print(err)}; return map[string]any{
 	"themes": ts, "theme": q.theme, "satTypes": satTypes,
 	"seanses": ss, "current": q.cur, "closed": q.closed, "turns": q.turns,
-	"pending": map[string]any{"pred": q.pPred, "question": q.pQuest, "options": q.pOpts},} }
+	"pending": map[string]any{"pred": q.pPred, "question": q.pQuest, "options": q.pOpts}, "dies": q.diesNow(),} }
 ```
-[[List]] [[Medium]] [[Sattypes]] [[Themes]]
+[[DiesNow]] [[List]] [[Medium]] [[Sattypes]] [[Themes]]
