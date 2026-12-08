@@ -59,8 +59,9 @@ if req.URL.Path == "/api/sat" {
 			if err != nil {fail(http.StatusInternalServerError, "Typog: "+err.Error()); return}
 			out["html"] = v.Text}
 		json.NewEncoder(w).Encode(out); return}
-	if err := q.writeSat(body.Name, body.Ext, body.Text); err != nil {fail(http.StatusBadRequest, err.Error()); return}
-	q.annal(Turn{Pred: body.Name + "." + body.Ext, Answer: `"правлен"`})
+	ch, err := q.writeSat(body.Name, body.Ext, body.Text)
+	if err != nil {fail(http.StatusBadRequest, err.Error()); return}
+	if ch {q.annal(Turn{Pred: body.Name + "." + body.Ext, Answer: `"правлен"`})}
 	json.NewEncoder(w).Encode(q.card(body.Name, false)); return}
 if req.URL.Path == "/api/img" {
 	n, f, dir := req.URL.Query().Get("name"), req.URL.Query().Get("f"), q.themaDir()

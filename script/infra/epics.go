@@ -16,6 +16,6 @@ if cur && r.Whole && len(r.Changed) > 0 {
 	if ok {out = append(b, "перезапустите сервер")} else {out = append(out, b...)}}
 for _, l := range epic.EpicLinked(idx, r.Segs, epic.EpicAllLinks(r.Files, r.Segs)) {
 	if !cur {out = append(out, l.Name+": связи "+l.Diff); continue}
-	if err := q.writeSat(l.Name, "md", l.Text); err != nil {out = append(out, l.Name+": "+err.Error()); continue}
+	if _, err := q.writeSat(l.Name, "md", l.Text); err != nil {out = append(out, l.Name+": "+err.Error()); continue}
 	out = append(out, l.Name+": связи записаны "+l.Diff)}
 sort.Strings(out); return strList(out), true }

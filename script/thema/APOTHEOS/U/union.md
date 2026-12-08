@@ -23,7 +23,7 @@ for _, n := range ns[1:] {
 	if !strings.Contains(text, "{{"+n+"}}") {text += "\n{{" + n + "}}"}
 	if !strings.Contains(text, "[["+n+"]]") {refs += " [[" + n + "]]"}}
 if refs != "" {text += "\n\n" + strings.TrimSpace(refs)}
-if err := q.writeSat(main, "md", strings.TrimLeft(text, "\n")+"\n"); err != nil {return fail(err)}
+if _, err := q.writeSat(main, "md", strings.TrimLeft(text, "\n")+"\n"); err != nil {return fail(err)}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
 if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
