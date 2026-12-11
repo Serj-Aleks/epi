@@ -1,0 +1,41 @@
+// epi/script/infra/metrx.go
+package main
+import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/format")
+// Metrix — счётчики над корпусом: единица, корпус, эквивалентность, мера (тема CONCEPTS); вычисляются по запросу, не хранятся
+// metr: metr Тема | metr Концепт — семантическая частотность: токены спутников md и html (Lexis), приведённые к концептам темы по имени и Alias (conceptIndex);
+// ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]
+func (q *Medium) metr(arg format.Value) (format.Value, bool) {
+if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема или metr Концепт — имя"); return format.Value{}, false}
+root, one := filepath.Join(q.themaRoot(), arg.Text), ""
+if st, err := arca.Info(root); err != nil || !st.IsDir() {
+	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
+	root, one = q.themaDir(), q.cidx[strings.ToLower(arg.Text)]}
+idx := conceptIndex(root)
+freq, docs := map[string]int{}, map[string]int{}
+all, hit := 0, 0
+count := func(path string) {
+	seen := map[string]bool{}
+	for _, ext := range []string{".md", ".html"} {
+		b, err := arca.Read(strings.TrimSuffix(path, ".uic") + ext)
+		if err != nil {continue}
+		for _, w := range q.transTokens(string(b)) {
+			if r, _ := utf8.DecodeRuneInString(w); !unicode.IsLetter(r) {continue}
+			all++
+			n, ok := idx[strings.ToLower(w)]
+			if !ok {continue}
+			hit++; freq[n]++
+			if !seen[n] {seen[n] = true; docs[n]++}}}}
+if one != "" {count(one)} else {arca.Walk(root, func(path string, d os.DirEntry, err error) error {
+	if err != nil {return nil}
+	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
+	if !d.IsDir() && strings.HasSuffix(path, ".uic") {count(path)}; return nil})}
+ns := make([]string, 0, len(freq))
+for n := range freq {ns = append(ns, n)}
+sort.Slice(ns, func(i, j int) bool {if freq[ns[i]] != freq[ns[j]] {return freq[ns[i]] > freq[ns[j]]}; return ns[i] < ns[j]})
+pct := 0
+if all > 0 {pct = hit * 100 / all}
+out := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.String, Text: fmt.Sprintf("покрытие %d %% (%d из %d)", pct, hit, all)}}}
+for _, n := range ns {
+	row := []format.Value{{Kind: format.Term, Text: n}, {Kind: format.Integer, Text: strconv.Itoa(freq[n])}}
+	if one == "" {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
+	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }

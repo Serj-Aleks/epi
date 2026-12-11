@@ -16,7 +16,7 @@ if err := sdictCheck(q.core, q.cenv); err != nil {return nil, fmt.Errorf("сис
 q.in = disp.New(limit, func(string) bool { return false })
 q.in.FrameOf("trans").Kernel["trans"] = q.trans
 q.in.Root = q.dir
-q.in.Raw = map[string]func(format.Value) (format.Value, bool){"nexus": q.nexus, "qwest": q.qwest, "clone": q.clone, "rename": q.rename, "qwizt": q.qwizt, "import": q.importz, "union": q.union, "radix": q.radix, "epic": q.epicz, "vers": q.versz, "retr": q.retrz}
+q.in.Raw = map[string]func(format.Value) (format.Value, bool){"nexus": q.nexus, "qwest": q.qwest, "clone": q.clone, "rename": q.rename, "qwizt": q.qwizt, "import": q.importz, "union": q.union, "radix": q.radix, "epic": q.epicz, "vers": q.versz, "retr": q.retrz, "metr": q.metr}
 q.in.OnParam = q.writeConcept
 q.in.OnFrame = func(name string, body []format.Value) {if err := q.writeBody(name, body); err != nil {log.Print(err)}}
 q.in.OnAlias = func(name, target string) {
