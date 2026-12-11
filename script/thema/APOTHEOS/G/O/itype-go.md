@@ -33,5 +33,6 @@ import ("embed"; "regexp"; "sync"; "epi/script/disp"; "epi/script/format")
 {{NuldName}}
 {{CollisHit}}
 {{CollisItem}}
+{{NexusSim}}
 {{SysParams}}
 {{SdictSource}}
