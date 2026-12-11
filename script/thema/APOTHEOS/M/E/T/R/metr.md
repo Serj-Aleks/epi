@@ -2,6 +2,7 @@
 // metr: metr Тема | metr Концепт — семантическая частотность: токены спутников md и html (Lexis), приведённые к концептам темы по имени и Alias (conceptIndex);
 // metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
 // metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
+// metr Collis — коллизии имён (metrCollis);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
 radix, nomen := false, false
@@ -14,6 +15,7 @@ if arg.Kind == format.Array && len(arg.Items) > 1 {
 	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
 	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
+if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(), true}
 root, one := filepath.Join(q.themaRoot(), arg.Text), ""
 if st, err := arca.Info(root); err != nil || !st.IsDir() {
 	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
@@ -62,4 +64,4 @@ for _, n := range ns {
 	if one == "" && !nomen {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
 	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }
 ```
-[[ConceptIndex]] [[ConceptName]] [[Info]] [[Kind]] [[Medium]] [[Read]] [[ReadLink]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[ThemeIndex]] [[TransTokens]] [[Value]] [[Walk]]
+[[ConceptIndex]] [[ConceptName]] [[Info]] [[Kind]] [[Medium]] [[MetrCollis]] [[Read]] [[ReadLink]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[ThemeIndex]] [[TransTokens]] [[Value]] [[Walk]]

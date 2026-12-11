@@ -5,6 +5,7 @@ import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "
 // metr: metr Тема | metr Концепт — семантическая частотность: токены спутников md и html (Lexis), приведённые к концептам темы по имени и Alias (conceptIndex);
 // metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
 // metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
+// metr Collis — коллизии имён (metrCollis);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
 radix, nomen := false, false
@@ -17,6 +18,7 @@ if arg.Kind == format.Array && len(arg.Items) > 1 {
 	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
 	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
+if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(), true}
 root, one := filepath.Join(q.themaRoot(), arg.Text), ""
 if st, err := arca.Info(root); err != nil || !st.IsDir() {
 	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
@@ -64,3 +66,50 @@ for _, n := range ns {
 	row := []format.Value{{Kind: format.Term, Text: n}, {Kind: format.Integer, Text: strconv.Itoa(freq[n])}}
 	if one == "" && !nomen {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
 	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }
+// metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
+// группы (имя — в одной, по старшинству): препозиция — имя совпало с препозицией; регистр — имена, разные только регистром; места — одно имя в нескольких местах;
+// алиас — Alias концепта совпал с именем другого; фрейм sdict с Prepos — имя строчными, как препозиция; сам он — не коллизия своей препозиции
+func (q *Medium) metrCollis() format.Value {
+type hit struct{name, place string}
+names, prep := map[string][]hit{}, map[string]string{}
+add := func(n, place string) {k := strings.ToLower(n); for _, h := range names[k] {if h.name == n && h.place == place {return}}; names[k] = append(names[k], hit{n, place})}
+ts, _ := q.themes()
+var al [][3]string
+for _, t := range ts {
+	for _, p := range arca.ThemeIndex(filepath.Join(q.themaRoot(), t)) {
+		n := disp.ConceptName(p, "")
+		add(n, t)
+		for _, a := range disp.ReadLink(p, "Alias") {al = append(al, [3]string{a, n, t})}}}
+arca.Walk(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, err error) error {
+	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
+	if len(disp.ReadLink(p, "Prepos")) > 0 {add(strings.TrimSuffix(d.Name(), ".uic"), "sdict")} else {add(q.sdictName(p), "sdict")}; return nil})
+arca.Walk(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {if err == nil && !d.IsDir() && strings.HasSuffix(p, ".uic") {add(disp.ConceptName(p, ""), "radix")}; return nil})
+arca.Walk(filepath.Join(q.dir, "lexic", "preposit"), func(p string, d os.DirEntry, err error) error {if err == nil && !d.IsDir() && strings.HasSuffix(p, ".epi") {prep[strings.ToLower(strings.TrimSuffix(d.Name(), ".epi"))] = "lexic"}; return nil})
+for _, f := range q.in.Frames {for k := range f.Kernel {prep[strings.ToLower(k)] = f.Name}}
+for k := range q.in.Raw {prep[strings.ToLower(k)] = "infra"}
+term := func(s string) format.Value {return format.Value{Kind: format.Term, Text: s}}
+list := func(vs ...format.Value) format.Value {return format.Value{Kind: format.Array, Items: vs}}
+group := func(name string) format.Value {return list(term(name))}
+places, cases, alias, preps := group("места"), group("регистр"), group("алиас"), group("препозиция")
+ks := make([]string, 0, len(names))
+for k := range names {ks = append(ks, k)}
+sort.Strings(ks)
+total := 0
+for _, k := range ks {
+	hs := names[k]
+	where := list()
+	same := true
+	for _, h := range hs {where.Items = append(where.Items, list(term(h.name), term(h.place))); if h.name != hs[0].name {same = false}}
+	decl := 0
+	for _, h := range hs {if h.place == "sdict" && h.name == k {decl++}}
+	switch p, ok := prep[k]; {
+	case ok && decl == len(hs):
+	case ok: preps.Items = append(preps.Items, list(term(hs[0].name), where, list(term(k), term(p)))); total++
+	case len(hs) > 1 && !same: cases.Items = append(cases.Items, list(term(hs[0].name), where)); total++
+	case len(hs) > 1: places.Items = append(places.Items, list(term(hs[0].name), where)); total++}}
+sort.Slice(al, func(i, j int) bool {return al[i][0] < al[j][0]})
+for _, a := range al {
+	for _, h := range names[strings.ToLower(a[0])] {
+		if strings.EqualFold(h.name, a[1]) {continue}
+		alias.Items = append(alias.Items, list(term(a[1]+".Alias"), term(a[0]), term(a[2]), list(term(h.name), term(h.place)))); total++}}
+return list(format.Value{Kind: format.String, Text: fmt.Sprintf("коллизий %d", total)}, places, cases, alias, preps) }

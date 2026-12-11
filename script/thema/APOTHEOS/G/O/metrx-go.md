@@ -5,3 +5,4 @@ import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "
 // Metrix — счётчики над корпусом: единица, корпус, эквивалентность, мера (тема CONCEPTS); вычисляются по запросу, не хранятся
 ```
 {{Metr}}
+{{MetrCollis}}
