@@ -1,16 +1,25 @@
 // epi/script/infra/metrx.go
 package main
-import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/format")
+import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // Metrix — счётчики над корпусом: единица, корпус, эквивалентность, мера (тема CONCEPTS); вычисляются по запросу, не хранятся
 // metr: metr Тема | metr Концепт — семантическая частотность: токены спутников md и html (Lexis), приведённые к концептам темы по имени и Alias (conceptIndex);
+// metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
-if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема или metr Концепт — имя"); return format.Value{}, false}
+radix := false
+if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[1].Kind == format.Term {
+	if !format.SameTerm(arg.Items[1].Text, "Radix") {q.in.RawErr = fmt.Errorf("metr [ Тема Radix ] — склейка: Radix"); return format.Value{}, false}
+	radix, arg = true, arg.Items[0]}
+if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
 root, one := filepath.Join(q.themaRoot(), arg.Text), ""
 if st, err := arca.Info(root); err != nil || !st.IsDir() {
 	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
 	root, one = q.themaDir(), q.cidx[strings.ToLower(arg.Text)]}
-idx := conceptIndex(root)
+idx, paths, roots := conceptIndex(root), arca.ThemeIndex(root), map[string][]string{}
+units := func(n string) []string {
+	if !radix {return []string{n}}
+	rs, ok := roots[n]
+	if !ok {if rs = disp.ReadLink(paths[strings.ToLower(n)], "Radix"); len(rs) == 0 {rs = []string{n}}; roots[n] = rs}; return rs }
 freq, docs := map[string]int{}, map[string]int{}
 all, hit := 0, 0
 count := func(path string) {
@@ -23,8 +32,8 @@ count := func(path string) {
 			all++
 			n, ok := idx[strings.ToLower(w)]
 			if !ok {continue}
-			hit++; freq[n]++
-			if !seen[n] {seen[n] = true; docs[n]++}}}}
+			hit++
+			for _, u := range units(n) {freq[u]++; if !seen[u] {seen[u] = true; docs[u]++}}}}}
 if one != "" {count(one)} else {arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	if err != nil {return nil}
 	if d.IsDir() && d.Name() == "prtcl" {return filepath.SkipDir}
