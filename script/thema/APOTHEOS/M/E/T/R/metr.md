@@ -3,10 +3,11 @@
 // metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
 // metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
 // metr [ Тема Nexus ] — оси графа в теме, metr [ Концепт Nexus ] — похожие концепты (metrNexus);
+// metr [ Тема Trans ] — вход транслятора из сеансов темы (metrTrans);
 // metr Collis — коллизии имён, сводка; metr [ Collis Место ] — коллизии с местом подробно (metrCollis);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
-radix, nomen, nexus := false, false, false
+radix, nomen, nexus, tr := false, false, false, false
 if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[0].Kind == format.Term && format.SameTerm(arg.Items[0].Text, "Collis") && arg.Items[1].Kind == format.Term {return q.metrCollis(arg.Items[1].Text), true}
 if arg.Kind == format.Array && len(arg.Items) > 1 {
 	for _, o := range arg.Items[1:] {
@@ -14,9 +15,11 @@ if arg.Kind == format.Array && len(arg.Items) > 1 {
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Radix"): radix = true
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Nomen"): nomen = true
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Nexus"): nexus = true
-		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ], metr [ Тема Radix Nomen ] или metr [ Тема Nexus ] — склейка Radix, корпус Nomen, структура Nexus"); return format.Value{}, false}}
+		case o.Kind == format.Term && format.SameTerm(o.Text, "Trans"): tr = true
+		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ], metr [ Тема Radix Nomen ], metr [ Тема Nexus ] или metr [ Тема Trans ] — склейка Radix, корпус Nomen, структура Nexus, вход транслятора Trans"); return format.Value{}, false}}
 	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
 	if nexus && (radix || nomen) {q.in.RawErr = fmt.Errorf("Nexus — без Radix и Nomen: metr [ Тема Nexus ]"); return format.Value{}, false}
+	if tr && (radix || nomen || nexus) {q.in.RawErr = fmt.Errorf("Trans — один: metr [ Тема Trans ]"); return format.Value{}, false}
 	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
 if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(""), true}
@@ -25,6 +28,8 @@ if st, err := arca.Info(root); err != nil || !st.IsDir() {
 	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
 	root, one = q.themaDir(), q.cidx[strings.ToLower(arg.Text)]}
 if nexus {return q.metrNexus(root, one), true}
+if tr && one != "" {q.in.RawErr = fmt.Errorf("Trans — по теме: metr [ Тема Trans ]"); return format.Value{}, false}
+if tr {return q.metrTrans(root), true}
 idx, paths, roots := conceptIndex(root), arca.ThemeIndex(root), map[string][]string{}
 units := func(n string) []string {
 	if !radix {return []string{n}}
@@ -69,4 +74,4 @@ for _, n := range ns {
 	if one == "" && !nomen {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
 	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }
 ```
-[[ConceptIndex]] [[ConceptName]] [[Info]] [[Kind]] [[Medium]] [[MetrCollis]] [[MetrNexus]] [[Read]] [[ReadLink]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[ThemeIndex]] [[TransTokens]] [[Value]] [[Walk]]
+[[ConceptIndex]] [[ConceptName]] [[Info]] [[Kind]] [[Medium]] [[MetrCollis]] [[MetrNexus]] [[MetrTrans]] [[Read]] [[ReadLink]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[ThemeIndex]] [[TransTokens]] [[Value]] [[Walk]]

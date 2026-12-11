@@ -6,10 +6,11 @@ import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "
 // metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
 // metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
 // metr [ Тема Nexus ] — оси графа в теме, metr [ Концепт Nexus ] — похожие концепты (metrNexus);
+// metr [ Тема Trans ] — вход транслятора из сеансов темы (metrTrans);
 // metr Collis — коллизии имён, сводка; metr [ Collis Место ] — коллизии с местом подробно (metrCollis);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
-radix, nomen, nexus := false, false, false
+radix, nomen, nexus, tr := false, false, false, false
 if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[0].Kind == format.Term && format.SameTerm(arg.Items[0].Text, "Collis") && arg.Items[1].Kind == format.Term {return q.metrCollis(arg.Items[1].Text), true}
 if arg.Kind == format.Array && len(arg.Items) > 1 {
 	for _, o := range arg.Items[1:] {
@@ -17,9 +18,11 @@ if arg.Kind == format.Array && len(arg.Items) > 1 {
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Radix"): radix = true
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Nomen"): nomen = true
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Nexus"): nexus = true
-		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ], metr [ Тема Radix Nomen ] или metr [ Тема Nexus ] — склейка Radix, корпус Nomen, структура Nexus"); return format.Value{}, false}}
+		case o.Kind == format.Term && format.SameTerm(o.Text, "Trans"): tr = true
+		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ], metr [ Тема Radix Nomen ], metr [ Тема Nexus ] или metr [ Тема Trans ] — склейка Radix, корпус Nomen, структура Nexus, вход транслятора Trans"); return format.Value{}, false}}
 	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
 	if nexus && (radix || nomen) {q.in.RawErr = fmt.Errorf("Nexus — без Radix и Nomen: metr [ Тема Nexus ]"); return format.Value{}, false}
+	if tr && (radix || nomen || nexus) {q.in.RawErr = fmt.Errorf("Trans — один: metr [ Тема Trans ]"); return format.Value{}, false}
 	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
 if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(""), true}
@@ -28,6 +31,8 @@ if st, err := arca.Info(root); err != nil || !st.IsDir() {
 	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
 	root, one = q.themaDir(), q.cidx[strings.ToLower(arg.Text)]}
 if nexus {return q.metrNexus(root, one), true}
+if tr && one != "" {q.in.RawErr = fmt.Errorf("Trans — по теме: metr [ Тема Trans ]"); return format.Value{}, false}
+if tr {return q.metrTrans(root), true}
 idx, paths, roots := conceptIndex(root), arca.ThemeIndex(root), map[string][]string{}
 units := func(n string) []string {
 	if !radix {return []string{n}}
@@ -193,3 +198,37 @@ for i, s := range ss {
 	row := list(term(disp.ConceptName(s.p, "")), format.Value{Kind: format.String, Text: fmt.Sprintf("%d %%", s.pct)})
 	for _, ax := range graphTypes {if s.by[ax] > 0 {row.Items = append(row.Items, list(term(ax), num(s.by[ax])))}}
 	out.Items = append(out.Items, row)}; return out }
+// metrTrans: вход транслятора — тексты trans "…" из сеансов темы root (prtcl/seans-*.epi), разобранные нынешними словарями (classify);
+// ответ — вызовов, токенов, покрытие; распознанное по классам; частые нераспознанные
+func (q *Medium) metrTrans(root string) format.Value {
+term := func(s string) format.Value {return format.Value{Kind: format.Term, Text: s}}
+num := func(n int) format.Value {return format.Value{Kind: format.Integer, Text: strconv.Itoa(n)}}
+list := func(vs ...format.Value) format.Value {return format.Value{Kind: format.Array, Items: vs}}
+d := dicts{obj: conceptIndex(root)}
+calls, all := 0, 0
+cls, unk := map[string]int{}, map[string]int{}
+es, _ := arca.Catalog(filepath.Join(root, "prtcl"))
+for _, e := range es {
+	if e.IsDir() || !strings.HasPrefix(e.Name(), "seans-") || !strings.HasSuffix(e.Name(), ".epi") {continue}
+	b, err := arca.Read(filepath.Join(root, "prtcl", e.Name()))
+	if err != nil {continue}
+	for _, vs := range disp.EpiLines(b) {
+		if len(vs) == 0 || vs[0].Kind != format.Array || len(vs[0].Items) != 2 || vs[0].Items[0].Text != "trans" || vs[0].Items[1].Kind != format.String {continue}
+		calls++
+		for _, w := range q.transTokens(vs[0].Items[1].Text) {
+			if w == "." {continue}
+			all++
+			if c, _ := q.classify(w, d); c != "" {cls[c]++} else {unk[strings.ToLower(w)]++}}}}
+hit := 0
+for _, n := range cls {hit += n}
+pct := 0
+if all > 0 {pct = hit * 100 / all}
+out := list(format.Value{Kind: format.String, Text: fmt.Sprintf("вызовов trans %d, токенов %d, покрытие %d %%", calls, all, pct)})
+cl := list(term("распознано"))
+for _, c := range []string{"thema", "preposit", "xdict", "defnt", "numer", "number"} {if cls[c] > 0 {cl.Items = append(cl.Items, list(term(c), num(cls[c])))}}
+ks := make([]string, 0, len(unk))
+for k := range unk {ks = append(ks, k)}
+sort.Slice(ks, func(i, j int) bool {if unk[ks[i]] != unk[ks[j]] {return unk[ks[i]] > unk[ks[j]]}; return ks[i] < ks[j]})
+un := list(term("нераспознано"), num(len(ks)))
+for i, k := range ks {if i == 30 {break}; un.Items = append(un.Items, list(format.Value{Kind: format.String, Text: k}, num(unk[k])))}
+out.Items = append(out.Items, cl, un); return out }
