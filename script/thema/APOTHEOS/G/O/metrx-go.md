@@ -6,3 +6,4 @@ import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "
 ```
 {{Metr}}
 {{MetrCollis}}
+{{CollisIn}}

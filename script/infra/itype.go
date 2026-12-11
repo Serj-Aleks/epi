@@ -1,6 +1,6 @@
 // epi/script/infra/itype.go
 package main
-import ("embed"; "regexp"; "sync"; "epi/script/disp")
+import ("embed"; "regexp"; "sync"; "epi/script/disp"; "epi/script/format")
 // страница панели: разметка, стили, код
 //go:embed index.html style.css favicon.svg *.js
 var page embed.FS
@@ -103,6 +103,10 @@ const gidWidth = 6
 const gidMaxName = "Gidmax"
 // nuldName, nuldDefault: нулевой день счёта дней в state.epi (Gdata) — по умолчанию 5 сентября 2018
 const nuldName, nuldDefault = "Nuld", "2018-09-05"
+// collisHit: имя и место, где оно есть (metrCollis): тема, sdict, radix
+type collisHit struct {name, place string}
+// collisItem: коллизия (metrCollis) — группа, запись для ответа, места, которые в ней участвуют
+type collisItem struct {group string; val format.Value; places []string}
 // sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus", "Gid"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)

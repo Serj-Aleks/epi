@@ -1,11 +1,12 @@
 ```
 // metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
+// metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
 // группы (имя — в одной, по старшинству): препозиция — имя совпало с препозицией; регистр — имена, разные только регистром; места — одно имя в нескольких местах;
-// алиас — Alias концепта совпал с именем другого; фрейм sdict с Prepos — имя строчными, как препозиция; сам он — не коллизия своей препозиции
-func (q *Medium) metrCollis() format.Value {
-type hit struct{name, place string}
-names, prep := map[string][]hit{}, map[string]string{}
-add := func(n, place string) {k := strings.ToLower(n); for _, h := range names[k] {if h.name == n && h.place == place {return}}; names[k] = append(names[k], hit{n, place})}
+// алиас — Alias концепта совпал с именем другого; фрейм sdict с Prepos — имя строчными, как препозиция; сам он — не коллизия своей препозиции;
+// без места — сводка: число по группам и по парам мест; место (тема, sdict, radix, lexic, интерпретатор) — коллизии с ним подробно
+func (q *Medium) metrCollis(place string) format.Value {
+names, prep := map[string][]collisHit{}, map[string]string{}
+add := func(n, pl string) {k := strings.ToLower(n); for _, h := range names[k] {if h.name == n && h.place == pl {return}}; names[k] = append(names[k], collisHit{n, pl})}
 ts, _ := q.themes()
 var al [][3]string
 for _, t := range ts {
@@ -22,29 +23,51 @@ for _, f := range q.in.Frames {for k := range f.Kernel {prep[strings.ToLower(k)]
 for k := range q.in.Raw {prep[strings.ToLower(k)] = "infra"}
 term := func(s string) format.Value {return format.Value{Kind: format.Term, Text: s}}
 list := func(vs ...format.Value) format.Value {return format.Value{Kind: format.Array, Items: vs}}
-group := func(name string) format.Value {return list(term(name))}
-places, cases, alias, preps := group("места"), group("регистр"), group("алиас"), group("препозиция")
+var its []collisItem
 ks := make([]string, 0, len(names))
 for k := range names {ks = append(ks, k)}
 sort.Strings(ks)
-total := 0
 for _, k := range ks {
 	hs := names[k]
-	where := list()
-	same := true
-	for _, h := range hs {where.Items = append(where.Items, list(term(h.name), term(h.place))); if h.name != hs[0].name {same = false}}
-	decl := 0
-	for _, h := range hs {if h.place == "sdict" && h.name == k {decl++}}
+	where, same, decl, pls := list(), true, 0, []string{}
+	for _, h := range hs {
+		where.Items = append(where.Items, list(term(h.name), term(h.place))); pls = append(pls, h.place)
+		if h.name != hs[0].name {same = false}
+		if h.place == "sdict" && h.name == k {decl++}}
 	switch p, ok := prep[k]; {
 	case ok && decl == len(hs):
-	case ok: preps.Items = append(preps.Items, list(term(hs[0].name), where, list(term(k), term(p)))); total++
-	case len(hs) > 1 && !same: cases.Items = append(cases.Items, list(term(hs[0].name), where)); total++
-	case len(hs) > 1: places.Items = append(places.Items, list(term(hs[0].name), where)); total++}}
+	case ok: its = append(its, collisItem{"препозиция", list(term(hs[0].name), where, list(term(k), term(p))), append(pls, p)})
+	case len(hs) > 1 && !same: its = append(its, collisItem{"регистр", list(term(hs[0].name), where), pls})
+	case len(hs) > 1: its = append(its, collisItem{"места", list(term(hs[0].name), where), pls})}}
 sort.Slice(al, func(i, j int) bool {return al[i][0] < al[j][0]})
 for _, a := range al {
 	for _, h := range names[strings.ToLower(a[0])] {
 		if strings.EqualFold(h.name, a[1]) {continue}
-		alias.Items = append(alias.Items, list(term(a[1]+".Alias"), term(a[0]), term(a[2]), list(term(h.name), term(h.place)))); total++}}
-return list(format.Value{Kind: format.String, Text: fmt.Sprintf("коллизий %d", total)}, places, cases, alias, preps) }
+		its = append(its, collisItem{"алиас", list(term(a[1]+".Alias"), term(a[0]), term(a[2]), list(term(h.name), term(h.place))), []string{a[2], h.place}})}}
+groups := []string{"препозиция", "регистр", "места", "алиас"}
+if place != "" {
+	out, n := list(), 0
+	for _, g := range groups {
+		gv := list(term(g))
+		for _, it := range its {if it.group == g && collisIn(it.places, place) {gv.Items = append(gv.Items, it.val); n++}}
+		out.Items = append(out.Items, gv)}
+	out.Items = append([]format.Value{{Kind: format.String, Text: fmt.Sprintf("коллизий с %s %d", place, n)}}, out.Items...); return out}
+cnt, pairs := map[string]int{}, map[[2]string]int{}
+for _, it := range its {
+	cnt[it.group]++
+	u := map[string]bool{}
+	var ps []string
+	for _, p := range it.places {if !u[p] {u[p] = true; ps = append(ps, p)}}
+	sort.Strings(ps)
+	if len(ps) == 1 {pairs[[2]string{ps[0], ps[0]}]++}
+	for i := range ps {for j := i + 1; j < len(ps); j++ {pairs[[2]string{ps[i], ps[j]}]++}}}
+out := list(format.Value{Kind: format.String, Text: fmt.Sprintf("коллизий %d; подробно — metr [ Collis Место ]", len(its))})
+for _, g := range groups {out.Items = append(out.Items, list(term(g), format.Value{Kind: format.Integer, Text: strconv.Itoa(cnt[g])}))}
+pk := make([][2]string, 0, len(pairs))
+for p := range pairs {pk = append(pk, p)}
+sort.Slice(pk, func(i, j int) bool {if pairs[pk[i]] != pairs[pk[j]] {return pairs[pk[i]] > pairs[pk[j]]}; return pk[i][0]+pk[i][1] < pk[j][0]+pk[j][1]})
+pv := list(term("пары"))
+for _, p := range pk {pv.Items = append(pv.Items, list(term(p[0]), term(p[1]), format.Value{Kind: format.Integer, Text: strconv.Itoa(pairs[p])}))}
+out.Items = append(out.Items, pv); return out }
 ```
-[[ConceptName]] [[Kind]] [[Medium]] [[ReadLink]] [[Sdictname]] [[ThemaRoot]] [[ThemeIndex]] [[Themes]] [[Value]] [[Walk]]
+[[CollisHit]] [[CollisIn]] [[CollisItem]] [[ConceptName]] [[Kind]] [[Medium]] [[ReadLink]] [[Sdictname]] [[ThemaRoot]] [[ThemeIndex]] [[Themes]] [[Value]] [[Walk]]

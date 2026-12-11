@@ -2,10 +2,11 @@
 // metr: metr Тема | metr Концепт — семантическая частотность: токены спутников md и html (Lexis), приведённые к концептам темы по имени и Alias (conceptIndex);
 // metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
 // metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
-// metr Collis — коллизии имён (metrCollis);
+// metr Collis — коллизии имён, сводка; metr [ Collis Место ] — коллизии с местом подробно (metrCollis);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
 radix, nomen := false, false
+if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[0].Kind == format.Term && format.SameTerm(arg.Items[0].Text, "Collis") && arg.Items[1].Kind == format.Term {return q.metrCollis(arg.Items[1].Text), true}
 if arg.Kind == format.Array && len(arg.Items) > 1 {
 	for _, o := range arg.Items[1:] {
 		switch {
@@ -15,7 +16,7 @@ if arg.Kind == format.Array && len(arg.Items) > 1 {
 	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
 	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
-if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(), true}
+if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(""), true}
 root, one := filepath.Join(q.themaRoot(), arg.Text), ""
 if st, err := arca.Info(root); err != nil || !st.IsDir() {
 	if q.theme == "" || q.cidx[strings.ToLower(arg.Text)] == "" {q.in.RawErr = fmt.Errorf("%s — ни тема, ни концепт текущей темы", arg.Text); return format.Value{}, false}
