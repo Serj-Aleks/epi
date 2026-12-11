@@ -2,18 +2,19 @@
 // metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
 // metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
 // группы (имя — в одной, по старшинству): препозиция — имя совпало с препозицией; регистр — имена, разные только регистром; места — одно имя в нескольких местах;
-// алиас — Alias концепта совпал с именем другого; фрейм sdict с Prepos — имя строчными, как препозиция; сам он — не коллизия своей препозиции;
+// алиас — Alias концепта совпал с именем другого (не из его группы синонимов — в группе у каждого в Alias все остальные, syncAlias; не имя концепта своей темы — оно в группе места); фрейм sdict с Prepos — имя строчными, как препозиция; сам он — не коллизия своей препозиции;
 // без места — сводка: число по группам и по парам мест; место (тема, sdict, radix, lexic, интерпретатор) — коллизии с ним подробно
 func (q *Medium) metrCollis(place string) format.Value {
 names, prep := map[string][]collisHit{}, map[string]string{}
 add := func(n, pl string) {k := strings.ToLower(n); for _, h := range names[k] {if h.name == n && h.place == pl {return}}; names[k] = append(names[k], collisHit{n, pl})}
 ts, _ := q.themes()
 var al [][3]string
+grp, own := map[string]bool{}, map[string]bool{} // тема/концепт/алиас — группа синонимов (syncAlias); тема/имя — концепт темы
 for _, t := range ts {
 	for _, p := range arca.ThemeIndex(filepath.Join(q.themaRoot(), t)) {
 		n := disp.ConceptName(p, "")
-		add(n, t)
-		for _, a := range disp.ReadLink(p, "Alias") {al = append(al, [3]string{a, n, t})}}}
+		add(n, t); own[t+"/"+strings.ToLower(n)] = true
+		for _, a := range disp.ReadLink(p, "Alias") {al = append(al, [3]string{a, n, t}); grp[t+"/"+strings.ToLower(n)+"/"+strings.ToLower(a)] = true}}}
 arca.Walk(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
 	if len(disp.ReadLink(p, "Prepos")) > 0 {add(strings.TrimSuffix(d.Name(), ".uic"), "sdict")} else {add(q.sdictName(p), "sdict")}; return nil})
@@ -42,7 +43,7 @@ for _, k := range ks {
 sort.Slice(al, func(i, j int) bool {return al[i][0] < al[j][0]})
 for _, a := range al {
 	for _, h := range names[strings.ToLower(a[0])] {
-		if strings.EqualFold(h.name, a[1]) {continue}
+		if strings.EqualFold(h.name, a[1]) || grp[a[2]+"/"+strings.ToLower(h.name)+"/"+strings.ToLower(a[1])] || own[a[2]+"/"+strings.ToLower(a[0])] {continue}
 		its = append(its, collisItem{"алиас", list(term(a[1]+".Alias"), term(a[0]), term(a[2]), list(term(h.name), term(h.place))), []string{a[2], h.place}})}}
 groups := []string{"препозиция", "регистр", "места", "алиас"}
 if place != "" {
