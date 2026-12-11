@@ -4,12 +4,18 @@ import ("fmt"; "os"; "path/filepath"; "sort"; "strconv"; "strings"; "unicode"; "
 // Metrix — счётчики над корпусом: единица, корпус, эквивалентность, мера (тема CONCEPTS); вычисляются по запросу, не хранятся
 // metr: metr Тема | metr Концепт — семантическая частотность: токены спутников md и html (Lexis), приведённые к концептам темы по имени и Alias (conceptIndex);
 // metr [ Тема Radix ] — термы склеены по корням (Radix концепта; у нескольких корней — каждому; без Radix — терм как есть);
-// ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]
+// metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
+// ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
-radix := false
-if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[1].Kind == format.Term {
-	if !format.SameTerm(arg.Items[1].Text, "Radix") {q.in.RawErr = fmt.Errorf("metr [ Тема Radix ] — склейка: Radix"); return format.Value{}, false}
-	radix, arg = true, arg.Items[0]}
+radix, nomen := false, false
+if arg.Kind == format.Array && len(arg.Items) > 1 {
+	for _, o := range arg.Items[1:] {
+		switch {
+		case o.Kind == format.Term && format.SameTerm(o.Text, "Radix"): radix = true
+		case o.Kind == format.Term && format.SameTerm(o.Text, "Nomen"): nomen = true
+		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ] или metr [ Тема Radix Nomen ] — склейка Radix, корпус Nomen"); return format.Value{}, false}}
+	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
+	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
 root, one := filepath.Join(q.themaRoot(), arg.Text), ""
 if st, err := arca.Info(root); err != nil || !st.IsDir() {
@@ -19,10 +25,15 @@ idx, paths, roots := conceptIndex(root), arca.ThemeIndex(root), map[string][]str
 units := func(n string) []string {
 	if !radix {return []string{n}}
 	rs, ok := roots[n]
-	if !ok {if rs = disp.ReadLink(paths[strings.ToLower(n)], "Radix"); len(rs) == 0 {rs = []string{n}}; roots[n] = rs}; return rs }
+	if !ok {if rs = disp.ReadLink(paths[strings.ToLower(n)], "Radix"); len(rs) == 0 && !nomen {rs = []string{n}}; roots[n] = rs}; return rs }
 freq, docs := map[string]int{}, map[string]int{}
 all, hit := 0, 0
 count := func(path string) {
+	if nomen {
+		all++
+		rs := units(disp.ConceptName(path, ""))
+		if len(rs) > 0 {hit++}
+		for _, u := range rs {freq[u]++}; return}
 	seen := map[string]bool{}
 	for _, ext := range []string{".md", ".html"} {
 		b, err := arca.Read(strings.TrimSuffix(path, ".uic") + ext)
@@ -43,8 +54,13 @@ for n := range freq {ns = append(ns, n)}
 sort.Slice(ns, func(i, j int) bool {if freq[ns[i]] != freq[ns[j]] {return freq[ns[i]] > freq[ns[j]]}; return ns[i] < ns[j]})
 pct := 0
 if all > 0 {pct = hit * 100 / all}
-out := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.String, Text: fmt.Sprintf("покрытие %d %% (%d из %d)", pct, hit, all)}}}
+head := fmt.Sprintf("покрытие %d %% (%d из %d)", pct, hit, all)
+switch {
+case nomen: head = fmt.Sprintf("концептов %d, с Radix %d, корней %d", all, hit, len(ns))
+case all == 0 && one != "": head = "у концепта нет текстов в спутниках md и html — корпус пуст"
+case all == 0: head = "в спутниках md и html темы нет текстов — корпус пуст; корни по концептам — metr [ " + arg.Text + " Radix Nomen ]"}
+out := format.Value{Kind: format.Array, Items: []format.Value{{Kind: format.String, Text: head}}}
 for _, n := range ns {
 	row := []format.Value{{Kind: format.Term, Text: n}, {Kind: format.Integer, Text: strconv.Itoa(freq[n])}}
-	if one == "" {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
+	if one == "" && !nomen {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
 	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }
