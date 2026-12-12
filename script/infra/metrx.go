@@ -270,11 +270,13 @@ sort.Slice(pk, func(i, j int) bool {if pair[pk[i]] != pair[pk[j]] {return pair[p
 pv := list(term("переходы"))
 for i, p := range pk {if i == 30 {break}; pv.Items = append(pv.Items, list(term(p[0]), term(p[1]), num(pair[p]), format.Value{Kind: format.String, Text: fmt.Sprintf("%d %%", pair[p]*100/from[p[0]])}))}
 return list(format.Value{Kind: format.String, Text: fmt.Sprintf("сеансов %d, предикаций %d, переходов %d", ss, preds, n)}, tv, pv) }
-// seansType: тип предикации — по голове: определение (: на верхнем уровне), препозиция (первый терм со строчной или знак), имя фрейма (первый терм с прописной), иначе значение
+// seansType: тип предикации — по голове: определение (: на верхнем уровне), препозиция (первый терм со строчной или знак), имя (одно имя — открыть концепт, прочесть параметр),
+// имя фрейма (первый терм с прописной, с аргументами), иначе значение
 func seansType(p format.Value) string {
 if p.Kind != format.Array {return "значение"}
 for _, v := range p.Items {if v.Kind == format.Op && v.Text == ":" {return "определение"}}
 for _, v := range p.Items {
 	if v.Kind == format.Op {return v.Text}
 	if v.Kind == format.Term {if r, _ := utf8.DecodeRuneInString(v.Text); unicode.IsLower(r) {return v.Text}}}
+if len(p.Items) == 1 && (p.Items[0].Kind == format.Term || p.Items[0].Kind == format.Field) {return "имя"}
 if len(p.Items) > 0 && (p.Items[0].Kind == format.Term || p.Items[0].Kind == format.Field) {return strings.SplitN(p.Items[0].Text, ".", 2)[0]}; return "значение" }
