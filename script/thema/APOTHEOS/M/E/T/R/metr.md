@@ -4,10 +4,11 @@
 // metr [ Тема Radix Nomen ] — корпус — сами концепты: продуктивность корня — сколько концептов на нём построено (без Radix — не считаются);
 // metr [ Тема Nexus ] — оси графа в теме, metr [ Концепт Nexus ] — похожие концепты (metrNexus);
 // metr [ Тема Trans ] — вход транслятора из сеансов темы (metrTrans);
+// metr [ Тема Seans ] — переходы между типами соседних предикаций в сеансах темы (metrSeans);
 // metr Collis — коллизии имён, сводка; metr [ Collis Место ] — коллизии с местом подробно (metrCollis);
 // ответ — покрытие (доля токенов, приведённых к концептам) и [ Терм частота концептов ] по убыванию частоты; у концепта — [ Терм частота ]; текстов нет — сказано
 func (q *Medium) metr(arg format.Value) (format.Value, bool) {
-radix, nomen, nexus, tr := false, false, false, false
+radix, nomen, nexus, tr, se := false, false, false, false, false
 if arg.Kind == format.Array && len(arg.Items) == 2 && arg.Items[0].Kind == format.Term && format.SameTerm(arg.Items[0].Text, "Collis") && arg.Items[1].Kind == format.Term {return q.metrCollis(arg.Items[1].Text), true}
 if arg.Kind == format.Array && len(arg.Items) > 1 {
 	for _, o := range arg.Items[1:] {
@@ -16,10 +17,12 @@ if arg.Kind == format.Array && len(arg.Items) > 1 {
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Nomen"): nomen = true
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Nexus"): nexus = true
 		case o.Kind == format.Term && format.SameTerm(o.Text, "Trans"): tr = true
-		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ], metr [ Тема Radix Nomen ], metr [ Тема Nexus ] или metr [ Тема Trans ] — склейка Radix, корпус Nomen, структура Nexus, вход транслятора Trans"); return format.Value{}, false}}
+		case o.Kind == format.Term && format.SameTerm(o.Text, "Seans"): se = true
+		default: q.in.RawErr = fmt.Errorf("metr [ Тема Radix ], metr [ Тема Radix Nomen ], metr [ Тема Nexus ], metr [ Тема Trans ] или metr [ Тема Seans ] — склейка Radix, корпус Nomen, структура Nexus, вход транслятора Trans, переходы Seans"); return format.Value{}, false}}
 	if nomen && !radix {q.in.RawErr = fmt.Errorf("Nomen — с Radix: metr [ Тема Radix Nomen ]"); return format.Value{}, false}
 	if nexus && (radix || nomen) {q.in.RawErr = fmt.Errorf("Nexus — без Radix и Nomen: metr [ Тема Nexus ]"); return format.Value{}, false}
 	if tr && (radix || nomen || nexus) {q.in.RawErr = fmt.Errorf("Trans — один: metr [ Тема Trans ]"); return format.Value{}, false}
+	if se && (radix || nomen || nexus || tr) {q.in.RawErr = fmt.Errorf("Seans — один: metr [ Тема Seans ]"); return format.Value{}, false}
 	arg = arg.Items[0]}
 if arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("metr Тема, metr Концепт или metr [ Тема Radix ] — имя"); return format.Value{}, false}
 if format.SameTerm(arg.Text, "Collis") && !radix {return q.metrCollis(""), true}
@@ -30,6 +33,8 @@ if st, err := arca.Info(root); err != nil || !st.IsDir() {
 if nexus {return q.metrNexus(root, one), true}
 if tr && one != "" {q.in.RawErr = fmt.Errorf("Trans — по теме: metr [ Тема Trans ]"); return format.Value{}, false}
 if tr {return q.metrTrans(root), true}
+if se && one != "" {q.in.RawErr = fmt.Errorf("Seans — по теме: metr [ Тема Seans ]"); return format.Value{}, false}
+if se {return q.metrSeans(root), true}
 idx, paths, roots := conceptIndex(root), arca.ThemeIndex(root), map[string][]string{}
 units := func(n string) []string {
 	if !radix {return []string{n}}
@@ -74,4 +79,4 @@ for _, n := range ns {
 	if one == "" && !nomen {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
 	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }
 ```
-[[ConceptIndex]] [[ConceptName]] [[Info]] [[Kind]] [[Medium]] [[MetrCollis]] [[MetrNexus]] [[MetrTrans]] [[Read]] [[ReadLink]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[ThemeIndex]] [[TransTokens]] [[Value]] [[Walk]]
+[[ConceptIndex]] [[ConceptName]] [[Info]] [[Kind]] [[Medium]] [[MetrCollis]] [[MetrNexus]] [[MetrSeans]] [[MetrTrans]] [[Read]] [[ReadLink]] [[SameTerm]] [[ThemaDir]] [[ThemaRoot]] [[ThemeIndex]] [[TransTokens]] [[Value]] [[Walk]]
