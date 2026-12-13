@@ -77,12 +77,12 @@ var refKeys = []string{"Alias", "Attrib", "Preposit", "Radix", "Taxon", "Links",
 var reToken = regexp.MustCompile(`[\p{L}\p{N}_-]+`)
 // reRefMark: ссылка [[Имя]] или трансклюзия {{Имя}} с именем
 var reRefMark = regexp.MustCompile(`(\[\[|\{\{)([^\]\}]+)(\]\]|\}\})`)
-// linkOrder: связи локального контекста — оси (Radix, Attrib, Taxon, Preposit), затем Links
-var linkOrder = []string{"Radix", "Attrib", "Taxon", "Preposit", "Links"}
-// graphTypes: связи графа, затем Radix и вычисляемая Transcl (в списке всегда, на оси — по настройке)
-var graphTypes = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Transcl"}
+// linkOrder: связи локального контекста — оси (Radix, Attrib, Taxon, Preposit), затем Links, определения (Defs) и процессы (I-process)
+var linkOrder = []string{"Radix", "Attrib", "Taxon", "Preposit", "Links", "Defs", "I-process"}
+// graphTypes: связи графа, затем Radix, Defs, I-process и вычисляемая Transcl (в списке всегда, на оси — по настройке)
+var graphTypes = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Defs", "I-process", "Transcl"}
 // graphCodes: коды связей в списке под графом; настройки N-west, West, S-west, Nord, List — именами связей
-var graphCodes = map[string]string{"Themes": "TM", "Alias": "AL", "Attrib": "AT", "Preposit": "PP", "Taxon": "TX", "Links": "LK", "Radix": "RX", "Transcl": "TC"}
+var graphCodes = map[string]string{"Themes": "TM", "Alias": "AL", "Attrib": "AT", "Preposit": "PP", "Taxon": "TX", "Links": "LK", "Radix": "RX", "Defs": "DF", "I-process": "IP", "Transcl": "TC"}
 // gnode: узел графа — имя, картинка, цвет, соседи (в подсказке); Type theme — узел-тема, Theme — тема соседа
 type gnode struct {
 	Name      string  `json:"name"`

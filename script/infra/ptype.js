@@ -17,7 +17,7 @@ const cardBox = document.getElementById("card");
 const NXG = { padding: 24, nodeW: 80, nodeH: 40, vSpacing: 10, hSpacing: 32, groupGap: 24, collectorGap: 24 };
 const SVGNS = "http://www.w3.org/2000/svg";
 // связи с прямым и обратным списком (линза ⊞)
-const linkKeys = ["Taxon", "Links", "Attrib", "Preposit", "Radix"];
+const linkKeys = ["Taxon", "Links", "Attrib", "Preposit", "Radix", "Defs", "I-process"];
 // hist: история ввода ленты
 let hist = [];
 // hpos: место в истории ввода (стрелки в строке ввода)

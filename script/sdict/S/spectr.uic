@@ -3,15 +3,15 @@ r-OOO hrznt vrtcl
 l-OOI Content
 r-OOI md json svg css xml html txt
 l-OOZ N-west
-r-OOZ Taxon Links Attrib Preposit Radix Transcl
+r-OOZ Taxon Links Attrib Preposit Radix Defs I-process Transcl
 l-OOT West
-r-OOT Taxon Links Attrib Preposit Radix Transcl
+r-OOT Taxon Links Attrib Preposit Radix Defs I-process Transcl
 l-OOY S-west
-r-OOY Taxon Links Attrib Preposit Radix Transcl
+r-OOY Taxon Links Attrib Preposit Radix Defs I-process Transcl
 l-OOV Nord
-r-OOV Taxon Links Attrib Preposit Radix Transcl Themes
+r-OOV Taxon Links Attrib Preposit Radix Defs I-process Transcl Themes
 l-OOS List
-r-OOS Taxon Links Attrib Preposit Radix Transcl Alias Themes
+r-OOS Taxon Links Attrib Preposit Radix Defs I-process Transcl Alias Themes
 l-OOL Graph
 r-OOL nw ne wt et sw se nr st
 l-OOA Plura
