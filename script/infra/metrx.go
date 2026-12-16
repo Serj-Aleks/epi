@@ -82,12 +82,11 @@ for _, n := range ns {
 	if one == "" && !nomen {row = append(row, format.Value{Kind: format.Integer, Text: strconv.Itoa(docs[n])})}
 	out.Items = append(out.Items, format.Value{Kind: format.Array, Items: row})}; return out, true }
 // metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
-// metrCollis: metr Collis — коллизии имён по всей системе: темы, sdict, корни lexic/radix, препозиции (алиасы lexic/preposit и интерпретаторы);
-// группы (имя — в одной, по старшинству): препозиция — имя совпало с препозицией; регистр — имена, разные только регистром; места — одно имя в нескольких местах;
+// группы (имя — в одной, по старшинству): препозиция — имя совпало с препозицией, алиас lexic/preposit — с препозицией ядра (перекрывает её); регистр — имена, разные только регистром; места — одно имя в нескольких местах;
 // алиас — Alias концепта совпал с именем другого (не из его группы синонимов — в группе у каждого в Alias все остальные, syncAlias; не имя концепта своей темы — оно в группе места); фрейм sdict с Prepos — имя строчными, как препозиция; сам он — не коллизия своей препозиции;
 // без места — сводка: число по группам и по парам мест; место (тема, sdict, radix, lexic, интерпретатор) — коллизии с ним подробно
 func (q *Medium) metrCollis(place string) format.Value {
-names, prep := map[string][]collisHit{}, map[string]string{}
+names, prep, lex := map[string][]collisHit{}, map[string]string{}, map[string]bool{}
 add := func(n, pl string) {k := strings.ToLower(n); for _, h := range names[k] {if h.name == n && h.place == pl {return}}; names[k] = append(names[k], collisHit{n, pl})}
 ts, _ := q.themes()
 var al [][3]string
@@ -97,16 +96,18 @@ for _, t := range ts {
 		n := disp.ConceptName(p, "")
 		add(n, t); own[t+"/"+strings.ToLower(n)] = true
 		for _, a := range disp.ReadLink(p, "Alias") {al = append(al, [3]string{a, n, t}); grp[t+"/"+strings.ToLower(n)+"/"+strings.ToLower(a)] = true}}}
+term := func(s string) format.Value {return format.Value{Kind: format.Term, Text: s}}
+list := func(vs ...format.Value) format.Value {return format.Value{Kind: format.Array, Items: vs}}
+var its []collisItem
 arca.Walk(filepath.Join(q.dir, "sdict"), func(p string, d os.DirEntry, err error) error {
 	if err != nil || d.IsDir() || !strings.HasSuffix(p, ".uic") {return nil}
 	if len(disp.ReadLink(p, "Prepos")) > 0 {add(strings.TrimSuffix(d.Name(), ".uic"), "sdict")} else {add(q.sdictName(p), "sdict")}; return nil})
 arca.Walk(filepath.Join(q.dir, "lexic", "radix"), func(p string, d os.DirEntry, err error) error {if err == nil && !d.IsDir() && strings.HasSuffix(p, ".uic") {add(disp.ConceptName(p, ""), "radix")}; return nil})
-arca.Walk(filepath.Join(q.dir, "lexic", "preposit"), func(p string, d os.DirEntry, err error) error {if err == nil && !d.IsDir() && strings.HasSuffix(p, ".epi") {prep[strings.ToLower(strings.TrimSuffix(d.Name(), ".epi"))] = "lexic"}; return nil})
+arca.Walk(filepath.Join(q.dir, "lexic", "preposit"), func(p string, d os.DirEntry, err error) error {if err == nil && !d.IsDir() && strings.HasSuffix(p, ".epi") {k := strings.ToLower(strings.TrimSuffix(d.Name(), ".epi")); prep[k], lex[k] = "lexic", true}; return nil})
 for _, f := range q.in.Frames {for k := range f.Kernel {prep[strings.ToLower(k)] = f.Name}}
 for k := range q.in.Raw {prep[strings.ToLower(k)] = "infra"}
-term := func(s string) format.Value {return format.Value{Kind: format.Term, Text: s}}
-list := func(vs ...format.Value) format.Value {return format.Value{Kind: format.Array, Items: vs}}
-var its []collisItem
+for _, f := range q.in.Frames {for k := range f.Kernel {if k = strings.ToLower(k); lex[k] {its = append(its, collisItem{"препозиция", list(term(k), list(list(term(k), term("lexic"))), list(term(k), term(f.Name))), []string{"lexic", f.Name}}); lex[k] = false}}}
+for k := range q.in.Raw {if k = strings.ToLower(k); lex[k] {its = append(its, collisItem{"препозиция", list(term(k), list(list(term(k), term("lexic"))), list(term(k), term("infra"))), []string{"lexic", "infra"}}); lex[k] = false}}
 ks := make([]string, 0, len(names))
 for k := range names {ks = append(ks, k)}
 sort.Strings(ks)
