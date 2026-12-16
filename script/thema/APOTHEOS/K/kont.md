@@ -5,6 +5,7 @@
 type kont struct {
 	op, ph uint8
 	local  bool
+	lap    bool // вызов: тело исчерпано без перехода — отказ для цепочки (catena)
 	i, cnt int
 	mark   int
 	env    *Env

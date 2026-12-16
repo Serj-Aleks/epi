@@ -13,6 +13,8 @@ type prepNode struct {
 	ksym  string
 	kc    []kernRef
 	spec  func(*Interp, *prepNode, *Env, *format.Value) (bool, error)
-	raw   bool}
+	raw   bool
+	cat   bool // препозиция — цепочка «п : [ … ]» (symb)
+}
 ```
 [[Env]] [[Interp]] [[KernRef]] [[Look]] [[Nodus]] [[Slot]] [[Value]]

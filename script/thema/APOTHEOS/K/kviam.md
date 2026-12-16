@@ -1,9 +1,11 @@
 ```
-// kViam: препозиция-алиас на фрейм с ролями In — операнды по порядку ролей (res), затем вызов фрейма; ph: 0 — очередной операнд (i), 1 — он вычислен
+// kViam: препозиция-алиас на фрейм с ролями In — операнды по порядку ролей (res), затем вызов фрейма; ph: 0 — очередной операнд (i), 1 — он вычислен;
+// цепочка — 2, 3 (catena)
 func (in *Interp) kViam(acc *format.Value) error {
 ki := len(in.ks) - 1
 k := &in.ks[ki]
 n := k.pn
+if k.ph >= 2 {return in.catena(acc)}
 for {
 	if k.ph == 1 {k.res.Items = append(k.res.Items, *acc); k.ph = 0}
 	if k.i >= 2 {break}
@@ -14,10 +16,11 @@ for {
 	k.ph = 1
 	if p, err := in.nodEval(side, k.env, acc); err != nil || p {return err}
 	k = &in.ks[ki]}
+if n.cat {k.ph = 2; return in.catena(acc)}
 t := *n.ptok()
 for depth := 0; depth < 16; depth++ {b, _ := k.env.find(t.Text); if b == nil || len(b.pred) != 1 || b.pred[0].Kind != format.Term {break}; t = b.pred[0]}
 if !format.IsPrepTerm(t.Text) {in.useName(t.Text)}
 name, frame, args, env := n.ptok().Text, k.fr, k.res, k.env
 in.pop(); in.pushCall(name, frame, args, env); return nil }
 ```
-[[Find]] [[Interp]] [[IsPrepTerm]] [[Kind]] [[NodEval]] [[Pop]] [[Ptok]] [[PushCall]] [[UseName]] [[Value]]
+[[Catena]] [[Find]] [[Interp]] [[IsPrepTerm]] [[Kind]] [[NodEval]] [[Pop]] [[Ptok]] [[PushCall]] [[UseName]] [[Value]]

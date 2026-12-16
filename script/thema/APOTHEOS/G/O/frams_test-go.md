@@ -3,7 +3,7 @@
 // тесты фреймов (disp/frams.go): фреймы, параметры, синонимы, вызов с ролями
 package proba
 import ("strings"; "testing"; "epi/script/disp"; "epi/script/format")
-// Фрейм-интерпретатор со строчной буквы — препозиция в начале предикации;
+// Фрейм-объект с прописной — аппликация по имени
 ```
 {{TestFrames}}
 {{TestParams}}

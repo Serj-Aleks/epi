@@ -1,7 +1,7 @@
 ```
 // defBind: имя s.def связывается с toks; алиас, ведущий к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
 func (in *Interp) defBind(s *slot, toks []format.Value, env *Env) error {
-if s.alias {
+if s.alias && toks[0].Kind != format.Array {
 	chain, t := []string{s.def.Text}, toks[0]
 	for depth := 0; depth < 64; depth++ {
 		chain = append(chain, t.Text)

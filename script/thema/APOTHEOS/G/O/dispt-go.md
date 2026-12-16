@@ -28,5 +28,5 @@ import ("fmt"; "sort"; "strings"; "epi/script/format")
 {{Unreadable}}
 {{Resolve}}
 {{DefCheck}}
-{DefCheck}}
+{{ChainOK}}
 {{DefBind}}

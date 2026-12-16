@@ -31,6 +31,9 @@ type Interp struct {
 	nest  int             // уровень машины: loop внутри Go-кода (Raw, ядро) — глубже 1
 	at    *format.Value   // на время вопроса (askAt) — значение последней выполненной записи: снимок доступен (Snap)
 	atI   int             // номер задаваемого вопроса в pends
-	resume format.Value}  // значение последней выполненной записи восстановленной машины (Restit → Contin)
+	resume format.Value
+	lapse  bool // блок кончился ложным переходом последней модели («иначе» нет) — kBlock
+	refuse bool // последний вызов фрейма отказался от операндов — exit, читает catena
+}  // значение последней выполненной записи восстановленной машины (Restit → Contin)
 ```
 [[Binding]] [[BlockKey]] [[BlockNode]] [[Frame]] [[KernRef]] [[Kont]] [[Pend]] [[Value]]
