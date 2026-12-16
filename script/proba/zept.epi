@@ -8,8 +8,8 @@
 [ prior : [ Positiv + ] ] -> @none
 [ 3 prior 2 ] -> 300
 [ -3 prior 2 ] -> -1
-[ post : [ + Positiv ] ] -> @none
-[ 3 post 2 ] -> 5
+[ poster : [ + Positiv ] ] -> @none
+[ 3 poster 2 ] -> 5
 [ sign : [ Symbol - ] ] -> @none
 [ sign 5 ] -> "plus"
 [ sign -5 ] -> 5
