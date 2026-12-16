@@ -36,8 +36,8 @@ type Interp struct {
 	at    *format.Value   // на время вопроса (askAt) — значение последней выполненной записи: снимок доступен (Snap)
 	atI   int             // номер задаваемого вопроса в pends
 	resume format.Value
-	lapse  bool // блок кончился ложным переходом последней модели («иначе» нет) — kBlock
-	refuse bool // последний вызов фрейма отказался от операндов — exit, читает catena
+	vacant  bool // блок кончился ложным переходом последней модели («иначе» нет) — kBlock
+	stop bool // последний вызов фрейма отказался от операндов — exit, читает zept
 }  // значение последней выполненной записи восстановленной машины (Restit → Contin)
 // pend: отложенный вопрос — Q текст; «записать?» — предикация Text; лимит — Limit, остановка после N шагов; lvl — уровень машины
 type pend struct {
@@ -185,7 +185,7 @@ type prepNode struct {
 	kc    []kernRef
 	spec  func(*Interp, *prepNode, *Env, *format.Value) (bool, error)
 	raw   bool
-	cat   bool // препозиция — цепочка «п : [ … ]» (symb)
+	zep   bool // препозиция — цепочка «п : [ … ]» (symb)
 }
 // kont: запись стека выполнения (machn.go) — узел, его контекст и место (ph), где продолжить; значение ребёнка приходит в acc записи-родителя;
 // res, va, i, cnt — состояние записи; вызов фрейма: name, fr, ячейки на время вызова (local, mark, cnt) или прежние связи (keep, olds), контекст тела inst, связи аргументов bs, аргументы es;
@@ -193,7 +193,7 @@ type prepNode struct {
 type kont struct {
 	op, ph uint8
 	local  bool
-	lap    bool // вызов: тело исчерпано без перехода — отказ для цепочки (catena)
+	vacant    bool // вызов: тело исчерпано без перехода — отказ для цепочки (zept)
 	i, cnt int
 	mark   int
 	env    *Env

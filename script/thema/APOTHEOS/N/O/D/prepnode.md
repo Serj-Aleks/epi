@@ -14,7 +14,7 @@ type prepNode struct {
 	kc    []kernRef
 	spec  func(*Interp, *prepNode, *Env, *format.Value) (bool, error)
 	raw   bool
-	cat   bool // препозиция — цепочка «п : [ … ]» (symb)
+	zep   bool // препозиция — цепочка «п : [ … ]» (symb)
 }
 ```
 [[Env]] [[Interp]] [[KernRef]] [[Look]] [[Nodus]] [[Slot]] [[Value]]

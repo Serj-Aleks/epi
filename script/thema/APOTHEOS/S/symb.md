@@ -1,9 +1,9 @@
 ```
-// symb: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; цепочка — её связь и n.cat; интерпретатор символа запомнен
+// symb: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; цепочка — её связь и n.zep; интерпретатор символа запомнен
 func (n *prepNode) symb(in *Interp, env *Env) (string, *binding) {
 sym, frame := n.sym, (*binding)(nil)
-n.cat = false
-if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame, n.cat = resolve(*n.ptok(), env)}}
+n.zep = false
+if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame, n.zep = resolve(*n.ptok(), env)}}
 if frame != nil {return sym, frame}
 if n.kn != len(in.Frames) || n.ksym != sym {
 	n.kc = in.prepAll(sym)

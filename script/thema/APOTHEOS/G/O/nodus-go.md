@@ -16,7 +16,7 @@ import ("fmt"; "strings"; "epi/script/format")
 {{Datum}}
 {{Symb}}
 {{Kern}}
-{{KernTry}}
+{{KernTent}}
 {{Ptok}}
 {{RawPrep}}
 {{Viam}}

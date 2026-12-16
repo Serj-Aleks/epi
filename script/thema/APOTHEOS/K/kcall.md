@@ -35,11 +35,11 @@ for {
 			k.inst.place(key, b); ps.fill(key, b)
 			k.i, k.ph = k.i+1, 1; continue}
 		if err := in.step(); err != nil {return err}
-		k.ph, in.lapse = 2, false
+		k.ph, in.vacant = 2, false
 		if p, err := in.evalVals(frame.pred[0].Items, k.inst, acc); err != nil || p {return err}
 		k = &in.ks[ki]
 	case 2:
-		k.lap = in.lapse
+		k.vacant = in.vacant
 		if pb := ps.held("Ex"); pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Term {
 			xb := ps.held(format.Key(pb.pred[0].Text))
 			if xb == nil {*acc = none; in.exit(k); in.pop(); return nil}

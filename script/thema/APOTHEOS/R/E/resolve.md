@@ -1,7 +1,7 @@
 ```
 // resolve: препозиция-токен — символ (sym) или фрейм-интерпретатор (frame); алиасы раскрываются, неопределённый терм — ядра (sin, ln); алиас на объект-фрейм — этот фрейм;
-// цепочка «п : [ … ]» — её связь (frame) и cat
-func resolve(v format.Value, env *Env) (sym string, frame *binding, cat bool) {
+// цепочка «п : [ … ]» — её связь (frame) и zep
+func resolve(v format.Value, env *Env) (sym string, frame *binding, zep bool) {
 for depth := 0; depth < 16; depth++ {
 	if v.Kind == format.Op {return v.Text, nil, false}
 	b, _ := env.find(v.Text)

@@ -81,7 +81,7 @@ case opVia: w.ref(&o, "Fr", nil, k.fr)
 case opCall:
 	w.ref(&o, "Fr", nil, k.fr); keyed(&o, "Name", vstr(k.name))
 	if k.local {keyed(&o, "Local", flag(true))}
-	if k.lap {keyed(&o, "Lapse", flag(true))}
+	if k.vacant {keyed(&o, "Vacant", flag(true))}
 	if k.mark != 0 {keyed(&o, "Mark", vnum(k.mark))}
 	w.ref(&o, "Inst", k.inst, nil)
 	if len(k.bs) != 0 {keyed(&o, "NBs", vnum(len(k.bs)))}
@@ -201,7 +201,7 @@ for i, kg := range param["Ks"] {
 	if k.op == opCall {
 		if k.fr, err = bind(o["Fr"]); err != nil {return err}
 		if k.inst, err = env(o["Inst"]); err != nil {return err}
-		k.lap = kflag(o["Lapse"])
+		k.vacant = kflag(o["Vacant"])
 		k.name, k.local, k.mark, k.keep, k.olds, k.bs, k.es = ktext(o["Name"]), kflag(o["Local"]), kint(o["Mark"]), nil, nil, make([]binding, kint(o["NBs"])), k.va.Entries()
 		for _, s := range items(o["Keep"]) {k.keep = append(k.keep, s.Text)}
 		for _, x := range items(o["Olds"]) {b, err := bind([]format.Value{x}); if err != nil {return err}; k.olds = append(k.olds, b)}

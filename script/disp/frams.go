@@ -14,7 +14,7 @@ return in.loop(base) }
 // pushCall: вызов фрейма — запись opCall
 func (in *Interp) pushCall(name string, frame *binding, args format.Value, env *Env) {
 k := in.push(opCall, env)
-k.name, k.fr, k.va, k.local, k.keep, k.olds, k.lap = name, frame, args, false, nil, nil, false }
+k.name, k.fr, k.va, k.local, k.keep, k.olds, k.vacant = name, frame, args, false, nil, nil, false }
 // kCall: вызов фрейма (call) по частям; ph: 0 — вход (проверка, роли, ячейки), 1 — очередной аргумент (i), 6 — аргумент ( ) вычислен,
 // 2 — тело выполнено, 3 — Ex-термин вычислен, 4 — очередное имя Ex-блока (i), 5 — оно вычислено; выход — exit
 func (in *Interp) kCall(acc *format.Value) error {
@@ -51,11 +51,11 @@ for {
 			k.inst.place(key, b); ps.fill(key, b)
 			k.i, k.ph = k.i+1, 1; continue}
 		if err := in.step(); err != nil {return err}
-		k.ph, in.lapse = 2, false
+		k.ph, in.vacant = 2, false
 		if p, err := in.evalVals(frame.pred[0].Items, k.inst, acc); err != nil || p {return err}
 		k = &in.ks[ki]
 	case 2:
-		k.lap = in.lapse
+		k.vacant = in.vacant
 		if pb := ps.held("Ex"); pb != nil && len(pb.pred) == 1 && pb.pred[0].Kind == format.Term {
 			xb := ps.held(format.Key(pb.pred[0].Text))
 			if xb == nil {*acc = none; in.exit(k); in.pop(); return nil}
@@ -89,7 +89,7 @@ for j, r := range roles {
 // exit: выход из вызова — ячейки фрейма как до вызова
 func (in *Interp) exit(k *kont) {
 ps := k.fr.ps()
-in.refuse = k.lap
+in.stop = k.vacant
 if k.local {ps.cells = append(ps.cells[:0], in.stack[k.mark:k.mark+k.cnt]...); in.stack = in.stack[:k.mark]; k.fr.depth--; return}
 for i, key := range k.keep {ps.cells[ps.idx[key]] = k.olds[i]} }
 // roleNames: имена из параметра key фрейма — блок терминов или один термин (In, Ex)

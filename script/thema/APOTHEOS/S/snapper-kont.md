@@ -13,7 +13,7 @@ case opVia: w.ref(&o, "Fr", nil, k.fr)
 case opCall:
 	w.ref(&o, "Fr", nil, k.fr); keyed(&o, "Name", vstr(k.name))
 	if k.local {keyed(&o, "Local", flag(true))}
-	if k.lap {keyed(&o, "Lapse", flag(true))}
+	if k.vacant {keyed(&o, "Vacant", flag(true))}
 	if k.mark != 0 {keyed(&o, "Mark", vnum(k.mark))}
 	w.ref(&o, "Inst", k.inst, nil)
 	if len(k.bs) != 0 {keyed(&o, "NBs", vnum(len(k.bs)))}

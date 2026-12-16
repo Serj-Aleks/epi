@@ -143,11 +143,11 @@ if file {return in.OnParam(n.frame, n.param, c.pred)}; return nil }
 // datum: значение — данные, в узлы не разбирается (block отдаёт его сразу)
 func datum(v format.Value) bool {
 switch v.Kind {case format.Expr, format.LitTerm, format.GetTerm, format.Term, format.Field, format.Op: return false}; return true }
-// symb: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; цепочка — её связь и n.cat; интерпретатор символа запомнен
+// symb: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; цепочка — её связь и n.zep; интерпретатор символа запомнен
 func (n *prepNode) symb(in *Interp, env *Env) (string, *binding) {
 sym, frame := n.sym, (*binding)(nil)
-n.cat = false
-if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame, n.cat = resolve(*n.ptok(), env)}}
+n.zep = false
+if !n.fixed {if b := lookup(&n.l, n.key, env); b != nil {sym, frame, n.zep = resolve(*n.ptok(), env)}}
 if frame != nil {return sym, frame}
 if n.kn != len(in.Frames) || n.ksym != sym {
 	n.kc = in.prepAll(sym)
@@ -167,14 +167,14 @@ func (in *Interp) kern(n *prepNode, a *format.Value, b format.Value) (format.Val
 if len(n.kc) == 0 {in.unknown(n.s.toks(), fmt.Sprintf("— нет интерпретатора препозиции «%s»", n.ptok().Text)); return none, nil}
 vs := []format.Value{b}
 if a != nil {vs = []format.Value{*a, b}}
-v, ok, err := in.kernTry(n.kc, vs)
+v, ok, err := in.kernTent(n.kc, vs)
 if ok || err != nil {return v, err}
 names := make([]string, len(n.kc))
 for i, r := range n.kc {names[i] = r.f.Name}
 in.unknown(n.s.toks(), fmt.Sprintf("— «%s» (%s) не интерпретирует такие аргументы", n.ptok().Text, strings.Join(names, ", "))); return none, nil }
-// kernTry: интерпретаторы ядра kc по порядку на значениях vs (одно — препозиция в начале); ok — первый принявший (в Used);
+// kernTent: интерпретаторы ядра kc по порядку на значениях vs (одно — препозиция в начале); ok — первый принявший (в Used);
 // отказ с причиной (RawErr) — ошибка, перебор не продолжается
-func (in *Interp) kernTry(kc []kernRef, vs []format.Value) (format.Value, bool, error) {
+func (in *Interp) kernTent(kc []kernRef, vs []format.Value) (format.Value, bool, error) {
 k := len(in.vals)
 in.vals = append(in.vals, vs...)
 defer func() {in.vals = in.vals[:k]}()
@@ -196,11 +196,11 @@ if err := in.RawErr; !ok && err != nil {in.RawErr = nil; return none, err}
 if !ok {in.unknown(s.toks(), "— «"+sym+"» не интерпретирует такой операнд"); return none, nil}
 if len(n.kc) > 0 {in.use(n.kc[0].f)}; return v, nil }
 // viam: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia, viam); в Used — имя объект-фрейма;
-// цепочка «п : [ … ]» — «A п B» и «п A», цели по порядку (catena)
+// цепочка «п : [ … ]» — «A п B» и «п A», цели по порядку (zept)
 func (in *Interp) viam(n *prepNode, frame *binding, env *Env, out *format.Value) (bool, error) {
 s, ptok := n.s, n.ptok()
-if n.cat && (s.prefix != nil && s.op != nil || len(s.a) == 1 && s.a[0].Kind == format.Object) {in.unknown(s.toks(), fmt.Sprintf("— «%s» — цепочка: запись «A %s B» и «%s A»", ptok.Text, ptok.Text, ptok.Text)); *out = none; return false, nil}
-if n.cat {k := in.push(opVia, env); k.pn, k.fr, k.res, k.cnt = n, frame, format.Value{Kind: format.Array}, 0; return true, nil}
+if n.zep && (s.prefix != nil && s.op != nil || len(s.a) == 1 && s.a[0].Kind == format.Object) {in.unknown(s.toks(), fmt.Sprintf("— «%s» — цепочка: запись «A %s B» и «%s A»", ptok.Text, ptok.Text, ptok.Text)); *out = none; return false, nil}
+if n.zep {k := in.push(opVia, env); k.pn, k.fr, k.res, k.cnt = n, frame, format.Value{Kind: format.Array}, 0; return true, nil}
 if s.prefix != nil && s.op == nil && len(s.a) == 1 && s.a[0].Kind == format.Object {in.pushCall(ptok.Text, frame, s.a[0], env); return true, nil}
 if roleNames(frame, "In") == nil || (s.prefix != nil && s.op != nil) {in.unknown(s.toks(), fmt.Sprintf("— «%s» интерпретирует «%s { … }»; запись «A %s B» и «%s A» — у фрейма с ролями In", ptok.Text, ptok.Text, ptok.Text, ptok.Text)); *out = none; return false, nil}
 k := in.push(opVia, env)

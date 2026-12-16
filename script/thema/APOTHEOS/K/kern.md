@@ -5,10 +5,10 @@ func (in *Interp) kern(n *prepNode, a *format.Value, b format.Value) (format.Val
 if len(n.kc) == 0 {in.unknown(n.s.toks(), fmt.Sprintf("— нет интерпретатора препозиции «%s»", n.ptok().Text)); return none, nil}
 vs := []format.Value{b}
 if a != nil {vs = []format.Value{*a, b}}
-v, ok, err := in.kernTry(n.kc, vs)
+v, ok, err := in.kernTent(n.kc, vs)
 if ok || err != nil {return v, err}
 names := make([]string, len(n.kc))
 for i, r := range n.kc {names[i] = r.f.Name}
 in.unknown(n.s.toks(), fmt.Sprintf("— «%s» (%s) не интерпретирует такие аргументы", n.ptok().Text, strings.Join(names, ", "))); return none, nil }
 ```
-[[Interp]] [[KernTry]] [[None]] [[PrepNode]] [[Ptok]] [[Toks]] [[Unknown]] [[Value]]
+[[Interp]] [[KernTent]] [[None]] [[PrepNode]] [[Ptok]] [[Toks]] [[Unknown]] [[Value]]

@@ -66,7 +66,7 @@ for i, kg := range param["Ks"] {
 	if k.op == opCall {
 		if k.fr, err = bind(o["Fr"]); err != nil {return err}
 		if k.inst, err = env(o["Inst"]); err != nil {return err}
-		k.lap = kflag(o["Lapse"])
+		k.vacant = kflag(o["Vacant"])
 		k.name, k.local, k.mark, k.keep, k.olds, k.bs, k.es = ktext(o["Name"]), kflag(o["Local"]), kint(o["Mark"]), nil, nil, make([]binding, kint(o["NBs"])), k.va.Entries()
 		for _, s := range items(o["Keep"]) {k.keep = append(k.keep, s.Text)}
 		for _, x := range items(o["Olds"]) {b, err := bind([]format.Value{x}); if err != nil {return err}; k.olds = append(k.olds, b)}

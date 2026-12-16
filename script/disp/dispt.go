@@ -102,8 +102,8 @@ for i < len(in.pends) {
 func (in *Interp) Unreadable(text string, err error) {
 if in.Ask != nil && in.Ask(fmt.Sprintf("предикация «%s» не прочитана: %v. Записать её?", text, err)) {in.Unknown = append(in.Unknown, text)} }
 // resolve: препозиция-токен — символ (sym) или фрейм-интерпретатор (frame); алиасы раскрываются, неопределённый терм — ядра (sin, ln); алиас на объект-фрейм — этот фрейм;
-// цепочка «п : [ … ]» — её связь (frame) и cat
-func resolve(v format.Value, env *Env) (sym string, frame *binding, cat bool) {
+// цепочка «п : [ … ]» — её связь (frame) и zep
+func resolve(v format.Value, env *Env) (sym string, frame *binding, zep bool) {
 for depth := 0; depth < 16; depth++ {
 	if v.Kind == format.Op {return v.Text, nil, false}
 	b, _ := env.find(v.Text)
@@ -119,13 +119,13 @@ for depth := 0; depth < 16; depth++ {
 // defCheck: определение не параметра — алиас препозиции (plus : +, max : Maximum), цепочка (plus : [ Vector + ] — имена фреймов и препозиции), фрейм (Count : [ … ]) — читается; иначе — вопрос «записать?»
 func (in *Interp) defCheck(s *slot, env *Env) bool {
 toks := s.val
-if s.alias && len(toks) == 1 && toks[0].Kind == format.Array && !chainOK(toks[0].Items) {in.unknown(s.toks(), fmt.Sprintf("— в цепочке «%s : [ … ]» — имена фреймов с прописной и препозиции: %s : [ Vector + ]", s.def.Text, s.def.Text)); return false}
+if s.alias && len(toks) == 1 && toks[0].Kind == format.Array && !listNorm(toks[0].Items) {in.unknown(s.toks(), fmt.Sprintf("— в цепочке «%s : [ … ]» — имена фреймов с прописной и препозиции: %s : [ Vector + ]", s.def.Text, s.def.Text)); return false}
 if format.IsPrepTerm(s.def.Text) && !s.alias {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, она определяется алиасом или цепочкой; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return false}
 if s.def.Kind == format.Field {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return false}
 if !format.IsPrepTerm(s.def.Text) && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» с прописной буквы — фрейм; значение получает параметр фрейма: «%s.A : …»", s.def.Text, s.def.Text)); return false}
 return true }
-// chainOK: цели цепочки — непусто, каждая — имя фрейма с прописной или препозиция
-func chainOK(ts []format.Value) bool {
+// listNorm: цели цепочки — непусто, каждая — имя фрейма с прописной или препозиция
+func listNorm(ts []format.Value) bool {
 for _, t := range ts {if !isPrepTok(t) && (t.Kind != format.Term || format.IsPrepTerm(t.Text)) {return false}}; return len(ts) > 0 }
 // defBind: имя s.def связывается с toks; алиас, ведущий к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
 func (in *Interp) defBind(s *slot, toks []format.Value, env *Env) error {

@@ -1,6 +1,6 @@
 ```
 // Динамическая диспетчеризация: препозицию интерпретирует цепочка фреймов, объявивших её; отвечает первый, принявший операнды; не принял никто — нераспознанное
-func TestCatena(t *testing.T) {
+func TestZept(t *testing.T) {
 kind := func(k format.Kind, out string) disp.Prep {return func(a, b *format.Value) (format.Value, bool) {
 	if a == nil || a.Kind != k || b.Kind != k {return format.Value{}, false}
 	return format.Value{Kind: format.String, Text: out}, true}}

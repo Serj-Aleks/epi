@@ -1,7 +1,7 @@
 ```
-// kernTry: интерпретаторы ядра kc по порядку на значениях vs (одно — препозиция в начале); ok — первый принявший (в Used);
+// kernTent: интерпретаторы ядра kc по порядку на значениях vs (одно — препозиция в начале); ok — первый принявший (в Used);
 // отказ с причиной (RawErr) — ошибка, перебор не продолжается
-func (in *Interp) kernTry(kc []kernRef, vs []format.Value) (format.Value, bool, error) {
+func (in *Interp) kernTent(kc []kernRef, vs []format.Value) (format.Value, bool, error) {
 k := len(in.vals)
 in.vals = append(in.vals, vs...)
 defer func() {in.vals = in.vals[:k]}()
