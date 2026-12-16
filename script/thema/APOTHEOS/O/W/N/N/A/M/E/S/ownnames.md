@@ -1,5 +1,5 @@
 ```
-// ownNames: имена своего фрейма — левые слоты-имена моделей, роли In, имя из Ex, имена слева от «:» и значения As внутри слотов тела
+// ownNames: имена своего фрейма — левые слоты-имена моделей, роли In и Conseq, имя из Ex, имена слева от «:» и значения As внутри слотов тела
 func ownNames(ms []Model) map[string]bool {
 own := map[string]bool{}
 var scan func(vs []format.Value, obj bool)
@@ -13,7 +13,7 @@ for i := range ms {
 	m := &ms[i]
 	l, r, _ := m.slots()
 	if isName(l) && l[0].Kind == format.Term {own[format.Key(l[0].Text)] = true}
-	if format.SameTerm(m.L, "In") || format.SameTerm(m.L, "Ex") {for _, n := range termNames(r) {own[format.Key(n)] = true}}
+	if format.SameTerm(m.L, "In") || format.SameTerm(m.L, "Conseq") || format.SameTerm(m.L, "Ex") {for _, n := range termNames(r) {own[format.Key(n)] = true}}
 	if !format.SameTerm(m.L, CorpusKey) {scan(l, false); scan(r, false)}}; return own }
 ```
 [[CorpusKey]] [[IsName]] [[Key]] [[Kind]] [[Model]] [[SameTerm]] [[Slots]] [[TermNames]] [[Value]]
