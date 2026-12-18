@@ -18,7 +18,7 @@ if !strings.Contains(s, ".") {s += ".0"}; return format.Value{Kind: format.Decim
 // flag: флаг @true или @false
 func flag(b bool) format.Value {
 if b {return vtrue}; return vfals }
-// baseFrames: фреймы-интерпретаторы системы (serie — serie.go, assoc — assoc.go, exmpl — exmpl.go, chron — chron.go, erros — erros.go); // и % — целые (как в Go), non — отрицание флага; минус в начале предикации — унарный, функция одного аргумента — в начале; сравнение строк — по порядку литер (как в Go)
+// baseFrames: фреймы-интерпретаторы системы (serie — serie.go, assoc — assoc.go, exmpl — exmpl.go, chron — chron.go, erros — erros.go); // и % — целые (как в Go), non — отрицание флага; минус в начале предикации — унарный, функция одного аргумента — в начале; сравнение строк — без учёта регистра, как =, по коду литер
 // recur, trans, nexus, qwest, qwizt, clone, rename, import, union — ядро задаёт среда (Interp.recur, Interp.Raw, словари)
 func baseFrames() []*Frame {
 arith := func(op func(x, y float64) (float64, bool)) Prep {return func(a, b *format.Value) (format.Value, bool) {
@@ -29,7 +29,7 @@ arith := func(op func(x, y float64) (float64, bool)) Prep {return func(a, b *for
 		r, ok := op(x, y)
 		if !ok {return none, false}; return number(r, xi && yi), true}}
 cmp := func(op func(x, y float64) bool) Prep {return func(a, b *format.Value) (format.Value, bool) {
-		if s, oka := text(a); oka {if t, okb := text(b); okb {return flag(op(float64(strings.Compare(s, t)), 0)), true}}
+		if s, oka := text(a); oka {if t, okb := text(b); okb {return flag(op(float64(strings.Compare(strings.ToLower(s), strings.ToLower(t))), 0)), true}}
 		x, _, oka := num(a)
 		y, _, okb := num(b)
 		if !oka || !okb {return none, false}; return flag(op(x, y)), true}}

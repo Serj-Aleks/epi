@@ -17,7 +17,7 @@
 [ "abc" analg ''['' ] -> notintrprt "не интерпретирует"
 [ Nomin [ "Вызывает [[Entries]] и [[JsonAny]] (рекурсия), снова [[entries]].\n```\nx := m[[0]]\n```\n[[ Clavis ]] [[]] [[Flag]]\n" ] ] -> [ "Clavis" "Entries" "Flag" "JsonAny" ]
 [ Nomin [ "Ссылок нет\n" ] ] -> []
-[ Nomin [ "[[Zeta]] [[alpha]] [[Beta]]\n" ] ] -> [ "Beta" "Zeta" "alpha" ]
+[ Nomin [ "[[Zeta]] [[alpha]] [[Beta]]\n" ] ] -> [ "alpha" "Beta" "Zeta" ]
 [ Nomin [ "см. [[Entries[[ [[JsonAny]] и [[Flag]]" ] ] -> mistk "ссылка «[[Entries[[ [[JsonAny]]» — не имя концепта"
 [ Nomin [ "[[A.B]]" ] ] -> mistk "ссылка «[[A.B]]» — не имя концепта"
 [ fixer [ Nomin [ "[[Beta]] [[ ]]" ] ] ] -> [ [ "Beta" ] @none ]
