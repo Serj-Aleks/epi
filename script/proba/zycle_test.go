@@ -1,5 +1,5 @@
 // epi/script/proba/zycle_test.go
-// тесты циклов (disp/zycle.go): цикл первого уровня, recur
+// тесты циклов (disp/zycle.go): цикл первого рода, recur
 package proba
 import ("strings"; "testing"; "epi/script/disp")
 // Цикл — фрейм, применяющий сам себя; « : » связывает, ( ) вычисляет сейчас
@@ -7,7 +7,7 @@ func TestLoop(t *testing.T) {
 src := "C.I : 0\nC.Sum : 0\nCount : [\n    C.I < 10 -> [ C.I : (C.I + 1) . C.Sum : (C.Sum + C.I) . Count ]\n]\nCount\nC.Sum"
 got, _, _, err := runText(t, src, 1000)
 if err != nil || got != "55" {t.Fatalf("цикл: %q %v", got, err)} }
-// Цикл второго уровня: recur (zycle)
+// Цикл второго рода: recur (zycle)
 func TestRecur(t *testing.T) {
 in := disp.New(100, func(string) bool { return true })
 env := disp.NewEnv(nil)

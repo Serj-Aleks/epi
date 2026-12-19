@@ -1,5 +1,5 @@
 // epi/script/disp/zycle.go
-// zycle: интерпретатор цикла второго уровня — препозиция recur
+// zycle: интерпретатор цикла второго рода — препозиция recur
 package disp
 import ("strconv"; "epi/script/format")
 // recurOf: узел recur { In : … As : Фрейм.Параметр Corpus : [ … ] }; запись не по форме — не распознано

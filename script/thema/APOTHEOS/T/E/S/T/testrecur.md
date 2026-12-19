@@ -1,5 +1,5 @@
 ```
-// Цикл второго уровня: recur (zycle)
+// Цикл второго рода: recur (zycle)
 func TestRecur(t *testing.T) {
 in := disp.New(100, func(string) bool { return true })
 env := disp.NewEnv(nil)
