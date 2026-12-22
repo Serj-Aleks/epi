@@ -18,6 +18,6 @@ if err := q.replaceRefs(old, name, false); err != nil {return format.Value{}, fa
 if err := q.swapBodies(old, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
+if q.loadPrepDefs() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
 ```
-[[Capital]] [[Checkname]] [[ConceptFiles]] [[ConceptName]] [[ConceptPath]] [[Exists]] [[GidRename]] [[IndexConcepts]] [[Kind]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[Move]] [[NewEnv]] [[Renameroot]] [[Replacerefs]] [[SwapBodies]] [[Value]]
+[[Capital]] [[Checkname]] [[ConceptFiles]] [[ConceptName]] [[ConceptPath]] [[Exists]] [[GidRename]] [[IndexConcepts]] [[Kind]] [[LoadPrepDefs]] [[LoadConcepts]] [[Medium]] [[Move]] [[NewEnv]] [[Renameroot]] [[Replacerefs]] [[SwapBodies]] [[Value]]

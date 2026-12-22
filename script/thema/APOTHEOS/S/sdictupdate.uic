@@ -3,7 +3,7 @@ r-OOO Transcl
 l-OOI N-west
 r-OOI Links
 l-OOZ Links
-r-OOZ CoreLimit LoadAliases LoadConcepts LoadConceptsIn Medium MkDir Move New NewEnv RemoveAll SdictCheck SdictSource Write
+r-OOZ CoreLimit LoadPrepDefs LoadConcepts LoadConceptsIn Medium MkDir Move New NewEnv RemoveAll SdictCheck SdictSource Write
 l-OOT Taxon
 r-OOT Sdict-go Func
 l-OOY Gid

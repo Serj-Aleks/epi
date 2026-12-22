@@ -24,9 +24,9 @@ vs := r.vs
 if format.IsDef(vs, i) {
 	key := vs[i]
 	if i+2 >= len(vs) {return &slot{def: &key, ok: true}, i + 2}
-	if r.isPrep(i + 2) {return &slot{def: &key, a: vs[i+2 : i+3], alias: true, ok: true}, i + 3}
-	if format.IsPrepTerm(key.Text) && i+3 == len(vs) && vs[i+2].Kind == format.Term && !format.IsPrepTerm(vs[i+2].Text) {return &slot{def: &key, a: vs[i+2 : i+3], alias: true, ok: true}, i + 3}
-	if format.IsPrepTerm(key.Text) && i+3 == len(vs) && vs[i+2].Kind == format.Array {return &slot{def: &key, a: vs[i+2 : i+3], alias: true, ok: true}, i + 3}
+	if r.isPrep(i + 2) {return &slot{def: &key, a: vs[i+2 : i+3], prepDef: true, ok: true}, i + 3}
+	if format.IsPrepTerm(key.Text) && i+3 == len(vs) && vs[i+2].Kind == format.Term && !format.IsPrepTerm(vs[i+2].Text) {return &slot{def: &key, a: vs[i+2 : i+3], prepDef: true, ok: true}, i + 3}
+	if format.IsPrepTerm(key.Text) && i+3 == len(vs) && vs[i+2].Kind == format.Array {return &slot{def: &key, a: vs[i+2 : i+3], prepDef: true, ok: true}, i + 3}
 	inner, j := r.readSlot(i + 2)
 	inner.def = &key; return inner, j}
 s := &slot{}

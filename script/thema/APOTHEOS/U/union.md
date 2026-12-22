@@ -26,6 +26,6 @@ if refs != "" {text += "\n\n" + strings.TrimSpace(refs)}
 if _, err := q.writeSat(main, "md", strings.TrimLeft(text, "\n")+"\n"); err != nil {return fail(err)}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
+if q.loadPrepDefs() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
 ```
-[[ConceptFile]] [[ConceptName]] [[Has]] [[IndexConcepts]] [[Kind]] [[ListBlock]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[NewEnv]] [[Read]] [[ReadLink]] [[SatFile]] [[Setting]] [[Value]] [[WriteBody]] [[WriteConcept]] [[WriteSat]]
+[[ConceptFile]] [[ConceptName]] [[Has]] [[IndexConcepts]] [[Kind]] [[ListBlock]] [[LoadPrepDefs]] [[LoadConcepts]] [[Medium]] [[NewEnv]] [[Read]] [[ReadLink]] [[SatFile]] [[Setting]] [[Value]] [[WriteBody]] [[WriteConcept]] [[WriteSat]]

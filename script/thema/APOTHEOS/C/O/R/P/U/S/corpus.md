@@ -15,12 +15,12 @@ body, err := bodyLines(p, disp.ConceptName(p, ""))
 if err != nil {return map[string]any{"error": err.Error()}}
 out := map[string]any{"name": disp.ConceptName(p, "")}
 if len(body) == 0 {return out}
-env, un, oa := q.env, q.in.Unknown, q.in.OnAlias
-defer func() {q.env, q.in.Unknown, q.in.OnAlias = env, un, oa}()
+env, un, oa := q.env, q.in.Unknown, q.in.OnPrepDef
+defer func() {q.env, q.in.Unknown, q.in.OnPrepDef = env, un, oa}()
 on, of, ak := q.in.OnParam, q.in.OnFrame, q.in.Ask
-fresh := func() error {q.in.OnAlias = nil; q.env = disp.NewEnv(nil)
+fresh := func() error {q.in.OnPrepDef = nil; q.env = disp.NewEnv(nil)
 	var err error
-	if sys {err = q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict"))} else if err = q.loadAliases(); err == nil {err = q.loadConcepts()}
+	if sys {err = q.loadConceptsIn(q.in, q.env, filepath.Join(q.dir, "sdict"))} else if err = q.loadPrepDefs(); err == nil {err = q.loadConcepts()}
 	q.in.OnParam, q.in.OnFrame, q.in.Ask = nil, nil, nil
 	for k, v := range args {if err == nil && strings.TrimSpace(v) != "" && k != "" && !strings.ContainsAny(k, " .:[]{}()") {_, err = q.in.Run(out["name"].(string)+"."+k+" : "+v, q.env)}}; return err}
 defer func() {q.in.OnParam, q.in.OnFrame, q.in.Ask = on, of, ak}()
@@ -50,4 +50,4 @@ if err := fresh(); err != nil {out["error"] = err.Error(); return out}
 s, bad := show(q.in.Run(out["name"].(string), q.env))
 out["result"], out["rerror"] = s, bad; return out }
 ```
-[[BodyLines]] [[Canon]] [[ConceptLines]] [[ConceptName]] [[ImplLeft]] [[IsParam]] [[Kind]] [[Limit]] [[LineKey]] [[LoadAliases]] [[LoadConcepts]] [[LoadConceptsIn]] [[Medium]] [[Names]] [[New]] [[NewEnv]] [[Parse]] [[Pathof]] [[Read]] [[Run]] [[SameTerm]] [[Value]]
+[[BodyLines]] [[Canon]] [[ConceptLines]] [[ConceptName]] [[ImplLeft]] [[IsParam]] [[Kind]] [[Limit]] [[LineKey]] [[LoadPrepDefs]] [[LoadConcepts]] [[LoadConceptsIn]] [[Medium]] [[Names]] [[New]] [[NewEnv]] [[Parse]] [[Pathof]] [[Read]] [[Run]] [[SameTerm]] [[Value]]

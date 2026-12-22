@@ -15,6 +15,6 @@ if dst != src {
 if err := q.replaceRefs(old, name, true); err != nil {return format.Value{}, false}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
+if q.loadPrepDefs() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
 ```
-[[Checkname]] [[ConceptFiles]] [[ConceptName]] [[Exists]] [[IndexConcepts]] [[Kind]] [[LetterPath]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[MkDir]] [[Move]] [[NewEnv]] [[Remove]] [[Replacerefs]] [[Value]]
+[[Checkname]] [[ConceptFiles]] [[ConceptName]] [[Exists]] [[IndexConcepts]] [[Kind]] [[LetterPath]] [[LoadPrepDefs]] [[LoadConcepts]] [[Medium]] [[MkDir]] [[Move]] [[NewEnv]] [[Remove]] [[Replacerefs]] [[Value]]

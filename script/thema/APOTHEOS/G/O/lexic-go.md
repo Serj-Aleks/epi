@@ -5,4 +5,4 @@ import ("fmt"; "os"; "path/filepath"; "strings"; "epi/script/arca")
 // лексикон: определения препозиций lexic/preposit (описания интерпретаторов — в sdict)
 ```
 {{FrameFile}}
-{{LoadAliases}}
+{{LoadPrepDefs}}

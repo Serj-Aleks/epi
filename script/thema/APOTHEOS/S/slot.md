@@ -1,7 +1,7 @@
 ```
 type slot struct {
 	def    *format.Value  // ключ определения «Ключ : …»
-	alias  bool           // «имя : препозиция» — определение препозиции
+	prepDef bool           // «имя : препозиция» — определение препозиции
 	prefix *format.Value  // препозиция в начале
 	a      []format.Value // операнд: значение или «Терм { аргументы }»
 	op     *format.Value

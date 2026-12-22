@@ -90,7 +90,7 @@ if err := q.replaceRefs(old, name, false); err != nil {return format.Value{}, fa
 if err := q.swapBodies(old, name); err != nil {q.in.RawErr = err; return format.Value{}, false}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
+if q.loadPrepDefs() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
 // swapBodies: имя old → name в телах и параметрах активных фреймов темы (вызовы, полные имена)
 func (q *Medium) swapBodies(old, name string) error {
 return arca.Walk(q.themaDir(), func(path string, d os.DirEntry, err error) error {
@@ -174,7 +174,7 @@ if refs != "" {text += "\n\n" + strings.TrimSpace(refs)}
 if _, err := q.writeSat(main, "md", strings.TrimLeft(text, "\n")+"\n"); err != nil {return fail(err)}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
+if q.loadPrepDefs() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: main}, true }
 // listBlock: блок имён «[ A B ]»
 func listBlock(ns []string) format.Value {
 v := format.Value{Kind: format.Array}
@@ -208,4 +208,4 @@ if dst != src {
 if err := q.replaceRefs(old, name, true); err != nil {return format.Value{}, false}
 q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if q.loadAliases() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }
+if q.loadPrepDefs() != nil || q.loadConcepts() != nil {return format.Value{}, false}; return format.Value{Kind: format.Term, Text: name}, true }

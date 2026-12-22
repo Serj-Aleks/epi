@@ -119,8 +119,8 @@ for depth := 0; depth < 16; depth++ {
 // defCheck: определение не параметра — определение препозиции (plus : +, max : Maximum), цепочка (plus : [ Vector + ] — имена фреймов и препозиции), фрейм (Count : [ … ]) — читается; иначе — вопрос «записать?»
 func (in *Interp) defCheck(s *slot, env *Env) bool {
 toks := s.val
-if s.alias && len(toks) == 1 && toks[0].Kind == format.Array && !listNorm(toks[0].Items) {in.unknown(s.toks(), fmt.Sprintf("— в цепочке «%s : [ … ]» — имена фреймов с прописной и препозиции: %s : [ Vector + ]", s.def.Text, s.def.Text)); return false}
-if format.IsPrepTerm(s.def.Text) && !s.alias {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, её определяют через препозицию, фрейм или цепочку; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return false}
+if s.prepDef && len(toks) == 1 && toks[0].Kind == format.Array && !listNorm(toks[0].Items) {in.unknown(s.toks(), fmt.Sprintf("— в цепочке «%s : [ … ]» — имена фреймов с прописной и препозиции: %s : [ Vector + ]", s.def.Text, s.def.Text)); return false}
+if format.IsPrepTerm(s.def.Text) && !s.prepDef {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, её определяют через препозицию, фрейм или цепочку; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return false}
 if s.def.Kind == format.Field {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return false}
 if !format.IsPrepTerm(s.def.Text) && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» с прописной буквы — фрейм; значение получает параметр фрейма: «%s.A : …»", s.def.Text, s.def.Text)); return false}
 return true }
@@ -129,7 +129,7 @@ func listNorm(ts []format.Value) bool {
 for _, t := range ts {if !isPrepTok(t) && (t.Kind != format.Term || format.IsPrepTerm(t.Text)) {return false}}; return len(ts) > 0 }
 // defBind: имя s.def связывается с toks; определение, ведущее к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
 func (in *Interp) defBind(s *slot, toks []format.Value, env *Env) error {
-if s.alias && toks[0].Kind != format.Array {
+if s.prepDef && toks[0].Kind != format.Array {
 	chain, t := []string{s.def.Text}, toks[0]
 	for depth := 0; depth < 64; depth++ {
 		chain = append(chain, t.Text)
@@ -141,4 +141,4 @@ nb := &binding{pred: toks, env: env}
 if old, _ := env.find(s.def.Text); old != nil && !format.IsPrepTerm(s.def.Text) {nb.params = old.params}
 env.set(s.def.Text, nb)
 if in.OnFrame != nil && !format.IsPrepTerm(s.def.Text) && len(toks) == 1 && toks[0].Kind == format.Array {in.OnFrame(s.def.Text, toks[0].Items)}
-if s.alias && in.OnAlias != nil {in.OnAlias(s.def.Text, format.Canon(toks))}; return nil }
+if s.prepDef && in.OnPrepDef != nil {in.OnPrepDef(s.def.Text, format.Canon(toks))}; return nil }

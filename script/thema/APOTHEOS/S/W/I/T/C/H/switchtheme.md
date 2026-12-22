@@ -11,10 +11,10 @@ q.indexConcepts()
 q.in.Unknown = nil
 if err := q.loadIgnor(); err != nil {return back(err)}
 q.env = disp.NewEnv(nil)
-if err := q.loadAliases(); err != nil {return back(err)}
+if err := q.loadPrepDefs(); err != nil {return back(err)}
 if err := q.loadConcepts(); err != nil {return back(err)}
 ss, err := q.list()
 if err != nil {return err}
 for _, s := range ss {if !s.Closed {return q.switchTo(s.Name)}}; q.saveState(); return nil }
 ```
-[[Exists]] [[IndexConcepts]] [[List]] [[LoadAliases]] [[LoadConcepts]] [[LoadIgnor]] [[Medium]] [[MkDir]] [[NewEnv]] [[SaveState]] [[Seans]] [[SwitchTo]] [[ThemaDir]]
+[[Exists]] [[IndexConcepts]] [[List]] [[LoadPrepDefs]] [[LoadConcepts]] [[LoadIgnor]] [[Medium]] [[MkDir]] [[NewEnv]] [[SaveState]] [[Seans]] [[SwitchTo]] [[ThemaDir]]

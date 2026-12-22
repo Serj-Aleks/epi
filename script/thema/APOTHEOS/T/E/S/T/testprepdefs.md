@@ -1,6 +1,6 @@
 ```
 // Определения препозиций: «имя : препозиция»
-func TestAliases(t *testing.T) {
+func TestPrepDefs(t *testing.T) {
 expect(t, map[string]string{
 	`plus : + . 2 plus 3`:                 "5",
 	`minus : - . minus 4`:                 "-4",

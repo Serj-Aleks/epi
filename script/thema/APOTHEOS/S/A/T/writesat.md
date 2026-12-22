@@ -8,7 +8,7 @@ if b, err := arca.Read(p); err == nil && string(b) == text {return false, nil}
 if ext == "json" && !json.Valid([]byte(text)) {return false, fmt.Errorf("json не читается — нужны фигурные скобки { … } вокруг пар «ключ : значение»")}
 if err := arca.MkDir(filepath.Dir(p)); err != nil {return false, err}
 if err := arca.Write(p, []byte(text)); err != nil {return false, err}
-if ext == "json" {q.env = disp.NewEnv(nil); if err := q.loadAliases(); err != nil {return false, err}; if err := q.loadConcepts(); err != nil {return false, err}}
+if ext == "json" {q.env = disp.NewEnv(nil); if err := q.loadPrepDefs(); err != nil {return false, err}; if err := q.loadConcepts(); err != nil {return false, err}}
 if k := strings.ToLower(name); q.cidx[k] != "" {if ns := q.transcl(q.cidx[k]); len(ns) > 0 {q.tidx[k] = ns} else {delete(q.tidx, k)}}
 if (ext != "md" && ext != "html") || !strings.HasPrefix(q.conceptPath(name), q.themaDir()) {return true, nil}
 text = ""
@@ -18,4 +18,4 @@ if err != nil {return true, fmt.Errorf("%v; md записан, Links не изм
 var pred []format.Value
 for _, n := range v.Items {pred = append(pred, format.Value{Kind: format.Term, Text: n.Text})}; return true, q.writeLink(disp.ConceptName(q.conceptFile(name), ""), "Links", pred, q.themaDir(), true) }
 ```
-[[ConceptFile]] [[ConceptName]] [[ConceptPath]] [[InSdict]] [[Invoke]] [[Kind]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[MkDir]] [[NewEnv]] [[Read]] [[SatFile]] [[ThemaDir]] [[Transcl]] [[Value]] [[Write]] [[Writelink]]
+[[ConceptFile]] [[ConceptName]] [[ConceptPath]] [[InSdict]] [[Invoke]] [[Kind]] [[LoadPrepDefs]] [[LoadConcepts]] [[Medium]] [[MkDir]] [[NewEnv]] [[Read]] [[SatFile]] [[ThemaDir]] [[Transcl]] [[Value]] [[Write]] [[Writelink]]

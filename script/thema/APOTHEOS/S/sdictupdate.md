@@ -36,7 +36,7 @@ if err := arca.Move(dir, old); err != nil && !os.IsNotExist(err) {return 0, err}
 if err := arca.Move(tmp, dir); err != nil {arca.Move(old, dir); return 0, err}
 arca.RemoveAll(old)
 q.core, q.cenv, q.env, q.lords = core, cenv, disp.NewEnv(nil), nil
-if err := q.loadAliases(); err != nil {return n, err}
+if err := q.loadPrepDefs(); err != nil {return n, err}
 if q.theme != "" {if err := q.loadConcepts(); err != nil {return n, err}}; return n, nil }
 ```
-[[CoreLimit]] [[LoadAliases]] [[LoadConcepts]] [[LoadConceptsIn]] [[Medium]] [[MkDir]] [[Move]] [[New]] [[NewEnv]] [[RemoveAll]] [[SdictCheck]] [[SdictSource]] [[Write]]
+[[CoreLimit]] [[LoadPrepDefs]] [[LoadConcepts]] [[LoadConceptsIn]] [[Medium]] [[MkDir]] [[Move]] [[New]] [[NewEnv]] [[RemoveAll]] [[SdictCheck]] [[SdictSource]] [[Write]]

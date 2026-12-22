@@ -24,7 +24,7 @@ for src, rec := range map[string]string{
 	if err != nil || len(in.Unknown) != 1 || in.Unknown[0] != rec {t.Errorf("%q: записано %q, ошибка %v", src, in.Unknown, err)}}
 if _, in, _, err := runText(t, `X.A : 5 . X.A :`, 100, true); err != nil || len(in.Unknown) != 0 {t.Errorf("«X.A :» — пустое значение: записано %q, ошибка %v", in.Unknown, err)} }
 // Определения препозиций: «имя : препозиция»
-func TestAliases(t *testing.T) {
+func TestPrepDefs(t *testing.T) {
 expect(t, map[string]string{
 	`plus : + . 2 plus 3`:                 "5",
 	`minus : - . minus 4`:                 "-4",

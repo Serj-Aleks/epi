@@ -7,7 +7,7 @@ import ("strings"; "testing"; "epi/script/disp"; "epi/script/format")
 ```
 {{TestFrames}}
 {{TestParams}}
-{{TestAliases}}
+{{TestPrepDefs}}
 {{TestAliasParam}}
 {{TestFrameKeepsParams}}
 {{TestFrameRoles}}

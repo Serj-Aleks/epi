@@ -9,6 +9,6 @@ if err := arca.Move(filepath.Join(q.themaRoot(), cur), filepath.Join(q.themaRoot
 if q.theme != cur {return nil}
 q.theme = name; q.indexConcepts()
 q.env = disp.NewEnv(nil)
-if err := q.loadAliases(); err != nil {return err}; return q.loadConcepts() }
+if err := q.loadPrepDefs(); err != nil {return err}; return q.loadConcepts() }
 ```
-[[Checkname]] [[IndexConcepts]] [[LoadAliases]] [[LoadConcepts]] [[Medium]] [[Move]] [[NewEnv]] [[ThemaRoot]] [[ThemeExists]]
+[[Checkname]] [[IndexConcepts]] [[LoadPrepDefs]] [[LoadConcepts]] [[Medium]] [[Move]] [[NewEnv]] [[ThemaRoot]] [[ThemeExists]]
