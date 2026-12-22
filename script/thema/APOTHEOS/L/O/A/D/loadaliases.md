@@ -1,5 +1,5 @@
 ```
-// loadAliases: файлы препозиций .epi — алиасы автора, предикации (plus : +) в общем контексте; вопросов при загрузке нет
+// loadAliases: файлы препозиций .epi — определения автора, предикации (plus : +) в общем контексте; вопросов при загрузке нет
 func (q *Medium) loadAliases() error {
 on, ak := q.in.OnAlias, q.in.Ask
 q.in.OnAlias, q.in.Ask = nil, nil

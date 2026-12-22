@@ -1,11 +1,11 @@
 ```
-// defBind: имя s.def связывается с toks; алиас, ведущий к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
+// defBind: имя s.def связывается с toks; определение, ведущее к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
 func (in *Interp) defBind(s *slot, toks []format.Value, env *Env) error {
 if s.alias && toks[0].Kind != format.Array {
 	chain, t := []string{s.def.Text}, toks[0]
 	for depth := 0; depth < 64; depth++ {
 		chain = append(chain, t.Text)
-		if t.Text == s.def.Text || (!format.IsPrepTerm(t.Text) && format.SameTerm(t.Text, s.def.Text)) {return fmt.Errorf("цикл алиасов: %s — алиас не может вести к самому себе", strings.Join(chain, " → "))}
+		if t.Text == s.def.Text || (!format.IsPrepTerm(t.Text) && format.SameTerm(t.Text, s.def.Text)) {return fmt.Errorf("цикл определений: %s — определение препозиции не может вести к самому себе", strings.Join(chain, " → "))}
 		b, _ := env.find(t.Text)
 		if b == nil || len(b.pred) != 1 || (b.pred[0].Kind != format.Term && b.pred[0].Kind != format.Op) {break}
 		t = b.pred[0]}}

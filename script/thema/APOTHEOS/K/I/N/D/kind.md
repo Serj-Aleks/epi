@@ -1,5 +1,5 @@
 ```
-// Kind: вид значения
+// Kind: класс значения
 type Kind int
 const (
 	Array      Kind = iota // [ ]

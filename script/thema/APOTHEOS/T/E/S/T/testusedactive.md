@@ -1,5 +1,5 @@
 ```
-// TestUsedActive: в пометке — и заскриптованный фрейм: по имени, вызовом и через алиас препозиции
+// TestUsedActive: в пометке — и заскриптованный фрейм: по имени, вызовом и через определение препозиции
 func TestUsedActive(t *testing.T) {
 in := disp.New(10000, nil); env := disp.NewEnv(nil)
 in.Run("Maximum.In : [ A B ] . Maximum : [ ( Maximum.A >= Maximum.B ) -> Maximum.A . Maximum.B ] . max : Maximum . maximus : max", env)

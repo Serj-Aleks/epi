@@ -17,7 +17,7 @@ expect(t, map[string]string{
 	`"a" = "A"`:           "@true",
 	`2 <> 2.0`:            "@false",
 	`X.A : 5 . X.A * X.A`: "25",}) }
-// Интерпретаторы: «и», «или» в logic; trgnm; lnrfm; алиасы к термам ядра
+// Интерпретаторы: «и», «или» в logic; trgnm; lnrfm; определения препозиций к термам ядра
 func TestNewInterpreters(t *testing.T) {
 cases := []struct{ src, want, frames string }{
 	{`( 2 > 1 ) & ( 3 > 2 )`, "@true", "logic"},

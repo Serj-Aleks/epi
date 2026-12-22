@@ -1,5 +1,5 @@
 ```
-// Алиасы препозиций: «имя : препозиция»
+// Определения препозиций: «имя : препозиция»
 func TestAliases(t *testing.T) {
 expect(t, map[string]string{
 	`plus : + . 2 plus 3`:                 "5",
@@ -9,6 +9,6 @@ expect(t, map[string]string{
 	`F.X : (- 5) . F.X`:                   "-5",
 	`plus : + . plus : - . 7 plus 2`:      "5",})
 _, in, _, err := runText(t, `pow : foo . 2 pow 3`, 100, true)
-if err != nil || len(in.Unknown) != 1 || in.Unknown[0] != "2 pow 3" {t.Errorf("алиас без интерпретатора: %v %v", in.Unknown, err)} }
+if err != nil || len(in.Unknown) != 1 || in.Unknown[0] != "2 pow 3" {t.Errorf("определение без интерпретатора: %v %v", in.Unknown, err)} }
 ```
 [[Expect]] [[RunText]]

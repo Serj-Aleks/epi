@@ -5,8 +5,8 @@ import ("encoding/json"; "flag"; "fmt"; "log"; "net/http"; "os"; "path/filepath"
 // данные в папке script: sdict — системный словарь: системные фреймы и описания интерпретаторов (с кодом, апдейт заменяет), lexic — лексикон, thema — темы автора (концепты и протокол prtcl)
 // запуск из папки script: go run ./infra [-addr localhost:5832]
 // open: среда — интерпретатор ядра с системными фреймами sdict (нет Sdir — ошибка запуска), фреймы-интерпретаторы (их препозиции — в sdict, Prepos), транслятор trans, препозиции без вычисления операнда
-// (nexus, qwest, qwizt, clone, rename, import, union); фреймы автора — в теме, алиасы препозиций — общие
-// для всех тем (имя интерпретатора не алиас); контекст — системные алиасы и концепты темы
+// (nexus, qwest, qwizt, clone, rename, import, union); фреймы автора — в теме, определения препозиций — общие
+// для всех тем (имя интерпретатора — не определение); контекст — определения препозиций и концепты темы
 func open(dir string) (*Medium, error) {
 q := &Medium{dir: dir}
 q.core, q.cenv = disp.New(coreLimit, nil), disp.NewEnv(nil)

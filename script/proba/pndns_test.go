@@ -12,7 +12,7 @@ defs := []string{`Altus.In : [ N ] . Altus : [ ( Altus.N = 0 ) -> ( Zh . 0 ) . (
 if w := pendCheck(t, 1000000, defs, `P.R : ( Altus [ 1000 ] ) . P.R`, 1); w <= 3 {t.Errorf("индекс снимка — %d знака, ожидалось больше трёх", w)} }
 // pendProg: строка, выполнение которой проходит через все записи стека
 const pendProg = `P.R : ( reduc [ ( Factorialis [ 4 ] ) ( [ 3 1 2 ] order Lt ) ( "ab" vecsl [ ''[a-z]'' Ampla ] ) ( fixer [ Zf . mistk "x" ] ) ( Summa [ [ 1 2 3 ] ] ) ( 2 pl 3 ) ] ) . Zg . P.R`
-// pendDefs: фреймы, у которых на каждом уровне вопрос (нераспознанный терм): сравнение для order, замена для vecsl, рекурсия с ( )-аргументом, Ex, recur, препозиция-алиас на фрейм
+// pendDefs: фреймы, у которых на каждом уровне вопрос (нераспознанный терм): сравнение для order, замена для vecsl, рекурсия с ( )-аргументом, Ex, recur, определение препозиции через фрейм
 func pendDefs() []string { return []string{
 	`Lt.In : [ A B ] . Lt : [ Za . Lt.A < Lt.B ]`,
 	`Ampla.In : [ M ] . Ampla : [ Zb . ( "<" cnctn Ampla.M ) ]`,

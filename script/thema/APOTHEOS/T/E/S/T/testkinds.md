@@ -1,5 +1,5 @@
 ```
-// Каждый вид значения и форма терма
+// Каждый класс значения и форма терма
 func TestKinds(t *testing.T) {
 cases := map[string]Kind{
 	`123`: Integer, `-7`: Integer, `1.23`: Decimal, `$1.23`: Money, `1.2.3`: Tuple,

@@ -109,7 +109,7 @@ type collisHit struct {name, place string}
 type collisItem struct {group string; val format.Value; places []string}
 // nexusSim: сходство концепта с другим (metrNexus) — файл другого, доля общих пар в процентах, общих пар, общих по осям
 type nexusSim struct {p string; pct, n int; by map[string]int}
-// sysParams: параметры, которые понимает система — связи, роль и вид карточки, оси и списки графа, место
+// sysParams: параметры, которые понимает система — связи, роль и облик карточки, оси и списки графа, место
 var sysParams = []string{"Taxon", "Links", "Attrib", "Preposit", "Radix", "Alias", "Rank", "Tabs", "I-sort", "Process", "I-process", "Content", "Color", "Defs", "Deep", "N-west", "West", "S-west", "Nord", "Graph", "List", "Locus", "Gid"}
 // sdictSource: архив ветки panel — источник обновления sdict (кнопка ↻ в списке sdict)
 const sdictSource = "https://github.com/Serj-Aleks/epi/archive/refs/heads/panel.tar.gz"

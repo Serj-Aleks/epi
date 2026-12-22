@@ -1,10 +1,10 @@
 // epi/script/infra/lexic.go
 package main
 import ("fmt"; "os"; "path/filepath"; "strings"; "epi/script/arca")
-// лексикон: алиасы препозиций lexic/preposit (описания интерпретаторов — в sdict)
+// лексикон: определения препозиций lexic/preposit (описания интерпретаторов — в sdict)
 // frameFile: файл name в классе lexic/<theme> — поток предикаций .epi
 func (q *Medium) frameFile(theme, name string) string {return q.epiPath(filepath.Join(q.dir, "lexic", theme), name) }
-// loadAliases: файлы препозиций .epi — алиасы автора, предикации (plus : +) в общем контексте; вопросов при загрузке нет
+// loadAliases: файлы препозиций .epi — определения автора, предикации (plus : +) в общем контексте; вопросов при загрузке нет
 func (q *Medium) loadAliases() error {
 on, ak := q.in.OnAlias, q.in.Ask
 q.in.OnAlias, q.in.Ask = nil, nil

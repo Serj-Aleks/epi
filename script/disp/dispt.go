@@ -101,7 +101,7 @@ for i < len(in.pends) {
 // Unreadable: текст не прочитан — тоже предикация без обработчика: вопрос «записать?» и запись в базу
 func (in *Interp) Unreadable(text string, err error) {
 if in.Ask != nil && in.Ask(fmt.Sprintf("предикация «%s» не прочитана: %v. Записать её?", text, err)) {in.Unknown = append(in.Unknown, text)} }
-// resolve: препозиция-токен — символ (sym) или фрейм-интерпретатор (frame); алиасы раскрываются, неопределённый терм — ядра (sin, ln); алиас на объект-фрейм — этот фрейм;
+// resolve: препозиция-токен — символ (sym) или фрейм-интерпретатор (frame); определения раскрываются, неопределённый терм — ядра (sin, ln); определение через объект-фрейм — этот фрейм;
 // цепочка «п : [ … ]» — её связь (frame) и zep
 func resolve(v format.Value, env *Env) (sym string, frame *binding, zep bool) {
 for depth := 0; depth < 16; depth++ {
@@ -116,24 +116,24 @@ for depth := 0; depth < 16; depth++ {
 	case w.Kind == format.Term:
 		if fb, _ := env.findFrame(w.Text); fb != nil && len(fb.pred) == 1 && fb.pred[0].Kind == format.Array {return "", fb, false}; return "", nil, false
 	default: return "", nil, false}}; return "", nil, false }
-// defCheck: определение не параметра — алиас препозиции (plus : +, max : Maximum), цепочка (plus : [ Vector + ] — имена фреймов и препозиции), фрейм (Count : [ … ]) — читается; иначе — вопрос «записать?»
+// defCheck: определение не параметра — определение препозиции (plus : +, max : Maximum), цепочка (plus : [ Vector + ] — имена фреймов и препозиции), фрейм (Count : [ … ]) — читается; иначе — вопрос «записать?»
 func (in *Interp) defCheck(s *slot, env *Env) bool {
 toks := s.val
 if s.alias && len(toks) == 1 && toks[0].Kind == format.Array && !listNorm(toks[0].Items) {in.unknown(s.toks(), fmt.Sprintf("— в цепочке «%s : [ … ]» — имена фреймов с прописной и препозиции: %s : [ Vector + ]", s.def.Text, s.def.Text)); return false}
-if format.IsPrepTerm(s.def.Text) && !s.alias {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, она определяется алиасом или цепочкой; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return false}
+if format.IsPrepTerm(s.def.Text) && !s.alias {in.unknown(s.toks(), fmt.Sprintf("— «%s» со строчной буквы — препозиция, её определяют через препозицию, фрейм или цепочку; объект пишется с прописной: «%s : …»", s.def.Text, upperFirst(s.def.Text))); return false}
 if s.def.Kind == format.Field {in.unknown(s.toks(), "— параметр пишется «Фрейм.Параметр», оба с прописной буквы"); return false}
 if !format.IsPrepTerm(s.def.Text) && !(len(toks) == 1 && toks[0].Kind == format.Array) {in.unknown(s.toks(), fmt.Sprintf("— «%s» с прописной буквы — фрейм; значение получает параметр фрейма: «%s.A : …»", s.def.Text, s.def.Text)); return false}
 return true }
 // listNorm: цели цепочки — непусто, каждая — имя фрейма с прописной или препозиция
 func listNorm(ts []format.Value) bool {
 for _, t := range ts {if !isPrepTok(t) && (t.Kind != format.Term || format.IsPrepTerm(t.Text)) {return false}}; return len(ts) > 0 }
-// defBind: имя s.def связывается с toks; алиас, ведущий к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
+// defBind: имя s.def связывается с toks; определение, ведущее к самому себе (цикл), — ошибка; параметры фрейма при новом теле сохраняются
 func (in *Interp) defBind(s *slot, toks []format.Value, env *Env) error {
 if s.alias && toks[0].Kind != format.Array {
 	chain, t := []string{s.def.Text}, toks[0]
 	for depth := 0; depth < 64; depth++ {
 		chain = append(chain, t.Text)
-		if t.Text == s.def.Text || (!format.IsPrepTerm(t.Text) && format.SameTerm(t.Text, s.def.Text)) {return fmt.Errorf("цикл алиасов: %s — алиас не может вести к самому себе", strings.Join(chain, " → "))}
+		if t.Text == s.def.Text || (!format.IsPrepTerm(t.Text) && format.SameTerm(t.Text, s.def.Text)) {return fmt.Errorf("цикл определений: %s — определение препозиции не может вести к самому себе", strings.Join(chain, " → "))}
 		b, _ := env.find(t.Text)
 		if b == nil || len(b.pred) != 1 || (b.pred[0].Kind != format.Term && b.pred[0].Kind != format.Op) {break}
 		t = b.pred[0]}}

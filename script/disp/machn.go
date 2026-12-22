@@ -130,7 +130,7 @@ in.pop(); return in.kernAt(n, &k.va, acc) }
 // kernAt: kern, значение — в out
 func (in *Interp) kernAt(n *prepNode, a *format.Value, out *format.Value) error {
 v, err := in.kern(n, a, *out); *out = v; return err }
-// kViam: препозиция-алиас на фрейм с ролями In — операнды по порядку ролей (res), затем вызов фрейма; ph: 0 — очередной операнд (i), 1 — он вычислен;
+// kViam: определение препозиции через фрейм с ролями In — операнды по порядку ролей (res), затем вызов фрейма; ph: 0 — очередной операнд (i), 1 — он вычислен;
 // цепочка — 2, 3 (zept)
 func (in *Interp) kViam(acc *format.Value) error {
 ki := len(in.ks) - 1

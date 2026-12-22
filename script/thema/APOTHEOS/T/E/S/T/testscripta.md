@@ -14,7 +14,7 @@ for _, f := range files {
 	var asked []string
 	in.Ask = func(q string) bool {asked = append(asked, q); return false}
 	for n, vs := range disp.EpiLines(b) {
-		if len(vs) < 3 || vs[0].Kind != format.Array || vs[1].Kind != format.Op || vs[1].Text != "->" {t.Errorf("%s: модель %d не вида «[ предикация ] -> ответ»", f, n+1); continue}
+		if len(vs) < 3 || vs[0].Kind != format.Array || vs[1].Kind != format.Op || vs[1].Text != "->" {t.Errorf("%s: модель %d не формы «[ предикация ] -> ответ»", f, n+1); continue}
 		pred, want := format.Canon(vs[0].Items), vs[2:]
 		mark := func(m string) (string, bool) {return want[len(want)-1].Text, len(want) == 2 && want[0].Text == m && want[1].Kind == format.String}
 		asked = nil

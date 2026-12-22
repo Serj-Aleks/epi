@@ -11,7 +11,7 @@ type Interp struct {
 	Used   []string // фреймы, интерпретировавшие последнюю Run
 	// OnParam: «Фрейм.Параметр : …» записано (фреймы автора сохраняются в теме); ошибка — ответ предикации
 	OnParam func(frame, param string, pred []format.Value) error
-	// OnAlias: «имя : препозиция» записано (алиасы — системный лексикон)
+	// OnAlias: «имя : препозиция» записано (определения препозиций — системный лексикон)
 	OnAlias func(name, target string)
 	// OnFrame: «Фрейм : [ … ]» — тело фрейма записано (импликации концепта)
 	OnFrame func(name string, body []format.Value)

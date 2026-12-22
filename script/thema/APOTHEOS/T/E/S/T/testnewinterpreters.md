@@ -1,5 +1,5 @@
 ```
-// Интерпретаторы: «и», «или» в logic; trgnm; lnrfm; алиасы к термам ядра
+// Интерпретаторы: «и», «или» в logic; trgnm; lnrfm; определения препозиций к термам ядра
 func TestNewInterpreters(t *testing.T) {
 cases := []struct{ src, want, frames string }{
 	{`( 2 > 1 ) & ( 3 > 2 )`, "@true", "logic"},

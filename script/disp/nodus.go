@@ -143,7 +143,7 @@ if file {return in.OnParam(n.frame, n.param, c.pred)}; return nil }
 // datum: значение — данные, в узлы не разбирается (block отдаёт его сразу)
 func datum(v format.Value) bool {
 switch v.Kind {case format.Expr, format.LitTerm, format.GetTerm, format.Term, format.Field, format.Op: return false}; return true }
-// symb: символ препозиции (алиасы раскрыты) или фрейм-интерпретатор; цепочка — её связь и n.zep; интерпретатор символа запомнен
+// symb: символ препозиции (определения раскрыты) или фрейм-интерпретатор; цепочка — её связь и n.zep; интерпретатор символа запомнен
 func (n *prepNode) symb(in *Interp, env *Env) (string, *binding) {
 sym, frame := n.sym, (*binding)(nil)
 n.zep = false
@@ -195,7 +195,7 @@ v, ok := in.Raw[sym](s.a[0])
 if err := in.RawErr; !ok && err != nil {in.RawErr = nil; return none, err}
 if !ok {in.unknown(s.toks(), "— «"+sym+"» не интерпретирует такой операнд"); return none, nil}
 if len(n.kc) > 0 {in.use(n.kc[0].f)}; return v, nil }
-// viam: препозиция — алиас на объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia, viam); в Used — имя объект-фрейма;
+// viam: препозиция, определённая через объект-фрейм: «п { … }» — вызов с аргументами; у фрейма с ролями In — и «A п B», «п A»: значения по порядку ролей (opVia, viam); в Used — имя объект-фрейма;
 // цепочка «п : [ … ]» — «A п B» и «п A», цели по порядку (zept)
 func (in *Interp) viam(n *prepNode, frame *binding, env *Env, out *format.Value) (bool, error) {
 s, ptok := n.s, n.ptok()

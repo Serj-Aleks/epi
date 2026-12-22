@@ -16,9 +16,9 @@ func (r reader) readOperand(i int) ([]format.Value, int, bool) {
 vs := r.vs
 if i >= len(vs) || vs[i].Kind == format.Op || r.isPrep(i) || format.IsDef(vs, i) {return nil, i, false}
 if vs[i].Kind == format.Term && i+1 < len(vs) && (vs[i+1].Kind == format.Object || vs[i+1].Kind == format.Array && upperFirst(vs[i].Text) == vs[i].Text) {return vs[i : i+2], i + 2, true}; return vs[i : i+1], i + 1, true }
-// readSlot: слот с позиции i — определение (значение с препозиции — алиас препозиции), препозиция в начале или между операндами
+// readSlot: слот с позиции i — определение (значение с препозиции — определение препозиции), препозиция в начале или между операндами
 // у Raw-препозиции слово со строчной — операнд (qwest numer); в слоте одна препозиция; «Ключ :» в конце — пустое значение;
-// «п : Фрейм» — алиас препозиции на объект-фрейм; «п : [ Фрейм п … ]» — цепочка: алиас на несколько целей по порядку
+// «п : Фрейм» — определение препозиции на объект-фрейм; «п : [ Фрейм п … ]» — цепочка: несколько целей по порядку
 func (r reader) readSlot(i int) (*slot, int) {
 vs := r.vs
 if format.IsDef(vs, i) {

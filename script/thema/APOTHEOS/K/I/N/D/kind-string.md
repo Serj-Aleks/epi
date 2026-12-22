@@ -1,5 +1,5 @@
 ```
-// String: имя вида значения
+// String: имя класса значения
 func (k Kind) String() string { return kindNames[k] }
 ```
 [[Kind]] [[Kindnames]]

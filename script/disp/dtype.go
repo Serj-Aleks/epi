@@ -15,7 +15,7 @@ type Interp struct {
 	Used   []string // фреймы, интерпретировавшие последнюю Run
 	// OnParam: «Фрейм.Параметр : …» записано (фреймы автора сохраняются в теме); ошибка — ответ предикации
 	OnParam func(frame, param string, pred []format.Value) error
-	// OnAlias: «имя : препозиция» записано (алиасы — системный лексикон)
+	// OnAlias: «имя : препозиция» записано (определения препозиций — системный лексикон)
 	OnAlias func(name, target string)
 	// OnFrame: «Фрейм : [ … ]» — тело фрейма записано (импликации концепта)
 	OnFrame func(name string, body []format.Value)
@@ -99,7 +99,7 @@ var defVer atomic.Uint64
 var patterns sync.Map
 type slot struct {
 	def    *format.Value  // ключ определения «Ключ : …»
-	alias  bool           // «имя : препозиция» — алиас препозиции
+	alias  bool           // «имя : препозиция» — определение препозиции
 	prefix *format.Value  // препозиция в начале
 	a      []format.Value // операнд: значение или «Терм { аргументы }»
 	op     *format.Value
@@ -211,7 +211,7 @@ type kont struct {
 	aux    any
 	res    format.Value
 	va     format.Value}
-// opBlock…opFixer: виды записей стека (kont.op, machn.go)
+// opBlock…opFixer: классы записей стека (kont.op, machn.go)
 const (opBlock = iota; opPrep; opVia; opDef; opCall; opRecur; opReduc; opOrder; opVecsl; opMistk; opFixer)
 // sortSt: состояние order — слияние снизу вверх: a — текущий порядок, b — следующий; отрезки длины width, сливаются [lo,mid) и [mid,hi): i, j — откуда, o — куда; on — слияние идёт
 type sortSt struct {
@@ -250,7 +250,7 @@ type snapper struct {
 	gidx  []string}
 // opNames: записи стека в снимке — левый слот модели (kont.op)
 var opNames = [...]string{"block", "prep", "via", "def", "call", "recur", "reduc", "order", "vecsl", "mistk", "fixer"}
-// снимок: вид объекта — левый слот модели; Thema — корневой контекст (тема, загружается заново)
+// снимок: класс объекта — левый слот модели; Thema — корневой контекст (тема, загружается заново)
 const (snapPend = "Pend"; snapEnv = "Env"; snapBind = "Bind"; snapPset = "Pset"; snapRoot = "Thema")
 // Model: модель фрейма в файле концепта — гаусс-индекс G (пустой — индекс дадут при записи), левый L и правый R слот текстом; разобранные слоты — по первому обращению (dmodl.go)
 type Model struct {

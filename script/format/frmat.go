@@ -2,7 +2,7 @@
 // Package format: текст ASON в дерево значений и дерево обратно в канонический текст
 package format
 import ("fmt"; "regexp"; "strings"; "unicode"; "unicode/utf8")
-// String: имя вида значения
+// String: имя класса значения
 func (k Kind) String() string { return kindNames[k] }
 // Error: ошибка разбора с местом
 func (e *Error) Error() string {return fmt.Sprintf("строка %d, позиция %d: %s", e.Line, e.Col, e.Msg) }

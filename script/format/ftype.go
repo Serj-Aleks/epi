@@ -1,7 +1,7 @@
 // epi/script/format/ftype.go
 package format
 import ("regexp"; "strings")
-// Kind: вид значения
+// Kind: класс значения
 type Kind int
 const (
 	Array      Kind = iota // [ ]
@@ -58,7 +58,7 @@ var Operators = map[string]bool{"+": true, "-": true, "*": true, "/": true, "//"
 	"&": true, "|": true}
 // termRe: терм начинается с буквы любого алфавита
 const termRe = `\pL[\pL\pN_?!*+~&|-]*`
-// atoms: виды атомов и их шаблоны
+// atoms: классы атомов и их шаблоны
 var atoms = []struct {
 	kind Kind
 	re   *regexp.Regexp}{

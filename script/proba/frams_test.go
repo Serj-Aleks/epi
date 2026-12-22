@@ -23,7 +23,7 @@ for src, rec := range map[string]string{
 	_, in, _, err := runText(t, src, 100, true)
 	if err != nil || len(in.Unknown) != 1 || in.Unknown[0] != rec {t.Errorf("%q: записано %q, ошибка %v", src, in.Unknown, err)}}
 if _, in, _, err := runText(t, `X.A : 5 . X.A :`, 100, true); err != nil || len(in.Unknown) != 0 {t.Errorf("«X.A :» — пустое значение: записано %q, ошибка %v", in.Unknown, err)} }
-// Алиасы препозиций: «имя : препозиция»
+// Определения препозиций: «имя : препозиция»
 func TestAliases(t *testing.T) {
 expect(t, map[string]string{
 	`plus : + . 2 plus 3`:                 "5",
@@ -33,7 +33,7 @@ expect(t, map[string]string{
 	`F.X : (- 5) . F.X`:                   "-5",
 	`plus : + . plus : - . 7 plus 2`:      "5",})
 _, in, _, err := runText(t, `pow : foo . 2 pow 3`, 100, true)
-if err != nil || len(in.Unknown) != 1 || in.Unknown[0] != "2 pow 3" {t.Errorf("алиас без интерпретатора: %v %v", in.Unknown, err)} }
+if err != nil || len(in.Unknown) != 1 || in.Unknown[0] != "2 pow 3" {t.Errorf("определение без интерпретатора: %v %v", in.Unknown, err)} }
 // Синоним концепта — параметр Alias: чтение через синоним, если своего фрейма нет; запись — в свой фрейм
 func TestAliasParam(t *testing.T) {
 in := disp.New(100, func(string) bool { return true })
@@ -78,7 +78,7 @@ for _, c := range []struct{ src, want string }{
 }{ v, err := in.Run(c.src, env); got := ""; if err == nil {got = format.Canon([]format.Value{v})} else {got = err.Error()}; t.Logf("%s => %s", c.src, got); if c.want != "" && got != c.want {t.Errorf("%s: %s, ждём %s", c.src, got, c.want)}}
 if w := strings.Join(wrote, " "); w != "Gradus.In Gradus.Ex Gradus.Basis Gradus.Exponens Summa.In Summa.Ex" {t.Errorf("в файл записано: %s", w)}
 if v, _ := in.Run("Gradus.I", env); v.String() != "@none" {t.Errorf("Gradus.I после вызова = %v", v)} }
-// TestUsedActive: в пометке — и заскриптованный фрейм: по имени, вызовом и через алиас препозиции
+// TestUsedActive: в пометке — и заскриптованный фрейм: по имени, вызовом и через определение препозиции
 func TestUsedActive(t *testing.T) {
 in := disp.New(10000, nil); env := disp.NewEnv(nil)
 in.Run("Maximum.In : [ A B ] . Maximum : [ ( Maximum.A >= Maximum.B ) -> Maximum.A . Maximum.B ] . max : Maximum . maximus : max", env)

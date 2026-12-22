@@ -1,5 +1,5 @@
 ```
-// atoms: виды атомов и их шаблоны
+// atoms: классы атомов и их шаблоны
 var atoms = []struct {
 	kind Kind
 	re   *regexp.Regexp}{
