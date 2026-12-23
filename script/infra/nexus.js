@@ -5,10 +5,10 @@ function nxGo(name) { document.querySelectorAll(".dag-tooltip").forEach(e => e.r
 // nodeGo: щелчок по узлу — тема открывает свою карточку, концепт другой темы переключает тему
 async function nodeGo(n) { if (n.type === "theme") { if (n.name !== last.theme) await act("/api/thema/open", { name: n.name }); themeShow(); return; }
 if (n.theme && n.theme !== last.theme) await act("/api/thema/open", { name: n.theme }); nxGo(n.name); }
-// nxIcon: картинка концепта в div — svg вставляется, остальное через img
+// nxIcon: картинка концепта в div — svg вставляется (нет viewBox — из width и height, иначе видна только часть рисунка), остальное через img
 function nxIcon(div, url) {
 if (!url) return;
-fetch(url).then(r => r.ok ? (/svg/.test(r.headers.get("Content-Type") || "") ? r.text().then(t => { div.innerHTML = t; const s = div.querySelector("svg"); if (s) s.setAttribute("style", "width:100%;height:100%;"); }) : (div.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:contain">`)) : 0).catch(() => {}); }
+fetch(url).then(r => r.ok ? (/svg/.test(r.headers.get("Content-Type") || "") ? r.text().then(t => { div.innerHTML = t; const s = div.querySelector("svg"); if (s) { const w = parseFloat(s.getAttribute("width")), h = parseFloat(s.getAttribute("height")); if (!s.getAttribute("viewBox") && w > 0 && h > 0) s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.setAttribute("style", "width:100%;height:100%;"); } }) : (div.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:contain">`)) : 0).catch(() => {}); }
 // nxColH: высота столбца из n узлов
 function nxColH(n) { return n > 0 ? n * NXG.nodeH + (n - 1) * NXG.vSpacing : 0; }
 // nxGroup: узлы столбца с координатой y
