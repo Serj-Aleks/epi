@@ -1,5 +1,5 @@
 ```
-// incog: нераспознанное слово w в словаре prtcl/incog.epi темы — «Слово : [ счётчик "первое предложение" ]»
+// incog: нераспознанный терм w в словаре prtcl/incog.epi темы — «Терм : [ счётчик "первое предложение" ]»
 func (q *Medium) incog(w, sentence string) error {
 path := filepath.Join(q.themaDir(), "prtcl", "incog.epi")
 n, s := 0, sentence

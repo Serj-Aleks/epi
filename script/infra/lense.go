@@ -81,8 +81,8 @@ out["terms"] = terms; return out }
 func (q *Medium) situation(name, a, p, b string) error {
 cp := q.cidx[strings.ToLower(name)]
 if cp == "" {return fmt.Errorf("концепта %s в теме нет", name)}
-if a == "" || p == "" || b == "" || strings.ContainsAny(a+p+b, " \t") {return fmt.Errorf("ситуация — три слова: объект, препозиция, объект")}
-if vs, err := format.Parse(a + " " + p + " " + b); err != nil || len(vs) != 3 {return fmt.Errorf("ситуация — три слова: объект, препозиция, объект")}
+if a == "" || p == "" || b == "" || strings.ContainsAny(a+p+b, " \t") {return fmt.Errorf("ситуация — три терма: объект, препозиция, объект")}
+if vs, err := format.Parse(a + " " + p + " " + b); err != nil || len(vs) != 3 {return fmt.Errorf("ситуация — три терма: объект, препозиция, объект")}
 next := 1
 for _, x := range q.cidx {
 	ms, _, err := readModelsAt(x)

@@ -71,7 +71,7 @@ if req.URL.Path == "/api/corpus" {a := map[string]string{}; for k, v := range re
 if req.URL.Path == "/api/children" {json.NewEncoder(w).Encode(q.children(req.URL.Query().Get("name"), req.URL.Query().Get("tabs") != "")); return}
 if req.URL.Path == "/api/situation" {
 	f := strings.Fields(body.Text)
-	if len(f) != 3 {fail(http.StatusBadRequest, "ситуация — три слова: объект, препозиция, объект"); return}
+	if len(f) != 3 {fail(http.StatusBadRequest, "ситуация — три терма: объект, препозиция, объект"); return}
 	if err := q.situation(body.Name, f[0], f[1], f[2]); err != nil {fail(http.StatusBadRequest, err.Error()); return}
 	q.annal(Turn{Pred: body.Name + " sit " + strconv.Quote(strings.Join(f, " ")), Answer: `"записана"`})
 	json.NewEncoder(w).Encode(q.process(body.Name)); return}

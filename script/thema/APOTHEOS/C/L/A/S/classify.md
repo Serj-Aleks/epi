@@ -1,5 +1,5 @@
 ```
-// classify: класс слова по словарям; для объекта — имя концепта, для числительного — число
+// classify: класс терма по словарям; для объекта — имя концепта, для числительного — число
 func (q *Medium) classify(w string, d dicts) (string, string) {
 if w == "—" {return "defnt", ""}
 if r, _ := utf8.DecodeRuneInString(w); unicode.IsDigit(r) {return "number", ""}

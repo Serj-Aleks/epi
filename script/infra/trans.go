@@ -1,10 +1,10 @@
 // epi/script/infra/trans.go
 package main
 import ("fmt"; "log"; "os"; "path/filepath"; "strconv"; "strings"; "unicode"; "unicode/utf8"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
-// транслятор trans "текст": слова по словарям — preposit, xdict (шум), defnt (определение), numer (числительные: слово : число),
-// объекты — концепты темы (формы слова — Alias); результат — блок предикации; нераспознанное в одном предложении — вопрос с выбором,
-// в нескольких — отметка ?слово в результате и запись в словарь нераспознанных incog темы
-// transTokens: слова (буквы, цифры, дефис внутри слова), тире и конец предложения — системный фрейм Lexis; не ответил — нет слов (в журнал)
+// транслятор trans "текст": термы по словарям — preposit, xdict (шум), defnt (определение), numer (числительные: терм : число),
+// объекты — концепты темы (формы терма — Alias); результат — блок предикации; нераспознанное в одном предложении — вопрос с выбором,
+// в нескольких — отметка ?терм в результате и запись в словарь нераспознанных incog темы
+// transTokens: термы (буквы, цифры, дефис внутри терма), тире и конец предложения — системный фрейм Lexis; не ответил — нет термов (в журнал)
 func (q *Medium) transTokens(text string) []string {return q.texts("Lexis", text) }
 // transSentences: предложения текста — те же концы, что у transTokens — системный фрейм Frasis
 func (q *Medium) transSentences(text string) []string {return q.texts("Frasis", text) }
@@ -14,15 +14,15 @@ v, err := q.core.Invoke(name, []format.Value{{Kind: format.String, Text: text}},
 if err != nil {log.Printf("%s: %v", name, err); return nil}
 var out []string
 for _, x := range v.Items {out = append(out, x.Text)}; return out }
-// incog: нераспознанное слово w в словаре prtcl/incog.epi темы — «Слово : [ счётчик "первое предложение" ]»
+// incog: нераспознанный терм w в словаре prtcl/incog.epi темы — «Терм : [ счётчик "первое предложение" ]»
 func (q *Medium) incog(w, sentence string) error {
 path := filepath.Join(q.themaDir(), "prtcl", "incog.epi")
 n, s := 0, sentence
 if v, ok := epiParam(path, format.Capital(w)); ok && len(v) == 1 && len(v[0].Items) == 2 {n, _ = strconv.Atoi(v[0].Items[0].Text); s = v[0].Items[1].Text}
 return writeEpiParam(path, format.Capital(w), []format.Value{{Kind: format.Array, Items: []format.Value{{Kind: format.Integer, Text: strconv.Itoa(n + 1)}, {Kind: format.String, Text: s}}}}) }
-// dictFile: слово в словаре класса lexic/<класс> — поток предикаций .epi, путь из букв, как у концептов
+// dictFile: терм в словаре класса lexic/<класс> — поток предикаций .epi, путь из букв, как у концептов
 func (q *Medium) dictFile(class, word string) string { return q.epiPath(filepath.Join(q.dir, "lexic", class), word) }
-// conceptIndex: слово → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
+// conceptIndex: терм → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
 func conceptIndex(root string) map[string]string {
 idx, al := map[string]string{}, map[string]string{}
 arca.Walk(root, func(path string, d os.DirEntry, err error) error {
@@ -33,7 +33,7 @@ arca.Walk(root, func(path string, d os.DirEntry, err error) error {
 	idx[strings.ToLower(name)] = name
 	for _, a := range disp.ReadLink(path, "Alias") {al[strings.ToLower(a)] = name}; return nil})
 for w, n := range al {if _, ok := idx[w]; !ok {idx[w] = n}}; return idx }
-// classify: класс слова по словарям; для объекта — имя концепта, для числительного — число
+// classify: класс терма по словарям; для объекта — имя концепта, для числительного — число
 func (q *Medium) classify(w string, d dicts) (string, string) {
 if w == "—" {return "defnt", ""}
 if r, _ := utf8.DecodeRuneInString(w); unicode.IsDigit(r) {return "number", ""}
@@ -41,7 +41,7 @@ for _, c := range []string{"xdict", "defnt", "preposit"} {if arca.Exists(q.dictF
 for _, f := range q.in.Frames {if _, ok := f.Kernel[w]; ok {return "preposit", ""}}
 if v, ok := epiParam(q.dictFile("numer", w), w); ok {return "numer", format.Canon(v)}
 if n, ok := d.obj[w]; ok {return "thema", n}; return "", "" }
-// learnName: слово w — концепт name в папке root: совпало с именем — новый концепт, иначе синоним (Alias)
+// learnName: терм w — концепт name в папке root: совпало с именем — новый концепт, иначе синоним (Alias)
 func (q *Medium) learnName(root, w, name string, idx map[string]string) bool {
 if q.checkName(name) != nil {return false}
 path := q.letterPath(root, name)
@@ -53,8 +53,8 @@ for k, n := range idx {if n == name && !strings.EqualFold(k, name) {al = append(
 al = append(al, format.Value{Kind: format.Term, Text: w})
 if err := q.writeParam(path, "Alias", []format.Value{{Kind: format.Array, Items: al}}); err != nil {return false}
 idx[w], idx[strings.ToLower(name)] = name, name; return true }
-// learn: ответ пополняет словарь — preposit, xdict, defnt: слово в словарь; preposit:п — синоним препозиции п (слово : п),
-// само слово — новая препозиция, тире — знак определения (defnt); thema:Имя — объект; numer:N — числительное (слово : N)
+// learn: ответ пополняет словарь — preposit, xdict, defnt: терм в словарь; preposit:п — определение через препозицию п (терм : п),
+// сам терм — новая препозиция, тире — знак определения (defnt); thema:Имя — объект; numer:N — числительное (терм : N)
 func (q *Medium) learn(w, answer string, d dicts) (string, string) {
 switch answer {
 case "preposit", "xdict", "defnt":
@@ -101,7 +101,7 @@ for _, w := range q.transTokens(b.Text) {
 		if q.theme != "" {q.incog(w, sent)}
 		out = append(out, format.Value{Kind: format.Term, Text: "?" + w}); continue}
 	if c == "" && !skip[w] {
-		ans := q.choose("слово «"+w+"» не распознано: к какому словарю отнести? ("+q.theme+" — объект, концепт темы; preposit — препозиция или синоним; numer — числительное; xdict — шум; ✕ — пропустить)", opts)
+		ans := q.choose("терм «"+w+"» не распознан: к какому словарю отнести? ("+q.theme+" — объект, концепт темы; preposit — препозиция или её определение; numer — числительное; xdict — шум; ✕ — пропустить)", opts)
 		switch ans {
 		case q.theme: ans = "thema:" + format.Capital(w)}
 		if c, name = q.learn(w, ans, d); c == "" {skip[w] = true}}
@@ -119,7 +119,7 @@ end()
 if n := len(out); n > 0 && out[n-1].Kind == format.Op && out[n-1].Text == "." {out = out[:n-1]}
 return format.Value{Kind: format.Array, Items: out}, true }
 // sense: смысл распознанного предложения — вопросы ✓/✕: атрибут (Объект.Атрибут → связь Attrib), определение
-// (Объект : … → json объекта), ситуация (Объект препозиция Объект → json левого объекта); с ?словом — без вопросов
+// (Объект : … → json объекта), ситуация (Объект препозиция Объект → json левого объекта); с ?термом — без вопросов
 func (q *Medium) sense(seg []format.Value) {
 obj := func(v format.Value) bool {return (v.Kind == format.Term || v.Kind == format.Field) && !format.IsPrepTerm(v.Text)}
 for _, v := range seg {if strings.HasPrefix(v.Text, "?") {return}}

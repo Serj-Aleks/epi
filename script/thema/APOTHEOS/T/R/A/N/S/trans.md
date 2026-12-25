@@ -28,7 +28,7 @@ for _, w := range q.transTokens(b.Text) {
 		if q.theme != "" {q.incog(w, sent)}
 		out = append(out, format.Value{Kind: format.Term, Text: "?" + w}); continue}
 	if c == "" && !skip[w] {
-		ans := q.choose("слово «"+w+"» не распознано: к какому словарю отнести? ("+q.theme+" — объект, концепт темы; preposit — препозиция или синоним; numer — числительное; xdict — шум; ✕ — пропустить)", opts)
+		ans := q.choose("терм «"+w+"» не распознан: к какому словарю отнести? ("+q.theme+" — объект, концепт темы; preposit — препозиция или её определение; numer — числительное; xdict — шум; ✕ — пропустить)", opts)
 		switch ans {
 		case q.theme: ans = "thema:" + format.Capital(w)}
 		if c, name = q.learn(w, ans, d); c == "" {skip[w] = true}}

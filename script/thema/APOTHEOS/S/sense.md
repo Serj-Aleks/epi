@@ -1,6 +1,6 @@
 ```
 // sense: смысл распознанного предложения — вопросы ✓/✕: атрибут (Объект.Атрибут → связь Attrib), определение
-// (Объект : … → json объекта), ситуация (Объект препозиция Объект → json левого объекта); с ?словом — без вопросов
+// (Объект : … → json объекта), ситуация (Объект препозиция Объект → json левого объекта); с ?термом — без вопросов
 func (q *Medium) sense(seg []format.Value) {
 obj := func(v format.Value) bool {return (v.Kind == format.Term || v.Kind == format.Field) && !format.IsPrepTerm(v.Text)}
 for _, v := range seg {if strings.HasPrefix(v.Text, "?") {return}}

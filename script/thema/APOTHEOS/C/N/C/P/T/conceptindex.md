@@ -1,5 +1,5 @@
 ```
-// conceptIndex: слово → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
+// conceptIndex: терм → имя концепта в папке root (имя — из файла, синонимы — Alias); своё имя концепта важнее чужого синонима
 func conceptIndex(root string) map[string]string {
 idx, al := map[string]string{}, map[string]string{}
 arca.Walk(root, func(path string, d os.DirEntry, err error) error {

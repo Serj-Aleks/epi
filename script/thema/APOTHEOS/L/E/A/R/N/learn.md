@@ -1,6 +1,6 @@
 ```
-// learn: ответ пополняет словарь — preposit, xdict, defnt: слово в словарь; preposit:п — синоним препозиции п (слово : п),
-// само слово — новая препозиция, тире — знак определения (defnt); thema:Имя — объект; numer:N — числительное (слово : N)
+// learn: ответ пополняет словарь — preposit, xdict, defnt: терм в словарь; preposit:п — определение через препозицию п (терм : п),
+// сам терм — новая препозиция, тире — знак определения (defnt); thema:Имя — объект; numer:N — числительное (терм : N)
 func (q *Medium) learn(w, answer string, d dicts) (string, string) {
 switch answer {
 case "preposit", "xdict", "defnt":

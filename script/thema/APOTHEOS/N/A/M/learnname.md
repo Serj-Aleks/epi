@@ -1,5 +1,5 @@
 ```
-// learnName: слово w — концепт name в папке root: совпало с именем — новый концепт, иначе синоним (Alias)
+// learnName: терм w — концепт name в папке root: совпало с именем — новый концепт, иначе синоним (Alias)
 func (q *Medium) learnName(root, w, name string, idx map[string]string) bool {
 if q.checkName(name) != nil {return false}
 path := q.letterPath(root, name)
