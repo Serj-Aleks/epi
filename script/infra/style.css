@@ -65,6 +65,7 @@ form::before { content: "›"; color: var(--acc); padding: 12px 0 12px 16px; }
 .cbody code { background: #e4e8ee; padding: 0 3px; border-radius: 2px; }
 .cbody pre code { padding: 0; }
 .cbody table { border-collapse: collapse; width: 100%; }
+.cbody svg, .cbody img { max-width: 100%; height: auto; }
 .cbody td, .cbody th { border: 1px solid var(--line); padding: 2px 6px; vertical-align: top; overflow-wrap: break-word; }
 .cbody td code { overflow-wrap: anywhere; }
 .cbody a { color: var(--acc); }
