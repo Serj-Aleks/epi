@@ -2,7 +2,7 @@
 package main
 import ("encoding/json"; "fmt"; "log"; "os"; "path/filepath"; "sort"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // спутники концепта — файлы рядом с ним: то же имя, другое расширение (md, json, svg, css, xml, html, txt)
-// Content — тип спутника по умолчанию (md); карточка концепта, включения {{ }}, слияние спутников при union
+// Content — тип спутника по умолчанию (md); карточка концепта, включения {{ }}; union дописывает в md главного трансклюзии и ссылки — сами спутники не сливаются
 // satFile: файл спутника ext концепта name; "" — концепта нет или тип не спутника
 func (q *Medium) satFile(name, ext string, sys bool) string {
 p := q.pathOf(name, sys)
