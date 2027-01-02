@@ -61,9 +61,8 @@ for _, k := range keys {
 	var in []int
 	for i := 0; i+1 < len(xs); i += 2 {if xs[i] >= la0 && xs[i] <= la1 && xs[i+1] >= lo0 && xs[i+1] <= lo1 {in = append(in, i)}}
 	if len(in) == 0 {continue}
-	i, j := in[len(in)/2], in[len(in)/2]
-	if len(in) > 1 {i = in[len(in)/2-1]}
-	fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", (X(xs[i+1])+X(xs[j+1]))/2+6, (Y(xs[i])+Y(xs[j]))/2-6, esc.Replace(nm[k]))}
+	i := in[0]
+	fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", X(xs[i+1])+6, Y(xs[i])-6, esc.Replace(nm[k]))}
 for _, k := range keys {
 	xs := co[k]
 	if len(xs) != 2 || xs[0] < la0 || xs[0] > la1 || xs[1] < lo0 || xs[1] > lo1 {continue}

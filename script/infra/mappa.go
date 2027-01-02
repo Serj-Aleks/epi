@@ -2,7 +2,7 @@
 package main
 import ("fmt"; "math"; "net/url"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша;
-// ситуации события и цепочки его I-process (состояние мира к событию): «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; линия подписана у средней видимой точки; границы — по всем точкам темы с полем
+// ситуации события и цепочки его I-process (состояние мира к событию): «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; линия подписана у первой видимой точки (исток); границы — по всем точкам темы с полем
 // mappaz: mappa Событие — карта в svg-спутник события; ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
@@ -65,9 +65,8 @@ for _, k := range keys {
 	var in []int
 	for i := 0; i+1 < len(xs); i += 2 {if xs[i] >= la0 && xs[i] <= la1 && xs[i+1] >= lo0 && xs[i+1] <= lo1 {in = append(in, i)}}
 	if len(in) == 0 {continue}
-	i, j := in[len(in)/2], in[len(in)/2]
-	if len(in) > 1 {i = in[len(in)/2-1]}
-	fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", (X(xs[i+1])+X(xs[j+1]))/2+6, (Y(xs[i])+Y(xs[j]))/2-6, esc.Replace(nm[k]))}
+	i := in[0]
+	fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", X(xs[i+1])+6, Y(xs[i])-6, esc.Replace(nm[k]))}
 for _, k := range keys {
 	xs := co[k]
 	if len(xs) != 2 || xs[0] < la0 || xs[0] > la1 || xs[1] < lo0 || xs[1] > lo1 {continue}
