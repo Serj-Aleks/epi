@@ -10,7 +10,7 @@ for k, cp := range q.cidx {
 	if err != nil {continue}
 	lines, _ := disp.ConceptLines(b)
 	for _, l := range lines {
-		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Coord") {continue}
+		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Koord") {continue}
 		vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 		if err != nil {continue}
 		var xs []float64
@@ -32,7 +32,7 @@ la0, la1, lo0, lo1 := 90.0, -90.0, 180.0, -180.0
 for k, xs := range co {
 	if len(xs) != 2 || (len(act) > 0 && !act[k]) {continue}
 	la0, la1, lo0, lo1 = math.Min(la0, xs[0]), math.Max(la1, xs[0]), math.Min(lo0, xs[1]), math.Max(lo1, xs[1])}
-if la0 > la1 {q.in.RawErr = fmt.Errorf("у ситуаций %s нет точек Coord", arg.Text); return format.Value{}, false}
+if la0 > la1 {q.in.RawErr = fmt.Errorf("у ситуаций %s нет точек Koord", arg.Text); return format.Value{}, false}
 la0, la1, lo0, lo1 = la0-1, la1+1, lo0-1.5, lo1+1.5
 c := math.Cos((la0 + la1) / 2 * math.Pi / 180)
 W, m, top := 720.0, 20.0, 80.0

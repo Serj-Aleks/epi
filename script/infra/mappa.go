@@ -1,8 +1,8 @@
 // epi/script/infra/mappa.go
 package main
 import ("fmt"; "math"; "net/url"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
-// карта события (mappa): Coord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша;
-// ситуации события и его I-process: «A п B», у одного точка, у другого нет Coord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; границы — по точкам ситуаций с полем
+// карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша;
+// ситуации события и его I-process: «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; границы — по точкам ситуаций с полем
 // mappaz: mappa Событие — карта в svg-спутник события; ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
@@ -14,7 +14,7 @@ for k, cp := range q.cidx {
 	if err != nil {continue}
 	lines, _ := disp.ConceptLines(b)
 	for _, l := range lines {
-		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Coord") {continue}
+		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Koord") {continue}
 		vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 		if err != nil {continue}
 		var xs []float64
@@ -36,7 +36,7 @@ la0, la1, lo0, lo1 := 90.0, -90.0, 180.0, -180.0
 for k, xs := range co {
 	if len(xs) != 2 || (len(act) > 0 && !act[k]) {continue}
 	la0, la1, lo0, lo1 = math.Min(la0, xs[0]), math.Max(la1, xs[0]), math.Min(lo0, xs[1]), math.Max(lo1, xs[1])}
-if la0 > la1 {q.in.RawErr = fmt.Errorf("у ситуаций %s нет точек Coord", arg.Text); return format.Value{}, false}
+if la0 > la1 {q.in.RawErr = fmt.Errorf("у ситуаций %s нет точек Koord", arg.Text); return format.Value{}, false}
 la0, la1, lo0, lo1 = la0-1, la1+1, lo0-1.5, lo1+1.5
 c := math.Cos((la0 + la1) / 2 * math.Pi / 180)
 W, m, top := 720.0, 20.0, 80.0
