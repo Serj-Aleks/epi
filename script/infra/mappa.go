@@ -17,6 +17,7 @@ for k, cp := range q.cidx {
 		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Koord") {continue}
 		vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
 		if err != nil {continue}
+		if len(vs) == 1 && vs[0].Kind == format.Array {vs = vs[0].Items}
 		var xs []float64
 		for _, v := range vs {if v.Kind == format.Integer || v.Kind == format.Decimal {if f, err := strconv.ParseFloat(v.Text, 64); err == nil {xs = append(xs, f)}}}
 		if len(xs) >= 2 && len(xs)%2 == 0 {co[k], nm[k] = xs, disp.ConceptName(cp, "")}}}
