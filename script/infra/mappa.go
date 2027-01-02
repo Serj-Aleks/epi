@@ -1,7 +1,7 @@
 // epi/script/infra/mappa.go
 package main
 import ("fmt"; "math"; "net/url"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
-// карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша;
+// карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша, контур в контуре — вода (озеро), в воде — снова суша (остров);
 // ситуации события и цепочки его I-process (состояние мира к событию): «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; линия подписана у первой видимой точки (исток); границы — по всем точкам темы с полем
 // mappaz: mappa Событие — карта в svg-спутник события; ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
@@ -57,7 +57,9 @@ var sb strings.Builder
 fmt.Fprintf(&sb, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %.0f %.0f\" width=\"%.0f\" height=\"%.0f\">\n", W, H, W, H)
 sb.WriteString("<style>.sea{fill:#d7e6ef}.land{fill:#f4ecd8;stroke:#c9b48e}.line{fill:none;stroke:#3f7fae;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.pt{fill:#fff;stroke:#5a4632;stroke-width:2}.pl{fill:#fff;stroke:#b8a888;stroke-width:1.5}.tl{font:600 16px Georgia,serif;fill:#2e2418}.tp{font:15px Georgia,serif;fill:#9a8a70}.rl{font:italic 14px Georgia,serif;fill:#2c5f86}.ttl{font:700 40px Georgia,serif;fill:#5a3a1a}</style>\n")
 fmt.Fprintf(&sb, "<rect class=\"sea\" width=\"%.0f\" height=\"%.0f\"/>\n", W, H)
-for _, k := range keys {if xs := co[k]; len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {fmt.Fprintf(&sb, "<path class=\"land\" d=\"%s Z\"/>\n", d(xs))}}
+var land []string
+for _, k := range keys {if xs := co[k]; len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {land = append(land, d(xs)+" Z")}}
+if len(land) > 0 {fmt.Fprintf(&sb, "<path class=\"land\" fill-rule=\"evenodd\" d=\"%s\"/>\n", strings.Join(land, " "))}
 for _, k := range keys {if xs := co[k]; len(xs) >= 4 && !(len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1]) {fmt.Fprintf(&sb, "<path class=\"line\" d=\"%s\"/>\n", d(xs))}}
 for _, k := range keys {
 	xs := co[k]
