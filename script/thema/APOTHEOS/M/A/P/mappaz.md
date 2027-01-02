@@ -1,9 +1,10 @@
 ```
-// mappaz: mappa Событие — карта в svg-спутник события; ответ — имя события
+// mappaz: mappa Событие — карта в svg-спутник события (концепта с Process, иначе — ошибка, чтобы не затереть картинку); ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
 p := q.cidx[strings.ToLower(arg.Text)]
 if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}
+if setting(p, "Process") == "" {q.in.RawErr = fmt.Errorf("mappa — для концепта с Process: у %s его нет", arg.Text); return format.Value{}, false}
 co, nm := map[string][]float64{}, map[string]string{}
 for k, cp := range q.cidx {
 	b, err := arca.Read(cp)

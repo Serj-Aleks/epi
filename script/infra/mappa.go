@@ -3,11 +3,12 @@ package main
 import ("fmt"; "math"; "net/url"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша, контур в контуре — вода (озеро), в воде — снова суша (остров);
 // ситуации события и цепочки его I-process (состояние мира к событию): «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; линия подписана у первой видимой точки (исток); границы — по всем точкам темы с полем
-// mappaz: mappa Событие — карта в svg-спутник события; ответ — имя события
+// mappaz: mappa Событие — карта в svg-спутник события (концепта с Process, иначе — ошибка, чтобы не затереть картинку); ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
 p := q.cidx[strings.ToLower(arg.Text)]
 if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}
+if setting(p, "Process") == "" {q.in.RawErr = fmt.Errorf("mappa — для концепта с Process: у %s его нет", arg.Text); return format.Value{}, false}
 co, nm := map[string][]float64{}, map[string]string{}
 for k, cp := range q.cidx {
 	b, err := arca.Read(cp)
