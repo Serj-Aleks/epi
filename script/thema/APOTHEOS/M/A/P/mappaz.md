@@ -1,0 +1,74 @@
+```
+// mappaz: mappa Событие — карта в svg-спутник события; ответ — имя события
+func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
+if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
+p := q.cidx[strings.ToLower(arg.Text)]
+if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}
+co, nm := map[string][]float64{}, map[string]string{}
+for k, cp := range q.cidx {
+	b, err := arca.Read(cp)
+	if err != nil {continue}
+	lines, _ := disp.ConceptLines(b)
+	for _, l := range lines {
+		if !disp.IsParam(l) || !format.SameTerm(disp.LineKey(l), "Coord") {continue}
+		vs, err := format.Parse(strings.TrimSpace(l[strings.Index(l, ":")+1:]))
+		if err != nil {continue}
+		var xs []float64
+		for _, v := range vs {if v.Kind == format.Integer || v.Kind == format.Decimal {if f, err := strconv.ParseFloat(v.Text, 64); err == nil {xs = append(xs, f)}}}
+		if len(xs) >= 2 && len(xs)%2 == 0 {co[k], nm[k] = xs, disp.ConceptName(cp, "")}}}
+paths := []string{p}
+for _, n := range settingList(p, "I-process") {if x := q.cidx[strings.ToLower(n)]; x != "" {paths = append(paths, x)}}
+act, mark := map[string]bool{}, map[string][]string{}
+for _, cp := range paths {
+	ms, _, err := readModelsAt(cp)
+	if err != nil {continue}
+	for _, r := range disp.SitusRows(ms) {
+		a, b := strings.ToLower(r[1]), strings.ToLower(r[3])
+		for _, s := range [][2]string{{a, b}, {b, a}} {
+			if len(co[s[0]]) != 2 {continue}
+			act[s[0]] = true
+			if _, ok := co[s[1]]; !ok {if x := q.cidx[s[1]]; x != "" {n := disp.ConceptName(x, ""); if !format.Has(mark[s[0]], n) {mark[s[0]] = append(mark[s[0]], n)}}}}}}
+la0, la1, lo0, lo1 := 90.0, -90.0, 180.0, -180.0
+for k, xs := range co {
+	if len(xs) != 2 || (len(act) > 0 && !act[k]) {continue}
+	la0, la1, lo0, lo1 = math.Min(la0, xs[0]), math.Max(la1, xs[0]), math.Min(lo0, xs[1]), math.Max(lo1, xs[1])}
+if la0 > la1 {q.in.RawErr = fmt.Errorf("у ситуаций %s нет точек Coord", arg.Text); return format.Value{}, false}
+la0, la1, lo0, lo1 = la0-1, la1+1, lo0-1.5, lo1+1.5
+c := math.Cos((la0 + la1) / 2 * math.Pi / 180)
+W, m, top := 720.0, 20.0, 80.0
+k := (W - 2*m) / ((lo1 - lo0) * c)
+H := top + (la1-la0)*k + m
+X := func(lo float64) float64 {return m + (lo-lo0)*c*k}
+Y := func(la float64) float64 {return top + (la1-la)*k}
+d := func(xs []float64) string {
+	var s []string
+	for i := 0; i+1 < len(xs); i += 2 {s = append(s, fmt.Sprintf("%.1f %.1f", X(xs[i+1]), Y(xs[i])))}
+	return "M" + strings.Join(s, " L") }
+esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
+keys := make([]string, 0, len(co))
+for k := range co {keys = append(keys, k)}
+sort.Strings(keys)
+var sb strings.Builder
+fmt.Fprintf(&sb, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %.0f %.0f\" width=\"%.0f\" height=\"%.0f\">\n", W, H, W, H)
+sb.WriteString("<style>.sea{fill:#d7e6ef}.land{fill:#f4ecd8;stroke:#c9b48e}.line{fill:none;stroke:#3f7fae;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.pt{fill:#fff;stroke:#5a4632;stroke-width:2}.pl{fill:#fff;stroke:#b8a888;stroke-width:1.5}.tl{font:600 16px Georgia,serif;fill:#2e2418}.tp{font:15px Georgia,serif;fill:#9a8a70}.ttl{font:700 40px Georgia,serif;fill:#5a3a1a}</style>\n")
+fmt.Fprintf(&sb, "<rect class=\"sea\" width=\"%.0f\" height=\"%.0f\"/>\n", W, H)
+for _, k := range keys {if xs := co[k]; len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {fmt.Fprintf(&sb, "<path class=\"land\" d=\"%s Z\"/>\n", d(xs))}}
+for _, k := range keys {if xs := co[k]; len(xs) >= 4 && !(len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1]) {fmt.Fprintf(&sb, "<path class=\"line\" d=\"%s\"/>\n", d(xs))}}
+for _, k := range keys {
+	xs := co[k]
+	if len(xs) != 2 || xs[0] < la0 || xs[0] > la1 || xs[1] < lo0 || xs[1] > lo1 {continue}
+	x, y := X(xs[1]), Y(xs[0])
+	cl, tl := "pl", "tp"
+	if act[k] {cl, tl = "pt", "tl"}
+	fmt.Fprintf(&sb, "<circle class=\"%s\" cx=\"%.1f\" cy=\"%.1f\" r=\"5\"/><text class=\"%s\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", cl, x, y, tl, x+9, y+5, esc.Replace(nm[k]))
+	for i, n := range mark[k] {
+		ix := x + 9 + float64(i)*22
+		if q.iconFile(n, false) != "" {fmt.Fprintf(&sb, "<image href=\"/api/icon?name=%s\" x=\"%.1f\" y=\"%.1f\" width=\"20\" height=\"20\"><title>%s</title></image>\n", url.QueryEscape(n), ix, y-30, esc.Replace(n)); continue}
+		fmt.Fprintf(&sb, "<g><title>%s</title><rect x=\"%.1f\" y=\"%.1f\" width=\"20\" height=\"20\" rx=\"4\" fill=\"#8a5a2b\"/><text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" style=\"font:700 13px Georgia,serif;fill:#fff\">%s</text></g>\n", esc.Replace(n), ix, y-30, ix+10, y-15, esc.Replace(string([]rune(n)[:1])))}}
+t := disp.ConceptName(p, "")
+if a := setting(p, "Annus"); a != "" {t = a + " · " + t}
+fmt.Fprintf(&sb, "<text class=\"ttl\" x=\"%.0f\" y=\"56\">%s</text>\n</svg>\n", m, esc.Replace(t))
+if _, err := q.writeSat(disp.ConceptName(p, ""), "svg", sb.String()); err != nil {q.in.RawErr = err; return format.Value{}, false}
+return format.Value{Kind: format.Term, Text: disp.ConceptName(p, "")}, true }
+```
+[[ConceptLines]] [[ConceptName]] [[Has]] [[IconFile]] [[IsParam]] [[Kind]] [[LineKey]] [[Medium]] [[Parse]] [[Read]] [[ReadModelsAt]] [[SameTerm]] [[Setting]] [[SettingList]] [[SitusRows]] [[Value]] [[WriteSat]]

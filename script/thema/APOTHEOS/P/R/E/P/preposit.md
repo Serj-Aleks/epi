@@ -9,6 +9,7 @@ sdict/ препозиции: фреймы интерпретаторов (мод
 ├── I/import.uic      Prepos : [ import ]
 ├── L/lnrfm.uic       Prepos : [ exp ln ]
 ├── L/logic.uic       Prepos : [ & < <= <> = > >= non | ]
+├── M/mappa.uic       Prepos : [ mappa ]
 ├── M/metr.uic        Prepos : [ metr ]
 ├── N/nexus.uic       Prepos : [ nexus ]
 ├── Q/qwest.uic       Prepos : [ qwest ]
