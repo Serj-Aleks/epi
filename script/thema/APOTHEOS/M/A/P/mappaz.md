@@ -78,25 +78,55 @@ var land []string
 for _, k := range keys {if xs := co[k]; len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {land = append(land, d(xs)+" Z")}}
 if len(land) > 0 {fmt.Fprintf(&sb, "<path class=\"land\" fill-rule=\"evenodd\" d=\"%s\"/>\n", strings.Join(land, " "))}
 for _, k := range keys {if xs := co[k]; len(xs) >= 4 && !(len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1]) {fmt.Fprintf(&sb, "<path class=\"line\" d=\"%s\"/>\n", d(xs))}}
+var busy [][4]float64
+free := func(b [4]float64) bool {
+	if b[0] < 0 || b[1] < 0 || b[2] > W || b[3] > H {return false}
+	for _, o := range busy {if b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3] {return false}}
+	return true }
+busy = append(busy, [4]float64{m, 16, m + float64(len([]rune(disp.ConceptName(p, "")))+7)*22, 64})
+var pts []string
+for _, k := range keys {if xs := co[k]; len(xs) == 2 && xs[0] >= la0 && xs[0] <= la1 && xs[1] >= lo0 && xs[1] <= lo1 {pts = append(pts, k)}}
+sort.SliceStable(pts, func(a, b int) bool {if act[pts[a]] != act[pts[b]] {return act[pts[a]]}; return len(mark[pts[a]]) > len(mark[pts[b]])})
+for _, k := range pts {
+	x, y := X(co[k][1]), Y(co[k][0])
+	busy = append(busy, [4]float64{x - 6, y - 6, x + 6, y + 6})
+	cl := "pl"
+	if act[k] {cl = "pt"}
+	t := nm[k]
+	if len(mark[k]) > 0 {t += ": " + strings.Join(mark[k], ", ")}
+	fmt.Fprintf(&sb, "<circle class=\"%s\" cx=\"%.1f\" cy=\"%.1f\" r=\"5\"><title>%s</title></circle>\n", cl, x, y, esc.Replace(t))}
+for _, k := range pts {
+	x, y := X(co[k][1]), Y(co[k][0])
+	tl, cw := "tp", 8.2
+	if act[k] {tl, cw = "tl", 9.2}
+	w, iw := float64(len([]rune(nm[k])))*cw, float64(len(mark[k]))*22
+	for _, c := range [][2]float64{{1, 0}, {-1, 0}, {1, 16}, {-1, 16}, {1, -16}, {-1, -16}} {
+		lx, ix := x+9, x+9
+		if c[0] < 0 {lx, ix = x-9-w, x-9-iw}
+		ly := y + 5 + c[1]
+		lb := [4]float64{lx, ly - 13, lx + w, ly + 3}
+		ib := [4]float64{ix, ly - 35, ix + iw, ly - 15}
+		if !free(lb) || iw > 0 && !free(ib) {continue}
+		busy = append(busy, lb)
+		if iw > 0 {busy = append(busy, ib)}
+		fmt.Fprintf(&sb, "<text class=\"%s\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", tl, lx, ly, esc.Replace(nm[k]))
+		for i, n := range mark[k] {
+			jx := ix + float64(i)*22
+			if q.iconFile(n, false) != "" {fmt.Fprintf(&sb, "<image href=\"/api/icon?name=%s\" x=\"%.1f\" y=\"%.1f\" width=\"20\" height=\"20\"><title>%s</title></image>\n", url.QueryEscape(n), jx, ly-35, esc.Replace(n)); continue}
+			fmt.Fprintf(&sb, "<g><title>%s</title><rect x=\"%.1f\" y=\"%.1f\" width=\"20\" height=\"20\" rx=\"4\" fill=\"#8a5a2b\"/><text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" style=\"font:700 13px Georgia,serif;fill:#fff\">%s</text></g>\n", esc.Replace(n), jx, ly-35, jx+10, ly-20, esc.Replace(string([]rune(n)[:1])))}
+		break}}
 for _, k := range keys {
 	xs := co[k]
 	if len(xs) < 4 || len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {continue}
-	var in []int
-	for i := 0; i+1 < len(xs); i += 2 {if xs[i] >= la0 && xs[i] <= la1 && xs[i+1] >= lo0 && xs[i+1] <= lo1 {in = append(in, i)}}
-	if len(in) == 0 {continue}
-	i := in[0]
-	fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", X(xs[i+1])+6, Y(xs[i])-6, esc.Replace(nm[k]))}
-for _, k := range keys {
-	xs := co[k]
-	if len(xs) != 2 || xs[0] < la0 || xs[0] > la1 || xs[1] < lo0 || xs[1] > lo1 {continue}
-	x, y := X(xs[1]), Y(xs[0])
-	cl, tl := "pl", "tp"
-	if act[k] {cl, tl = "pt", "tl"}
-	fmt.Fprintf(&sb, "<circle class=\"%s\" cx=\"%.1f\" cy=\"%.1f\" r=\"5\"/><text class=\"%s\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", cl, x, y, tl, x+9, y+5, esc.Replace(nm[k]))
-	for i, n := range mark[k] {
-		ix := x + 9 + float64(i)*22
-		if q.iconFile(n, false) != "" {fmt.Fprintf(&sb, "<image href=\"/api/icon?name=%s\" x=\"%.1f\" y=\"%.1f\" width=\"20\" height=\"20\"><title>%s</title></image>\n", url.QueryEscape(n), ix, y-30, esc.Replace(n)); continue}
-		fmt.Fprintf(&sb, "<g><title>%s</title><rect x=\"%.1f\" y=\"%.1f\" width=\"20\" height=\"20\" rx=\"4\" fill=\"#8a5a2b\"/><text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" style=\"font:700 13px Georgia,serif;fill:#fff\">%s</text></g>\n", esc.Replace(n), ix, y-30, ix+10, y-15, esc.Replace(string([]rune(n)[:1])))}}
+	w := float64(len([]rune(nm[k]))) * 7.6
+	for i := 0; i+1 < len(xs); i += 2 {
+		if xs[i] < la0 || xs[i] > la1 || xs[i+1] < lo0 || xs[i+1] > lo1 {continue}
+		lx, ly := X(xs[i+1])+6, Y(xs[i])-6
+		b := [4]float64{lx, ly - 12, lx + w, ly + 3}
+		if !free(b) {continue}
+		busy = append(busy, b)
+		fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", lx, ly, esc.Replace(nm[k]))
+		break}}
 t := disp.ConceptName(p, "")
 if a := setting(p, "Annus"); a != "" {t = a + " · " + t}
 fmt.Fprintf(&sb, "<text class=\"ttl\" x=\"%.0f\" y=\"56\">%s</text>\n</svg>\n", m, esc.Replace(t))
