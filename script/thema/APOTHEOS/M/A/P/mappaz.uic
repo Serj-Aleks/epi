@@ -5,6 +5,6 @@ r-OOI Links
 l-OOZ Taxon
 r-OOZ Mappa-go Func
 l-OOT Links
-r-OOT ConceptLines ConceptName CorpusOf Has IconFile IsParam Kind LineKey Medium Model Parse Read ReadModelsAt SameTerm Setting SettingList SitusRows Value WriteSat
+r-OOT ConceptLines ConceptName CorpusOf Has IconFile IsParam Kind LineKey Medium Model NexusData Parse Read ReadModelsAt SameTerm Setting SettingList SitusRows Value WriteSat
 l-OOY Gid
 r-OOY "OOOSON"

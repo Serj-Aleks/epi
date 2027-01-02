@@ -3,12 +3,14 @@ package main
 import ("fmt"; "math"; "net/url"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша, контур в контуре — вода (озеро), в воде — снова суша (остров);
 // состояние мира к событию: от начала цепочки I-process к событию — ситуации каждого, затем переходы его Corpus «( было ) -> ( стало )» (@none — пусто): было снимается, стало ставится; «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; подписи — без наложений: точка — справа, слева, выше или ниже, иначе только подсказка; линия — у первой свободной видимой точки от истока; границы — по всем точкам темы с полем
-// mappaz: mappa Событие — карта в svg-спутник события (концепта с Process, иначе — ошибка, чтобы не затереть картинку); ответ — имя события
+// mappaz: mappa Событие или mappa [ Событие Центр ] — карта в svg-спутник события; с центром — только центр и соседи по его графу (прямые и обратные связи, синонимы), рамка — по их Koord (концепта с Process, иначе — ошибка, чтобы не затереть картинку); ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
-if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
-p := q.cidx[strings.ToLower(arg.Text)]
-if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", arg.Text); return format.Value{}, false}
-if setting(p, "Process") == "" {q.in.RawErr = fmt.Errorf("mappa — для концепта с Process: у %s его нет", arg.Text); return format.Value{}, false}
+ev, ce := arg, format.Value{}
+if arg.Kind == format.Array && len(arg.Items) == 2 {ev, ce = arg.Items[0], arg.Items[1]}
+if q.theme == "" || ev.Kind != format.Term || ce.Text != "" && ce.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие или mappa [ Событие Центр ]"); return format.Value{}, false}
+p := q.cidx[strings.ToLower(ev.Text)]
+if p == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", ev.Text); return format.Value{}, false}
+if setting(p, "Process") == "" {q.in.RawErr = fmt.Errorf("mappa — для концепта с Process: у %s его нет", ev.Text); return format.Value{}, false}
 co, nm := map[string][]float64{}, map[string]string{}
 for k, cp := range q.cidx {
 	b, err := arca.Read(cp)
@@ -54,11 +56,19 @@ for _, r := range st {
 		if len(co[s[0]]) != 2 {continue}
 		act[s[0]] = true
 		if _, ok := co[s[1]]; !ok {if x := q.cidx[s[1]]; x != "" {n := disp.ConceptName(x, ""); if !format.Has(mark[s[0]], n) {mark[s[0]] = append(mark[s[0]], n)}}}}}
+var only map[string]bool
+if ce.Text != "" {
+	cp := q.cidx[strings.ToLower(ce.Text)]
+	if cp == "" {q.in.RawErr = fmt.Errorf("концепта %s в теме нет", ce.Text); return format.Value{}, false}
+	al, ln, _ := q.nexusData(disp.ConceptName(cp, ""))
+	only = map[string]bool{strings.ToLower(ce.Text): true}
+	for _, n := range al {only[strings.ToLower(n)] = true}
+	for _, v := range ln {for _, n := range append(v[0], v[1]...) {only[strings.ToLower(n)] = true}}}
 la0, la1, lo0, lo1 := 90.0, -90.0, 180.0, -180.0
-for _, xs := range co {
-	if len(xs) != 2 {continue}
-	la0, la1, lo0, lo1 = math.Min(la0, xs[0]), math.Max(la1, xs[0]), math.Min(lo0, xs[1]), math.Max(lo1, xs[1])}
-if la0 > la1 {q.in.RawErr = fmt.Errorf("в теме нет точек Koord"); return format.Value{}, false}
+for k, xs := range co {
+	if only == nil && len(xs) != 2 || only != nil && !only[k] {continue}
+	for i := 0; i+1 < len(xs); i += 2 {la0, la1, lo0, lo1 = math.Min(la0, xs[i]), math.Max(la1, xs[i]), math.Min(lo0, xs[i+1]), math.Max(lo1, xs[i+1])}}
+if la0 > la1 {q.in.RawErr = fmt.Errorf("нет точек Koord для карты"); return format.Value{}, false}
 la0, la1, lo0, lo1 = la0-1, la1+1, lo0-1.5, lo1+1.5
 c := math.Cos((la0 + la1) / 2 * math.Pi / 180)
 W, m, top := 720.0, 20.0, 80.0
@@ -89,7 +99,7 @@ free := func(b [4]float64) bool {
 	return true }
 busy = append(busy, [4]float64{m, 16, m + float64(len([]rune(disp.ConceptName(p, "")))+7)*22, 64})
 var pts []string
-for _, k := range keys {if xs := co[k]; len(xs) == 2 && xs[0] >= la0 && xs[0] <= la1 && xs[1] >= lo0 && xs[1] <= lo1 {pts = append(pts, k)}}
+for _, k := range keys {if xs := co[k]; len(xs) == 2 && (only == nil || only[k]) && xs[0] >= la0 && xs[0] <= la1 && xs[1] >= lo0 && xs[1] <= lo1 {pts = append(pts, k)}}
 sort.SliceStable(pts, func(a, b int) bool {if act[pts[a]] != act[pts[b]] {return act[pts[a]]}; return len(mark[pts[a]]) > len(mark[pts[b]])})
 for _, k := range pts {
 	x, y := X(co[k][1]), Y(co[k][0])
