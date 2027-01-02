@@ -6,3 +6,5 @@ l-OOZ Taxon
 r-OOZ Mappa-go Func
 l-OOT Links
 r-OOT ConceptLines ConceptName Has IconFile IsParam Kind LineKey Medium Parse Read ReadModelsAt SameTerm Setting SettingList SitusRows Value WriteSat
+l-OOY Gid
+r-OOY "OOOSON"
