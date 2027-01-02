@@ -18,7 +18,7 @@ for k, cp := range q.cidx {
 		for _, v := range vs {if v.Kind == format.Integer || v.Kind == format.Decimal {if f, err := strconv.ParseFloat(v.Text, 64); err == nil {xs = append(xs, f)}}}
 		if len(xs) >= 2 && len(xs)%2 == 0 {co[k], nm[k] = xs, disp.ConceptName(cp, "")}}}
 paths := []string{p}
-for _, n := range settingList(p, "I-process") {if x := q.cidx[strings.ToLower(n)]; x != "" {paths = append(paths, x)}}
+for i := 0; i < len(paths); i++ {for _, n := range settingList(paths[i], "I-process") {if x := q.cidx[strings.ToLower(n)]; x != "" && !format.Has(paths, x) {paths = append(paths, x)}}}
 act, mark := map[string]bool{}, map[string][]string{}
 for _, cp := range paths {
 	ms, _, err := readModelsAt(cp)
@@ -30,10 +30,10 @@ for _, cp := range paths {
 			act[s[0]] = true
 			if _, ok := co[s[1]]; !ok {if x := q.cidx[s[1]]; x != "" {n := disp.ConceptName(x, ""); if !format.Has(mark[s[0]], n) {mark[s[0]] = append(mark[s[0]], n)}}}}}}
 la0, la1, lo0, lo1 := 90.0, -90.0, 180.0, -180.0
-for k, xs := range co {
-	if len(xs) != 2 || (len(act) > 0 && !act[k]) {continue}
+for _, xs := range co {
+	if len(xs) != 2 {continue}
 	la0, la1, lo0, lo1 = math.Min(la0, xs[0]), math.Max(la1, xs[0]), math.Min(lo0, xs[1]), math.Max(lo1, xs[1])}
-if la0 > la1 {q.in.RawErr = fmt.Errorf("у ситуаций %s нет точек Koord", arg.Text); return format.Value{}, false}
+if la0 > la1 {q.in.RawErr = fmt.Errorf("в теме нет точек Koord"); return format.Value{}, false}
 la0, la1, lo0, lo1 = la0-1, la1+1, lo0-1.5, lo1+1.5
 c := math.Cos((la0 + la1) / 2 * math.Pi / 180)
 W, m, top := 720.0, 20.0, 80.0
@@ -51,10 +51,19 @@ for k := range co {keys = append(keys, k)}
 sort.Strings(keys)
 var sb strings.Builder
 fmt.Fprintf(&sb, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %.0f %.0f\" width=\"%.0f\" height=\"%.0f\">\n", W, H, W, H)
-sb.WriteString("<style>.sea{fill:#d7e6ef}.land{fill:#f4ecd8;stroke:#c9b48e}.line{fill:none;stroke:#3f7fae;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.pt{fill:#fff;stroke:#5a4632;stroke-width:2}.pl{fill:#fff;stroke:#b8a888;stroke-width:1.5}.tl{font:600 16px Georgia,serif;fill:#2e2418}.tp{font:15px Georgia,serif;fill:#9a8a70}.ttl{font:700 40px Georgia,serif;fill:#5a3a1a}</style>\n")
+sb.WriteString("<style>.sea{fill:#d7e6ef}.land{fill:#f4ecd8;stroke:#c9b48e}.line{fill:none;stroke:#3f7fae;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.pt{fill:#fff;stroke:#5a4632;stroke-width:2}.pl{fill:#fff;stroke:#b8a888;stroke-width:1.5}.tl{font:600 16px Georgia,serif;fill:#2e2418}.tp{font:15px Georgia,serif;fill:#9a8a70}.rl{font:italic 14px Georgia,serif;fill:#2c5f86}.ttl{font:700 40px Georgia,serif;fill:#5a3a1a}</style>\n")
 fmt.Fprintf(&sb, "<rect class=\"sea\" width=\"%.0f\" height=\"%.0f\"/>\n", W, H)
 for _, k := range keys {if xs := co[k]; len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {fmt.Fprintf(&sb, "<path class=\"land\" d=\"%s Z\"/>\n", d(xs))}}
 for _, k := range keys {if xs := co[k]; len(xs) >= 4 && !(len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1]) {fmt.Fprintf(&sb, "<path class=\"line\" d=\"%s\"/>\n", d(xs))}}
+for _, k := range keys {
+	xs := co[k]
+	if len(xs) < 4 || len(xs) >= 8 && xs[0] == xs[len(xs)-2] && xs[1] == xs[len(xs)-1] {continue}
+	var in []int
+	for i := 0; i+1 < len(xs); i += 2 {if xs[i] >= la0 && xs[i] <= la1 && xs[i+1] >= lo0 && xs[i+1] <= lo1 {in = append(in, i)}}
+	if len(in) == 0 {continue}
+	i, j := in[len(in)/2], in[len(in)/2]
+	if len(in) > 1 {i = in[len(in)/2-1]}
+	fmt.Fprintf(&sb, "<text class=\"rl\" x=\"%.1f\" y=\"%.1f\">%s</text>\n", (X(xs[i+1])+X(xs[j+1]))/2+6, (Y(xs[i])+Y(xs[j]))/2-6, esc.Replace(nm[k]))}
 for _, k := range keys {
 	xs := co[k]
 	if len(xs) != 2 || xs[0] < la0 || xs[0] > la1 || xs[1] < lo0 || xs[1] > lo1 {continue}
