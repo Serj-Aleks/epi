@@ -2,7 +2,7 @@
 package main
 import ("fmt"; "math"; "net/url"; "sort"; "strconv"; "strings"; "epi/script/arca"; "epi/script/disp"; "epi/script/format")
 // карта события (mappa): Koord концепта — пары «широта долгота»; одна пара — точка, цепочка — линия, замкнутая цепочка (последняя пара — первая) — суша, контур в контуре — вода (озеро), в воде — снова суша (остров);
-// ситуации события и цепочки его I-process (состояние мира к событию): «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; линия подписана у первой видимой точки (исток); границы — по всем точкам темы с полем
+// состояние мира к событию: от начала цепочки I-process к событию — ситуации каждого, затем переходы его Corpus «( было ) -> ( стало )» (@none — пусто): было снимается, стало ставится; «A п B», у одного точка, у другого нет Koord — значок другого у точки; точка в ситуациях — тёмная, прочие — бледные; линия подписана у первой видимой точки (исток); границы — по всем точкам темы с полем
 // mappaz: mappa Событие — карта в svg-спутник события (концепта с Process, иначе — ошибка, чтобы не затереть картинку); ответ — имя события
 func (q *Medium) mappaz(arg format.Value) (format.Value, bool) {
 if q.theme == "" || arg.Kind != format.Term {q.in.RawErr = fmt.Errorf("mappa Событие"); return format.Value{}, false}
@@ -24,16 +24,36 @@ for k, cp := range q.cidx {
 		if len(xs) >= 2 && len(xs)%2 == 0 {co[k], nm[k] = xs, disp.ConceptName(cp, "")}}}
 paths := []string{p}
 for i := 0; i < len(paths); i++ {for _, n := range settingList(paths[i], "I-process") {if x := q.cidx[strings.ToLower(n)]; x != "" && !format.Has(paths, x) {paths = append(paths, x)}}}
-act, mark := map[string]bool{}, map[string][]string{}
-for _, cp := range paths {
-	ms, _, err := readModelsAt(cp)
+var st [][3]string
+for i := len(paths) - 1; i >= 0; i-- {
+	ms, _, err := readModelsAt(paths[i])
 	if err != nil {continue}
-	for _, r := range disp.SitusRows(ms) {
-		a, b := strings.ToLower(r[1]), strings.ToLower(r[3])
-		for _, s := range [][2]string{{a, b}, {b, a}} {
-			if len(co[s[0]]) != 2 {continue}
-			act[s[0]] = true
-			if _, ok := co[s[1]]; !ok {if x := q.cidx[s[1]]; x != "" {n := disp.ConceptName(x, ""); if !format.Has(mark[s[0]], n) {mark[s[0]] = append(mark[s[0]], n)}}}}}}
+	for _, r := range disp.SitusRows(ms) {st = append(st, [3]string{r[1], r[2], r[3]})}
+	at, _ := disp.CorpusOf(ms)
+	var tr []disp.Model
+	for _, m := range ms {if _, ok := at[m.G]; ok {tr = append(tr, m)}}
+	sort.SliceStable(tr, func(a, b int) bool {return at[tr[a].G] < at[tr[b].G]})
+	for _, m := range tr {
+		var lr [2][]string
+		ok := true
+		for j, s := range []string{m.L, m.R} {
+			vs, err := format.Parse(s)
+			if err != nil {ok = false; break}
+			if len(vs) == 1 && len(vs[0].Items) == 3 {vs = vs[0].Items}
+			if len(vs) == 1 && vs[0].Kind == format.Literal && vs[0].Text == "@none" {continue}
+			if len(vs) != 3 {ok = false; break}
+			lr[j] = []string{vs[0].Text, vs[1].Text, vs[2].Text}}
+		l, r := lr[0], lr[1]
+		if !ok || l == nil && r == nil {continue}
+		if l != nil {for j, s := range st {if strings.EqualFold(s[0], l[0]) && strings.EqualFold(s[1], l[1]) && strings.EqualFold(s[2], l[2]) {st = append(st[:j], st[j+1:]...); break}}}
+		if r != nil {st = append(st, [3]string{r[0], r[1], r[2]})}}}
+act, mark := map[string]bool{}, map[string][]string{}
+for _, r := range st {
+	a, b := strings.ToLower(r[0]), strings.ToLower(r[2])
+	for _, s := range [][2]string{{a, b}, {b, a}} {
+		if len(co[s[0]]) != 2 {continue}
+		act[s[0]] = true
+		if _, ok := co[s[1]]; !ok {if x := q.cidx[s[1]]; x != "" {n := disp.ConceptName(x, ""); if !format.Has(mark[s[0]], n) {mark[s[0]] = append(mark[s[0]], n)}}}}}
 la0, la1, lo0, lo1 := 90.0, -90.0, 180.0, -180.0
 for _, xs := range co {
 	if len(xs) != 2 {continue}
